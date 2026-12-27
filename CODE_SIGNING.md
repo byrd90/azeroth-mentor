@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Status (December 27, 2026):** not signed. The application to the SignPath Foundation is being prepared and has not been sent yet. This line changes when it is sent, accepted or declined.
+**Status (December 27, 2026):** pending. The application to the SignPath Foundation has been sent and we are waiting for an answer. AM Updater is not signed yet. This line changes when the application is accepted or declined.
 
 If accepted: free code signing provided by SignPath.io, certificate by SignPath Foundation.
 
