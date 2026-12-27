@@ -1,0 +1,38 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Tools
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Dev report, Debug tools, Defaults, Move windows, test windows, What's new. Loads when you open one. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+Notes.lua
+Photo.lua
+Shots.lua
+RenderCheck.lua
+Capture.lua
+TestData.lua
+TestFixes.lua
+TestWindows.lua
+Feedback.lua
+Dev.lua
+Layout.lua
+Debug.lua
+Guide.lua
+Migrate.lua
+Defaults.lua
+LookDefaults.lua
+Roadmap.lua
+Setup.lua
+Tour.lua
+ForeverWorld.lua
+Legacy.lua
+LegacyPick.lua
+CampGuide.lua
+Gfx.lua
+Collector.lua
+Share.lua
+Reports.lua
+Requests.lua
+ManaCheck.lua

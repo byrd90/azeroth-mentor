@@ -1,0 +1,23 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Class data
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Class tables, talent trees and class guide data. Loads the first time a class page or talent list needs it. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+Shim.lua
+Class_Druid.lua
+Class_Hunter.lua
+Class_Mage.lua
+Class_Paladin.lua
+Class_Priest.lua
+Class_Rogue.lua
+Class_Shaman.lua
+Class_Warlock.lua
+Class_Warrior.lua
+ForeverTalents.lua
+Finish.lua
+ClassGuideData.lua
+TameData.lua

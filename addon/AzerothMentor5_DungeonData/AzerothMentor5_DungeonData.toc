@@ -1,0 +1,12 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Dungeon data
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Dungeon boss lists and boss loot. Loads only when a dungeon is entered or looked up. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+DJ.lua
+DJX.lua
+JournalPics.lua

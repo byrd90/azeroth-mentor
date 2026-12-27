@@ -1,0 +1,12 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Windows
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: The Addon manager and the Mentor Mail inbox. Loads the first time one of them is opened. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+AddonMgr.lua
+MailInbox.lua
+Chat.lua

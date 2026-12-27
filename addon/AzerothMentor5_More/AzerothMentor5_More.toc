@@ -1,0 +1,13 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 More
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Drops that would upgrade you, My reminders and Profiles. Loads only when one of them is opened. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+DropUp.lua
+Custom.lua
+Profiles.lua
+Launcher.lua

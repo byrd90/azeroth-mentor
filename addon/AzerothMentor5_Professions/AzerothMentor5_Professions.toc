@@ -1,0 +1,14 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Professions
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: The profession guide window and its leveling data. Loads when first opened. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+ProfData.lua
+Professions.lua
+Overlays.lua
+ProfPlan.lua
+ProfHome.lua

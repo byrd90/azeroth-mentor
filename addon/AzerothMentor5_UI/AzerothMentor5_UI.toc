@@ -1,0 +1,20 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 UI
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Main window and Look. Loads when you open it. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+FeatureText.lua
+Shell.lua
+Tabs.lua
+StatTips.lua
+Look.lua
+Preview.lua
+PageText.lua
+PageList.lua
+SettingsUI.lua
+WinMgr.lua
+View.lua

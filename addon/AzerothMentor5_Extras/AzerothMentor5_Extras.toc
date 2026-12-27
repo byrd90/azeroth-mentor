@@ -1,0 +1,47 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Extras
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Boosts from your bags and other helpers ported from 4.6. Loads the first time one of them is needed. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+Boosts.lua
+RollTrack.lua
+DropSeed.lua
+Track.lua
+Prices.lua
+Auction.lua
+LineWin.lua
+Stats.lua
+LedgerData.lua
+Ledger.lua
+Improve.lua
+Coach.lua
+MobWhy.lua
+GatherSpots.lua
+Worth.lua
+FdbTips.lua
+Journal.lua
+JournalWin.lua
+Adventure.lua
+DeSeed.lua
+Disenchant.lua
+DEWin.lua
+Crafts.lua
+BestFor.lua
+Gems.lua
+Showcase.lua
+Lessons.lua
+AutoAsk.lua
+SmallHelp.lua
+Inv.lua
+AltsView.lua
+Profit.lua
+AHAdvisor.lua
+RareCard.lua
+SellWhere.lua
+Glossary.lua
+Guides.lua
+Tracking.lua

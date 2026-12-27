@@ -1,0 +1,235 @@
+-- FishPanel: the one fishing window (the 4.6 layout): skill line and bar, just caught, what bites here, lures, three number tiles, the catch list with
+-- Auction House / vendor / total columns, one totals line, and Cast / Lure / Put-my-weapons-back buttons in the header.
+-- It draws only when a catch is made, the pole or the lure changes, or you press a button; nothing runs in between.
+local ns = AzerothMentor5NS
+local P = {}
+ns.FishPanel = P
+local S, A, W = ns.Settings, ns.Api, ns.Window
+local WIDTH, MAXROWS, RH = 384, 8, 19
+local CW = WIDTH - 16
+local win
+local ICON = { g = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t", s = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:2:0|t", c = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:2:0|t" }
+local function coins(c)
+  c = math.floor(tonumber(c) or 0)
+  if c <= 0 then return "0" .. ICON.c end
+  local g, sv, cc = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  local out = {}
+  if g > 0 then out[#out + 1] = g .. ICON.g end
+  if sv > 0 then out[#out + 1] = sv .. ICON.s end
+  if cc > 0 or #out == 0 then out[#out + 1] = cc .. ICON.c end
+  return table.concat(out, " ")
+end
+P.Coins = coins
+local function clock(sec) if sec < 60 then return sec .. "s" end if sec < 3600 then return math.floor(sec / 60) .. "m" end return ("%dh %dm"):format(math.floor(sec / 3600), math.floor(sec % 3600 / 60)) end
+local function rank(sk)
+  if not sk then return "Fishing" end
+  if sk < 75 then return "Apprentice" elseif sk < 150 then return "Journeyman" elseif sk < 225 then return "Expert" elseif sk < 300 then return "Artisan" end
+  return "Master"
+end
+local function tip(fr, title, body, anchor)
+  W.Tip(fr, title, body, anchor or "ANCHOR_TOP")
+end
+local function chip(parent, size, icon)
+  local b = CreateFrame("Button", nil, parent); b:SetSize(size, size)
+  b.bg = W.fill(b, "BACKGROUND", "inset"); b.bg:SetAllPoints()
+  b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetPoint("TOPLEFT", 2, -2); b.ic:SetPoint("BOTTOMRIGHT", -2, 2); b.ic:SetTexCoord(.07, .93, .07, .93); b.ic:SetTexture(icon)
+  b.n = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.n:SetPoint("BOTTOMRIGHT", -1, 1)
+  b.sel = W.fill(b, "OVERLAY", "accent", 0); b.sel:SetAllPoints()
+  return b
+end
+local function secure(parent, name, icon)
+  local ok, b = pcall(CreateFrame, "Button", name, parent, "SecureActionButtonTemplate")
+  if not ok then return nil end
+  b:SetSize(22, 22); b:RegisterForClicks("AnyUp", "AnyDown"); b:SetAttribute("type", "macro"); b:SetAttribute("macrotext", "/stopmacro")
+  b.bg = W.fill(b, "BACKGROUND", "accent", .5); b.bg:SetPoint("TOPLEFT", -1, 1); b.bg:SetPoint("BOTTOMRIGHT", 1, -1)
+  b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetAllPoints(); b.ic:SetTexCoord(.07, .93, .07, .93); b.ic:SetTexture(icon)
+  b.n = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.n:SetPoint("BOTTOMRIGHT", -1, 1)
+  return b
+end
+local function make()
+  local f = W.New({ key = "fishpanel", title = "Fishing", w = WIDTH, h = 330, noesc = true })      -- Esc leaves it open (the options can turn Esc-closes back on)
+  -- the panel holds secure buttons: the game refuses Hide() in combat (and logs "blocked"), so a hide asked for in combat waits until combat ends
+  local rawHide = f.Hide
+  f.close:HookScript("OnClick", function() P.closed = true end)
+  f:HookScript("OnHide", function() if ns.FishButton and ns.FishButton.PanelBtn then ns.FishButton.PanelBtn() end end)
+  f:HookScript("OnShow", function() if ns.FishButton and ns.FishButton.PanelBtn then ns.FishButton.PanelBtn() end end)
+  f.Hide = function(self) if A.InCombat() then P.pendingHide = true else P.pendingHide = nil; rawHide(self) end end
+  ns.Ev.On("PLAYER_REGEN_ENABLED", "fishpanelhide", function() if P.pendingHide then P.pendingHide = nil; if win and win:IsShown() then pcall(rawHide, win) end end end)
+  local b = f.body
+  f.body:ClearAllPoints(); f.body:SetPoint("TOPLEFT", 8, -32); f.body:SetPoint("BOTTOMRIGHT", -8, 8)
+  -- header buttons (secure: they cast, put on a lure, put your weapons back; they change only out of combat)
+  f.cast = secure(f.head, "AM5FishPanelCast", "Interface\\Icons\\Trade_Fishing")
+  f.lureB = secure(f.head, "AM5FishPanelLure", "Interface\\Icons\\INV_Misc_Orb_03")
+  f.gearB = secure(f.head, "AM5FishPanelGear", "Interface\\Icons\\INV_Sword_04")
+  for i, x in ipairs({ f.cast, f.lureB, f.gearB }) do x:SetPoint("RIGHT", f.head, "RIGHT", -150 + (i - 1) * 26, 0) end
+  tip(f.cast, "Cast", "Casts your line. While the line is out press your fishing key to reel in. Change the key: Fishing page, Set fishing key.", "ANCHOR_BOTTOM")
+  f.keyB = W.Button(f.head, "Key", function() ns.FishGuide.KeyWindow() end, 34, 18); f.keyB:SetPoint("RIGHT", f.head, "RIGHT", -178, 0)
+  tip(f.keyB, "Fishing key", "Change the key that casts and reels in, or go back to the default (the game's Interact key).", "ANCHOR_BOTTOM")
+  f.clock = W.text(f.head, "GameFontHighlightSmall", "dim"); f.clock:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+  -- skill line and bar
+  f.rank = W.text(b, "GameFontNormal", "text"); f.rank:SetPoint("TOPLEFT", 0, 0); f.rank:SetJustifyH("LEFT")
+  f.gain = W.text(b, "GameFontHighlightSmall", "text"); f.gain:SetPoint("TOPRIGHT", 0, -2); f.gain:SetTextColor(.35, .85, .45)
+  f.barBg = W.fill(b, "ARTWORK", "inset"); f.barBg:SetPoint("TOPLEFT", 0, -18); f.barBg:SetSize(CW, 5)
+  f.barFill = W.fill(b, "OVERLAY", "accent"); f.barFill:SetPoint("TOPLEFT", 0, -18); f.barFill:SetSize(6, 5)
+  -- just caught
+  f.just = CreateFrame("Frame", nil, b); f.just:SetSize(CW, 38); f.just:SetPoint("TOPLEFT", 0, -28); f.just:EnableMouse(true)
+  f.just.bg = W.fill(f.just, "BACKGROUND", "inset"); f.just.bg:SetAllPoints()
+  f.just.lab = W.text(f.just, "GameFontDisableSmall", "dim"); f.just.lab:SetPoint("TOPRIGHT", -6, -4); f.just.lab:SetText("JUST CAUGHT")
+  f.just.ic = f.just:CreateTexture(nil, "ARTWORK"); f.just.ic:SetSize(24, 24); f.just.ic:SetPoint("BOTTOMLEFT", 3, 3); f.just.ic:SetTexCoord(.07, .93, .07, .93)
+  f.just.name = W.text(f.just, "GameFontNormal", "text"); f.just.name:SetPoint("TOPLEFT", f.just.ic, "TOPRIGHT", 6, 1); f.just.name:SetWidth(CW - 120); f.just.name:SetJustifyH("LEFT"); f.just.name:SetWordWrap(false)
+  f.just.sub = W.text(f.just, "GameFontHighlightSmall", "dim"); f.just.sub:SetPoint("BOTTOMLEFT", f.just.ic, "BOTTOMRIGHT", 6, 0); f.just.sub:SetJustifyH("LEFT")
+  f.just:SetScript("OnEnter", function(s) if GameTooltip and s.link then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); pcall(GameTooltip.SetHyperlink, GameTooltip, s.link); GameTooltip:Show() end end)
+  f.just:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  f.here = W.text(b, "GameFontHighlightSmall", "dim"); f.here:SetPoint("TOPLEFT", 0, -70); f.here:SetWidth(CW); f.here:SetJustifyH("LEFT"); f.here:SetWordWrap(false)
+  -- lures
+  f.lureLab = W.text(b, "GameFontDisableSmall", "dim"); f.lureLab:SetPoint("TOPLEFT", 0, -90); f.lureLab:SetText("LURE")
+  f.lures = {}
+  for i = 1, 4 do
+    local c = chip(b, 20, "Interface\\Icons\\INV_Misc_Orb_03"); c:SetPoint("TOPLEFT", 34 + (i - 1) * 24, -86)
+    c:SetScript("OnClick", function(s) if s.id and ns.FishButton then ns.FishButton.SetLure(s.id) end end)
+    c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    f.lures[i] = c
+  end
+  f.skip = chip(b, 20, "Interface\\Icons\\Spell_ChargeNegative")
+  f.skip:SetScript("OnClick", function() if ns.FishButton then ns.FishButton.Skip(not ns.FishButton.Skipping()) end end)
+  tip(f.skip, "Skip the lure", "Mentor will not put a lure on for you: Cast goes straight to casting. Click again to go back to automatic.")
+  -- three number tiles
+  local names = { "Catches", "Value", "Per hour" }
+  local tips = { "Fish and other things caught from the water this session.", "What this session's catches are worth: the Auction House price when one is known, otherwise the vendor price.", "Value per hour of fishing. Shown after the first minute." }
+  f.cells = {}
+  local tw = (CW - 8) / 3
+  for i = 1, 3 do
+    local c = CreateFrame("Frame", nil, b); c:SetSize(tw, 36); c:SetPoint("TOPLEFT", (i - 1) * (tw + 4), -108); c:EnableMouse(true)
+    c.bg = W.fill(c, "BACKGROUND", "inset"); c.bg:SetAllPoints()
+    c.val = W.text(c, "GameFontNormal", "text"); c.val:SetPoint("TOP", 0, -3); c.val:SetWidth(tw - 2); c.val:SetWordWrap(false)
+    c.lab = W.text(c, "GameFontDisableSmall", "dim"); c.lab:SetPoint("BOTTOM", 0, 3); c.lab:SetHeight(11); c.lab:SetText(names[i])
+    tip(c, names[i], tips[i])
+    f.cells[i] = c
+  end
+  -- column heads and the catch list
+  f.heads = {}
+  for i, hd in ipairs({ { "AH", "Auction House", "The Auction House price of one, from Auctionator or TSM when either is loaded. '-' when no price is known." }, { "V", "Vendor", "What one sells for to a vendor." }, { "Total", "Total", "Worth of all of them: the Auction House price when known, otherwise the vendor price." } }) do
+    local h = CreateFrame("Frame", nil, b); h:SetSize(i == 3 and 66 or 54, 12); h:EnableMouse(true)
+    h.t = W.text(h, "GameFontDisableSmall", "dim"); h.t:SetAllPoints(); h.t:SetJustifyH("RIGHT"); h.t:SetText(hd[1])
+    h:SetPoint("TOPRIGHT", b, "TOPLEFT", CW - (i == 1 and 128 or i == 2 and 70 or 2), -145)
+    tip(h, hd[2], hd[3])
+    f.heads[i] = h
+  end
+  f.rows = {}
+  for i = 1, MAXROWS do
+    local r = CreateFrame("Frame", nil, b); r:SetSize(CW, RH - 1); r:SetPoint("TOPLEFT", 0, -158 - (i - 1) * RH); r:EnableMouse(true)
+    r.zebra = W.fill(r, "BACKGROUND", "inset", (i % 2 == 0) and .6 or 0); r.zebra:SetAllPoints()
+    r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 2, 0); r.icon:SetTexCoord(.07, .93, .07, .93)
+    r.qty = r:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); r.qty:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 3, -2)
+    r.name = W.text(r, "GameFontHighlightSmall", "text"); r.name:SetPoint("LEFT", r.icon, "RIGHT", 5, 0); r.name:SetWidth(CW - 200); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+    r.ah = W.text(r, "GameFontHighlightSmall", "dim"); r.ah:SetPoint("RIGHT", -128, 0); r.ah:SetWidth(54); r.ah:SetJustifyH("RIGHT")
+    r.v = W.text(r, "GameFontHighlightSmall", "dim"); r.v:SetPoint("RIGHT", -70, 0); r.v:SetWidth(54); r.v:SetJustifyH("RIGHT")
+    r.total = W.text(r, "GameFontHighlightSmall", "text"); r.total:SetPoint("RIGHT", -2, 0); r.total:SetWidth(66); r.total:SetJustifyH("RIGHT")
+    r:SetScript("OnEnter", function(s) if GameTooltip and s.link then GameTooltip:SetOwner(s, "ANCHOR_LEFT"); pcall(GameTooltip.SetHyperlink, GameTooltip, s.link); GameTooltip:Show() end end)
+    r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    f.rows[i] = r
+  end
+  f.none = W.text(b, "GameFontHighlightSmall", "dim"); f.none:SetText("Nothing caught yet.")
+  f.foot = W.fill(b, "BACKGROUND", "inset"); f.foot:SetSize(CW, 22)
+  f.allLab = W.text(b, "GameFontNormal", "accent"); f.allLab:SetText("All combined")
+  f.allVal = W.text(b, "GameFontNormal", "text")
+  f.life = W.text(b, "GameFontHighlightSmall", "dim"); f.life:SetJustifyH("LEFT")
+  f.newB = W.Button(b, "New session", function() if ns.FishLog then ns.FishLog.Reset() end end, 90, 18)
+  tip(f.newB, "New session", "Starts a fresh count (catches, value, skill points). A new one also starts by itself after an hour without a catch. 'All sessions' keeps adding up for this character.")
+  win = f; return f
+end
+local function wanted()
+  local FB = ns.FishButton; if not (FB and FB.Knows()) then return false end
+  return FB.Pole() or P.force
+end
+function P.Paint(force)
+  if force then P.force = true end
+  -- the panel holds secure buttons (cast, lure, weapons), so the game does not let it be shown, hidden or resized in combat: it is repainted when combat ends (the fishing button does that)
+  if A.InCombat() then return end
+  if not force and (S.Get("fishing", "panel") == false or not ns.Modules.IsOn("fishing") or not S.Get("fishing", "log")) then if win then win:Hide() end return end
+  if not wanted() then if win then win:Hide() end return end
+  local FB, FL = ns.FishButton, ns.FishLog
+  if not FL then return end
+  -- closed with the x: it stays closed (a catch, a bag change or a gear change does not open it again); the Show the log action or taking the pole out again brings it back
+  local pole = FB.Pole()
+  if force or (pole and not P.hadPole) then P.closed = nil end
+  P.hadPole = pole
+  if P.closed then if win then win:Hide() end return end
+  local f = win or make()
+  local sess = FL.Session()
+  local total, rows, el, per, count = FL.Totals()
+  local sk = tonumber(FB.Skill())
+  local mx = sk and ((sk <= 75 and 75) or (sk <= 150 and 150) or (sk <= 225 and 225) or (sk <= 300 and 300) or 375)
+  if sk and not sess.skill0 then sess.skill0 = sk end
+  local combat = A.InCombat()
+  if f.cast and not combat then
+    f.cast:SetAttribute("macrotext", FB.CastMacro())
+    local l = FB.Wanted(sk)
+    f.lureB.ic:SetTexture(l and ((_G.GetItemIcon and A.Safe(_G.GetItemIcon, l[1])) or "Interface\\Icons\\INV_Misc_Orb_03") or "Interface\\Icons\\INV_Misc_Orb_03")
+    f.lureB:SetAttribute("macrotext", l and ("/use item:" .. l[1] .. "\n/use 16") or "/stopmacro"); f.lureB.ic:SetDesaturated(l == nil); f.lureB:SetAlpha(l and 1 or .45)
+    tip(f.lureB, "Put on a lure", l and (l[2] .. " (+" .. l[3] .. " skill)") or "No lure in your bags that your skill allows.", "ANCHOR_BOTTOM")
+    local mac = FB.RestoreMacro()
+    f.gearB:SetAttribute("macrotext", mac or "/stopmacro"); f.gearB:SetAlpha(mac and 1 or .45); f.gearB.ic:SetDesaturated(mac == nil)
+    tip(f.gearB, "Put my weapons back", mac and "Equips what you held before the pole went on." or "Nothing to put back yet.", "ANCHOR_BOTTOM")
+  end
+  f.clock:SetText(sess.t0 and clock(el) or "")
+  f.rank:SetText(("%s  |cffffffff%s|r%s"):format(rank(sk), sk and tostring(sk) or "?", mx and (" / " .. mx) or ""))
+  local gain = (sk and sess.skill0) and (sk - sess.skill0) or 0
+  f.gain:SetText(gain > 0 and ("+" .. gain .. " skill") or "")
+  f.barFill:SetWidth(math.max(5, CW * ((mx and mx > 0 and sk) and math.min(1, sk / mx) or 0)))
+  local j = sess.just
+  if j then
+    local i = j.link and A.ItemInfo(j.link); local q = i and i.quality or 1
+    local col = (_G.GetItemQualityColor and select(4, pcall(_G.GetItemQualityColor, q))) or "ffffffff"
+    f.just.ic:SetTexture(j.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); f.just.ic:Show(); f.just.link = j.link
+    f.just.name:SetText(("|c%s%s|r%s"):format(col, j.name, (j.qty or 1) > 1 and (" x" .. j.qty) or ""))
+    f.just.sub:SetText((j.first and "|cffffd24dfirst catch!|r  " or "") .. (((j.ah or 0) > 0) and ("AH " .. coins(j.ah) .. "  ") or "") .. (((j.sell or 0) > 0) and ("V " .. coins(j.sell)) or "V -"))
+  else f.just.ic:Hide(); f.just.link = nil; f.just.name:SetText("|cff9aa3b0Nothing caught yet|r"); f.just.sub:SetText("") end
+  f.here:SetText(FL.Here())
+  local lures, want = FB.LureList(), FB.Wanted(sk)
+  for i, c in ipairs(f.lures) do
+    local l = lures[i]
+    if l then
+      c.id = l.id; c.ic:SetTexture(l.icon); c.n:SetText(tostring(l.n)); c.ic:SetDesaturated(not l.ok); c.sel:SetAlpha((want and want[1] == l.id and not FB.Skipping()) and .35 or 0); c:Show()
+      tip(c, l.name, ("+%d skill, needs %d%s. Click to use this one."):format(l.bonus, l.needs, l.ok and "" or " (too high for you yet)"))
+    else c:Hide() end
+  end
+  f.skip:ClearAllPoints(); f.skip:SetPoint("TOPLEFT", 34 + math.min(#lures, 4) * 24, -86); f.skip:SetAlpha(FB.Skipping() and 1 or .55)
+  f.cells[1].val:SetText(tostring(count or 0)); f.cells[2].val:SetText(coins(total)); f.cells[3].val:SetText(per and coins(per) or "-")
+  local best = 0; for _, d in ipairs(rows) do if d.e.n > best then best = d.e.n end end
+  local shown = 0
+  for i, r in ipairs(f.rows) do
+    local d = rows[i]
+    if d then
+      shown = shown + 1
+      local info = d.e.link and A.ItemInfo(d.e.link); local col = (_G.GetItemQualityColor and select(4, pcall(_G.GetItemQualityColor, info and info.quality or 1))) or "ffffffff"
+      r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText(d.e.n > 1 and tostring(d.e.n) or "")
+      r.name:SetText(("|c%s%s|r"):format(col, d.e.name))
+      r.ah:SetText(d.ah > 0 and coins(d.ah) or "-"); r.v:SetText(d.one > 0 and coins(d.one) or "-"); r.total:SetText(d.worth > 0 and coins(d.worth) or "-")
+      r.link = d.e.link; r:Show()
+    else r:Hide() end
+  end
+  local y = 158 + shown * RH + 3      -- 5.0.390: nothing caught = no empty list line (the Just caught box already says it)
+  f.none:ClearAllPoints(); f.none:SetPoint("TOPLEFT", 4, -160); f.none:SetShown(false)
+  for _, h in ipairs(f.heads) do h:SetShown(shown > 0) end      -- 5.0.389: no AH / V / Total column heads over an empty list
+  f.foot:ClearAllPoints(); f.foot:SetPoint("TOPLEFT", 0, -y)
+  f.allLab:ClearAllPoints(); f.allLab:SetPoint("TOPLEFT", 6, -(y + 4)); f.allVal:ClearAllPoints(); f.allVal:SetPoint("LEFT", f.allLab, "RIGHT", 8, 0); f.allVal:SetText(coins(total))
+  local life, all = FL.Life(); life, all = life or {}, all or {}
+  f.life:ClearAllPoints(); f.life:SetPoint("TOPLEFT", 6, -(y + 29)); f.life:SetText(("All sessions: %d catches  "):format(tonumber(life.n) or 0) .. coins(life.worth or 0) .. ((tonumber(all.n) or 0) > (tonumber(life.n) or 0) and ("   |cff8c919bAll characters: %d|r"):format(all.n) or ""))
+  f.newB:ClearAllPoints(); f.newB:SetPoint("TOPRIGHT", 0, -(y + 26))
+  f.fullH = 32 + y + 52
+  f:SetHeight(f.fullH)
+  f:Show()
+end
+function P.Shown() return win ~= nil and win:IsShown() end
+function P.Open() P.closed = nil; P.Paint(true) end
+function P.Hide() P.force = nil; if win then win:Hide() end end
+function P.Status() return ("fishing panel: %s, shown %s, Fishing known %s, pole equipped %s"):format(S.Get("fishing", "panel") ~= false and "on" or "off", tostring(win and win:IsShown() or false), tostring(ns.FishButton and ns.FishButton.Knows() or false), tostring(ns.FishButton and ns.FishButton.Pole() or false)) end
+function P.Preview()
+  ns.Preview.Show("fishing", "Fishing panel preview", function(p)
+    p:Box(0, 0, 330, 150, .09, .09, .12, .96); p:Icon(6, 6, 22, "Interface\\Icons\\Trade_Fishing"); p:Text(34, 6, "Fishing   1h 21m", 1, 1, 1)
+    p:Text(8, 34, "Journeyman 75 / 75        +18 skill", .9, .9, .95, 310); p:Text(8, 54, "Just caught: Raw Longjaw Mud Snapper", .8, .8, .85, 310)
+    p:Text(8, 74, "57 catches    7s 12c value    5s 22c per hour", .7, .7, .75, 310); p:Text(8, 100, "Here: Raw Longjaw Mud Snapper 68%", .7, .7, .75, 310)
+  end)
+end
+ns.Mark("Helpers/FishPanel")

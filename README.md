@@ -1,0 +1,43 @@
+# Azeroth Mentor
+
+An all-in-one companion for World of Warcraft: Forever, by byrd90. Dungeons, gear, professions, combat, class guides, quests, party help and UI options in one addon.
+
+- Website and test versions: https://am.byrd90.com
+- Releases: [CurseForge](https://www.curseforge.com/wow/addons/azeroth-mentor-new-player-guide)
+
+WoW Forever only. It does not support Retail or Classic Era.
+
+## Install
+
+Use CurseForge, or copy every folder inside `addon/` into `World of Warcraft/_forever_/Interface/AddOns/`, then restart the game. Type `/am5` to open it.
+
+## What is in here
+
+| Folder | What it is |
+| --- | --- |
+| `addon/AzerothMentor5` | The core: loads at login and brings in the rest when needed |
+| `addon/AzerothMentor5_*` | Features and data, loaded on demand |
+| `updater/` | AM Updater, a small Windows app that keeps test versions up to date |
+
+## Build AM Updater
+
+It is one C# file for .NET Framework 4.x. With Mono:
+
+```
+cd updater
+mcs -langversion:5 -target:winexe -win32icon:am.ico -r:System.Windows.Forms -r:System.Drawing -r:System.IO.Compression -r:System.IO.Compression.FileSystem -out:AMUpdater.exe AMUpdater.cs
+```
+
+## Reports and privacy (coming soon)
+
+Error reports are being built and are not switched on yet. Nothing will be sent unless a player presses Allow. A report holds Mentor's version, the game version, language, class, level, Mentor's own errors and an optional note. Group and guild names are taken out first, and so are the player's own name and realm unless they agree to that separately. The code is in `addon/AzerothMentor5_Errors/ErrorLog.lua`.
+
+## Help out
+
+Bug reports and ideas are welcome under Issues. For code, please keep one change per pull request and say how you tested it in the game.
+
+## Licence
+
+GPL-3.0, see `LICENSE`. Data and fonts from other projects keep their own licences, see `CREDITS.md`.
+
+Not made by or affiliated with Blizzard Entertainment. World of Warcraft and all game content belong to Blizzard Entertainment.

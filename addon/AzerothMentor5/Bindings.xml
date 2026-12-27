@@ -1,0 +1,10 @@
+<Bindings>
+  <Binding name="AM5_NP_AOE" header="AM5" category="ADDONS">AM5_NP("aoe")</Binding>
+  <Binding name="AM5_NP_CDS" category="ADDONS">AM5_NP("cds")</Binding>
+  <Binding name="AM5_NP_EDIT" category="ADDONS">AM5_NP("edit")</Binding>
+  <Binding name="CLICK AM5ManaButton:LeftButton" category="ADDONS"></Binding>
+  <Binding name="CLICK AM5HealButton:LeftButton" category="ADDONS"></Binding>
+  <Binding name="AM5_RING" category="ADDONS">AM5_Ring()</Binding>
+  <Binding name="AM5_BAGS" category="ADDONS">AM5_Bags()</Binding>
+  <Binding name="AM5_LOCK" category="ADDONS">AM5_Lock()</Binding>
+</Bindings>

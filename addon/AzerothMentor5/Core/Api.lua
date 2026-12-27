@@ -1,0 +1,183 @@
+-- Core/Api: one safe wrapper per game call. Never errors; returns nil for "unknown". Features call these, never the raw game API.
+local _, ns = ...
+local A = {}
+ns.Api = A
+
+local function ret(ok, a, ...) if ok then return a, ... end return nil end   -- every value the game gave back (item info has 17: Safe used to keep only the first four)
+function A.Safe(f, ...) if type(f) ~= "function" then return nil end return ret(pcall(f, ...)) end
+local function probeLen(v) return v:len() end
+-- a hidden (secret) value: the game's own check when it has one; a string the check missed (or a client without the check) is also caught by trying to read it, which a secret string refuses
+function A.IsSecret(v)
+  local f = _G.issecretvalue
+  if type(f) == "function" and f(v) == true then return true end
+  if type(v) == "string" and not pcall(probeLen, v) then return true end
+  return false
+end
+-- one line to the player. 5.0.709: on Mentor's own message card (Helpers/Toasts), the one that shows the game's messages; in chat when that card is off or you picked Chat. The same line twice within 3 seconds is said once.
+local lastSay, lastAt
+function ns.Say(t)
+  if t == nil or A.IsSecret(t) then return end
+  local S = ns.Settings; local where = S and S.Get and S.Get("toasts", "mentor") or "card"; if where == "off" then return end
+  t = tostring(t):gsub("^Mentor: ", ""); local now = _G.GetTime and _G.GetTime() or 0; if t == lastSay and now - (lastAt or -9) < 3 then return end
+  lastSay, lastAt = t, now
+  if where ~= "chat" and ns.Toasts and ns.Toasts.Say then local ok, done = pcall(ns.Toasts.Say, t); if ok and done then return end end
+  if _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.AddMessage then _G.DEFAULT_CHAT_FRAME:AddMessage("|cffb8a5ffMentor|r  " .. t) end
+end
+-- true only when the game call gave a plain true; a hidden (secret) answer counts as no, and is never compared (comparing a secret errors)
+function A.Yes(f, ...) local r = A.Safe(f, ...); if A.IsSecret(r) then return false end return r == true end
+function A.Num(v) if A.IsSecret(v) then return nil end return tonumber(v) end
+function A.Str(v) if A.IsSecret(v) then return nil end if type(v) == "string" then return v end return nil end
+function A.Now() return (_G.GetTime and GetTime()) or 0 end
+
+function A.InCombat() return _G.InCombatLockdown and InCombatLockdown() and true or false end
+function A.AddonLoaded(name)
+  local f = (_G.C_AddOns and _G.C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+  local r = A.Safe(f, name); return r == true or r == 1
+end
+
+-- item facts as one table (nil when the game has not loaded the item yet; it is asked to load it)
+function A.ItemInfo(item)
+  if item == nil then return nil end
+  local fn = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo
+  local ok, name, link, quality, ilvl, minLevel, typ, sub, stack, loc, icon, sell, classID, subID = pcall(fn, item)
+  if ok and type(name) == "table" then      -- 5.0.386: some clients hand back one table
+    local t = name; name, link, quality, ilvl, minLevel, typ, sub, stack, loc, icon, sell, classID, subID = t.itemName or t.name, t.itemLink or t.link, t.itemQuality or t.quality, t.itemLevel or t.ilvl, t.itemMinLevel or t.minLevel, t.itemType or t.type, t.itemSubType or t.sub, t.itemStackCount or t.stack, t.itemEquipLoc or t.loc, t.itemTexture or t.icon, t.sellPrice or t.sell, t.classID, t.subclassID or t.subID
+  end
+  if not ok then name = nil end
+  if type(name) ~= "string" then
+    local id = tonumber(item) or (type(item) == "string" and tonumber(item:match("item:(%d+)")))
+    if id and _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
+    return nil
+  end
+  return { name = name, link = link, quality = A.Num(quality) or 1, ilvl = A.Num(ilvl) or 0, minLevel = A.Num(minLevel) or 0, type = typ, sub = sub, stack = A.Num(stack) or 1,
+    loc = loc, icon = icon, sell = A.Num(sell) or 0, classID = A.Num(classID), subID = A.Num(subID) }
+end
+-- is the mouse on this frame? (5.0.685) This game version no longer has the old MouseIsOver function, only the frame's own IsMouseOver
+function A.Over(f, top, bottom, left, right)
+  if type(f) ~= "table" then return false end
+  if f.IsMouseOver then local ok, v = pcall(f.IsMouseOver, f, top or 0, bottom or 0, left or 0, right or 0); if ok then return not A.IsSecret(v) and v == true end end
+  local o = _G.MouseIsOver; return o and o(f, top, bottom, left, right) and true or false
+end
+function A.ItemCount(id)
+  local fn = (_G.C_Item and _G.C_Item.GetItemCount) or _G.GetItemCount
+  return A.Num(A.Safe(fn, id)) or 0
+end
+function A.ItemFast(link)   -- id, type, subtype, equip slot, icon, classID, subclassID without needing the item cached
+  local fn = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+  return A.Safe(fn, link)
+end
+-- fn(bag, slot, info) for every filled bag slot; info = { id, link, count, quality, icon, noValue, locked }
+function A.EachBagSlot(fn)
+  local C = _G.C_Container
+  for bag = 0, 4 do
+    local n = (C and C.GetContainerNumSlots and A.Safe(C.GetContainerNumSlots, bag)) or (_G.GetContainerNumSlots and A.Safe(_G.GetContainerNumSlots, bag)) or 0
+    for slot = 1, (tonumber(n) or 0) do
+      local info
+      if C and C.GetContainerItemInfo then
+        local r = A.Safe(C.GetContainerItemInfo, bag, slot)
+        if type(r) == "table" then info = { id = r.itemID, link = r.hyperlink, count = r.stackCount or 1, quality = r.quality, icon = r.iconFileID, noValue = r.hasNoValue, locked = r.isLocked } end
+      elseif _G.GetContainerItemInfo then
+        local icon, count, locked, quality, _, _, link, _, noValue, id = A.Safe(_G.GetContainerItemInfo, bag, slot)
+        if link then info = { id = id, link = link, count = count or 1, quality = quality, icon = icon, noValue = noValue, locked = locked } end
+      end
+      if info and info.link then pcall(fn, bag, slot, info) end
+    end
+  end
+end
+-- 12g 34s 56c (plain) or with coin colours when style == "colour"
+function A.Money(c, style)
+  c = math.floor(tonumber(c) or 0)
+  local g, s, k = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  if style == "icons" then   -- 5.0.322: the game's own coin pictures after each number (tooltips)
+    local t = {}
+    if g > 0 then t[#t + 1] = g .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t" end
+    if s > 0 or g > 0 then t[#t + 1] = s .. "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t" end
+    t[#t + 1] = k .. "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+    return table.concat(t, " ")
+  end
+  if style == "colour" then
+    local t = {}
+    if g > 0 then t[#t + 1] = "|cffffd100" .. g .. "g|r" end
+    if s > 0 or g > 0 then t[#t + 1] = "|cffc0c0c0" .. s .. "s|r" end
+    t[#t + 1] = "|cffc87533" .. k .. "c|r"
+    return table.concat(t, " ")
+  end
+  local t = {}
+  if g > 0 then t[#t + 1] = g .. "g" end
+  if s > 0 or g > 0 then t[#t + 1] = s .. "s" end
+  t[#t + 1] = k .. "c"
+  return table.concat(t, " ")
+end
+function A.SpellName(spell)
+  local C = _G.C_Spell
+  if C and C.GetSpellInfo then local r = A.Safe(C.GetSpellInfo, spell); if type(r) == "table" then return r.name end end
+  return A.Str((A.Safe(_G.GetSpellInfo, spell)))
+end
+function A.SpellIcon(spell)
+  local C = _G.C_Spell
+  if C and C.GetSpellInfo then local r = A.Safe(C.GetSpellInfo, spell); if type(r) == "table" then return r.iconID end end
+  local _, _, icon = A.Safe(_G.GetSpellInfo, spell); return icon
+end
+function A.SpellKnown(id)
+  local r = A.Safe(_G.IsPlayerSpell, id)
+  if r == nil then r = A.Safe(_G.IsSpellKnown, id) end
+  return r == true      -- false when unknown or the game would not say
+end
+-- the lines of a game tooltip for an item link ("hyperlink") or a bag slot ("bag", bag, slot): { { text, rtext, red } ... }, read through one hidden tooltip
+-- a character's name in the colour of its class: text, and the class as the game's key ("WARLOCK") or its name ("Warlock"). An unknown class leaves the text as it is.
+local classKey
+function A.ClassText(text, class)
+  text = tostring(text or "?"); if type(class) ~= "string" or class == "" then return text end
+  local RC = _G.RAID_CLASS_COLORS; if type(RC) ~= "table" then return text end
+  local c = RC[class] or RC[class:upper()]
+  if not c then      -- a translated class name
+    if not classKey then classKey = {}; for _, L in ipairs({ _G.LOCALIZED_CLASS_NAMES_MALE or {}, _G.LOCALIZED_CLASS_NAMES_FEMALE or {} }) do for k, v in pairs(L) do classKey[v] = k end end end
+    c = classKey[class] and RC[classKey[class]]
+  end
+  if type(c) ~= "table" or type(c.r) ~= "number" then return text end
+  return ("|cff%02x%02x%02x%s|r"):format(math.floor(c.r * 255 + .5), math.floor(c.g * 255 + .5), math.floor(c.b * 255 + .5), text)
+end
+-- a Warlock's Grimoire: which demon learns it, its icon, the spell and the rank. nil for any other item name.
+local BOOK = { Firebolt = "Imp", ["Blood Pact"] = "Imp", ["Fire Shield"] = "Imp", ["Phase Shift"] = "Imp",
+  Torment = "Voidwalker", Sacrifice = "Voidwalker", Suffering = "Voidwalker", ["Consume Shadows"] = "Voidwalker",
+  ["Lash of Pain"] = "Succubus", ["Soothing Kiss"] = "Succubus", Seduction = "Succubus", ["Lesser Invisibility"] = "Succubus",
+  ["Devour Magic"] = "Felhunter", ["Tainted Blood"] = "Felhunter", Paranoia = "Felhunter", ["Spell Lock"] = "Felhunter",
+  Cleave = "Felguard", Anguish = "Felguard", Intercept = "Felguard", ["Demonic Frenzy"] = "Felguard" }
+A.DEMONICON = { Imp = "Interface\\Icons\\Spell_Shadow_SummonImp", Voidwalker = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker", Succubus = "Interface\\Icons\\Spell_Shadow_SummonSuccubus",
+  Felhunter = "Interface\\Icons\\Spell_Shadow_SummonFelHunter", Felguard = "Interface\\Icons\\Spell_Shadow_SummonFelGuard" }
+function A.PetBook(name)
+  local spell = type(name) == "string" and not A.IsSecret(name) and name:match("^Grimoire of (.+)$"); if not spell then return nil end
+  local rank = tonumber(spell:match("%(Rank (%d+)%)")); spell = spell:gsub("%s*%(.-%)%s*$", "")
+  local pet = BOOK[spell]; if not pet then return nil end
+  return pet, A.DEMONICON[pet], spell, rank
+end
+local scanTip
+function A.ScanTooltip(kind, a, b)
+  if not scanTip then
+    if not _G.CreateFrame then return nil end
+    local ok, t = pcall(CreateFrame, "GameTooltip", "AM5ScanTip", nil, "GameTooltipTemplate"); if not ok or not t then return nil end
+    scanTip = t
+  end
+  if kind == "bag" and (type(a) ~= "number" or type(b) ~= "number") then return nil end   -- a bag slot needs both numbers: the game raises an error (not just a false) for nil
+  if kind ~= "bag" and type(a) ~= "string" then return nil end
+  pcall(scanTip.SetOwner, scanTip, UIParent, "ANCHOR_NONE"); pcall(scanTip.ClearLines, scanTip)
+  local ok
+  if kind == "bag" then ok = pcall(scanTip.SetBagItem, scanTip, a, b) else ok = pcall(scanTip.SetHyperlink, scanTip, a) end
+  if not ok then return nil end
+  local n = tonumber((A.Safe(scanTip.NumLines, scanTip))) or 0
+  if n < 1 then return nil end
+  local lines = {}
+  for i = 1, n do
+    local l, r = _G["AM5ScanTipTextLeft" .. i], _G["AM5ScanTipTextRight" .. i]
+    local lt = l and l.GetText and A.Safe(l.GetText, l); local rt = r and r.GetText and A.Safe(r.GetText, r)
+    local red = false
+    local function isRed(x, y, z) return type(x) == "number" and type(y) == "number" and type(z) == "number" and x > .85 and y < .3 and z < .3 end
+    if l and l.GetTextColor and type(lt) == "string" and lt ~= "" then red = isRed(A.Safe(l.GetTextColor, l)) end
+    if not red and r and r.GetTextColor and type(rt) == "string" and rt ~= "" then red = isRed(A.Safe(r.GetTextColor, r)) end
+    lines[#lines + 1] = { text = type(lt) == "string" and lt or "", rtext = type(rt) == "string" and rt or nil, red = red }
+  end
+  pcall(scanTip.Hide, scanTip)
+  return lines
+end
+
+ns.Mark("Core/Api")

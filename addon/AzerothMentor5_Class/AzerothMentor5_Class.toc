@@ -1,0 +1,14 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Class data
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Talent trees, builds and class guide data for every class. Loads when Talents or My class is opened. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+Talents.lua
+TalentMarks.lua
+TalentGuide.lua
+ClassGuide.lua
+Tames.lua

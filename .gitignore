@@ -1,0 +1,10 @@
+*.exe
+*.bak
+*.new
+*.orig
+*.zip
+WTF/
+SavedVariables/
+.env
+Thumbs.db
+.DS_Store

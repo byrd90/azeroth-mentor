@@ -1,0 +1,61 @@
+## Interface: 16000, 16001, 16002
+## Title: Azeroth Mentor 5 Helpers
+## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
+## Notes: Enemy alerts, mail card, trainer card, fish log. Loads when first needed. Part of Azeroth Mentor 5.
+## Author: byrd90
+## Version: 5.0.743
+## Dependencies: AzerothMentor5
+## LoadOnDemand: 1
+
+EnemyAlert.lua
+Mail.lua
+Trainer.lua
+TrainerWin.lua
+Demon.lua
+Supply.lua
+FishLog.lua
+Checks.lua
+FishButton.lua
+FishPanel.lua
+FishGuide.lua
+FishExtras.lua
+MailSend.lua
+MailItems.lua
+MailSaved.lua
+Qol.lua
+Party.lua
+PartyPull.lua
+PetWatch.lua
+DemonPick.lua
+DungeonBar.lua
+GearStatus.lua
+TipCursor.lua
+UnitTip.lua
+History.lua
+ManaAlert.lua
+ManaDrink.lua
+Heal.lua
+UseMenu.lua
+DotHint.lua
+Dies.lua
+CastWatch.lua
+SleepBag.lua
+PartyBuffs.lua
+SmartAlerts.lua
+GatherTurn.lua
+ManaCoach.lua
+Reagents.lua
+EatBar.lua
+MailMove.lua
+Toasts.lua
+GameMenu.lua
+Frames.lua
+Sparkle.lua
+Mood.lua
+MacroRanks.lua
+Old46.lua
+Reminders.lua
+LevelUp.lua
+Upgrades.lua
+GroupWins.lua
+BankMove.lua
