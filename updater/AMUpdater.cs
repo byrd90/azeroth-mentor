@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("AM Updater")]
 [assembly: AssemblyProduct("AM Updater")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 static class Core
 {
@@ -72,7 +72,7 @@ static class Core
     public static Version Mine { get { return Short(Assembly.GetExecutingAssembly().GetName().Version); } }
     static Version Short(Version v) { return new Version(v.Major, v.Minor, Math.Max(v.Build, 0)); }
     static string Url(string f) { return Feed + f; }
-    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.2"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.3"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
     // ---- reports: one at a time, each one once ----
     static readonly Regex Waiting = new Regex("\"AM5OUT1:([0-9a-f]{6,12}-[0-9a-f]{6}):([A-Za-z0-9+/]{16,40000}={0,2})\""), Yes = new Regex(@"\[""share""\] = \{[^{}]*\[""ok""\] = true");
     static readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>(); static DateTime notBefore = DateTime.MinValue;
@@ -109,7 +109,7 @@ static class Core
     public static Update Latest()      // latest.txt: version, file name, SHA-256, one per line; then (optional) the version and SHA-256 of AM Updater itself
     {
         string t; using (WebClient w = Web()) t = w.DownloadString(Url("latest.txt"));
-        string[] l = t.Replace("\r", "").Split('\n');
+        string[] l = t.Replace("\r", "").Split(new[] { '\n' });
         if (l.Length < 3 || !Regex.IsMatch(l[0], @"^\d+(\.\d+){1,3}$") || !Regex.IsMatch(l[1], @"^[A-Za-z0-9_.-]+\.zip$") || !Regex.IsMatch(l[2], "^[0-9a-fA-F]{64}$")) throw new Exception("The update list could not be read.");
         Update u = new Update { Ver = new Version(l[0]), File = l[1], Hash = l[2].ToLowerInvariant() };
         if (l.Length > 4 && Regex.IsMatch(l[3], @"^\d+\.\d+\.\d+$") && Regex.IsMatch(l[4], "^[0-9a-fA-F]{64}$")) { u.App = new Version(l[3]); u.AppHash = l[4].ToLowerInvariant(); }
@@ -134,10 +134,48 @@ static class Core
         Directory.CreateDirectory(Home); string f = Path.Combine(Home, "AMUpdater_new.exe"), old = Path.Combine(Home, "AMUpdater_old.exe");
         using (WebClient w = Web()) w.DownloadFile(Url("AMUpdater.exe"), f);
         if (Hash(f) != u.AppHash || !u.App.Equals(ExeVersion(f))) { File.Delete(f); return false; }      // not what the list promised: keep this one
+        if (!Works(f)) { File.Delete(f); return false; }      // 1.3: it must run on this PC and read the update list before it may take this one's place
         if (File.Exists(old)) File.Delete(old);
         bool had = File.Exists(Own); if (had) File.Move(Own, old);      // Windows lets a running program be renamed, not overwritten
         try { File.Move(f, Own); } catch { if (had) File.Move(old, Own); throw; }
         return true;
+    }
+    static bool Works(string f)
+    {
+        try { using (Process p = Process.Start(new ProcessStartInfo(f, "/check") { UseShellExecute = false, CreateNoWindow = true })) { if (!p.WaitForExit(60000)) { try { p.Kill(); } catch { } return false; } return p.ExitCode == 77; } }
+        catch { return false; }
+    }
+    public static int Check()      // started by the version before it: 77 = everything an update needs works here
+    {
+        try
+        {
+            Update u = Latest(); if (u.Ver == null) return 1;
+            string t = Path.Combine(Path.GetTempPath(), "AMUpdater_check_" + Process.GetCurrentProcess().Id); Directory.CreateDirectory(t);
+            try
+            {
+                string z = Path.Combine(t, "a.zip"); byte[] toc = System.Text.Encoding.UTF8.GetBytes("## Version: " + u.Ver + "\n");
+                using (FileStream s = File.Create(z)) using (ZipArchive a = new ZipArchive(s, ZipArchiveMode.Create)) using (Stream e = a.CreateEntry(Main + "/" + Main + ".toc").Open()) e.Write(toc, 0, toc.Length);
+                string addons = Path.Combine(t, "_forever_", "Interface", "AddOns"); Directory.CreateDirectory(addons);
+                Install(z, u, addons); if (!u.Ver.Equals(Installed(addons)) || !InstallLive(z, u, addons)) return 2;
+                SendReport(addons); GameOpen(addons);
+            }
+            finally { try { Directory.Delete(t, true); } catch { } }
+            return 77;
+        }
+        catch { return 3; }
+    }
+    // a newer download was opened while an older copy sits by the clock: that one makes room
+    public static bool CloseOlder()
+    {
+        bool any = false; int me = Process.GetCurrentProcess().Id;
+        foreach (Process p in Process.GetProcesses())
+            using (p) try
+            {
+                if (p.Id == me || !p.ProcessName.StartsWith("AMUpdater", StringComparison.OrdinalIgnoreCase)) continue;
+                Version v = ExeVersion(p.MainModule.FileName); if (v == null || v >= Mine) continue;
+                p.Kill(); p.WaitForExit(5000); any = true;
+            } catch { }
+        return any;
     }
     public static void Tidy() { try { File.Delete(Path.Combine(Home, "AMUpdater_old.exe")); } catch { } }
 
@@ -159,7 +197,7 @@ static class Core
             foreach (ZipArchiveEntry e in z.Entries)
             {
                 string n = e.FullName.Replace('\\', '/'); if (n.EndsWith("/")) continue;
-                string[] p = n.Split('/'); bool bad = p.Length < 2 || !Folder.IsMatch(p[0]) || !Kind.IsMatch(n) || n.IndexOf(':') >= 0;
+                string[] p = n.Split(new[] { '/' }); bool bad = p.Length < 2 || !Folder.IsMatch(p[0]) || !Kind.IsMatch(n) || n.IndexOf(':') >= 0;
                 foreach (string s in p) if (s == ".." || s == "." || s == "") bad = true;
                 total += e.Length; if (bad || total > 300000000) throw new Exception("The update holds something that does not belong in it: " + n);
                 string to = Path.Combine(fresh, Path.Combine(p)); Directory.CreateDirectory(Path.GetDirectoryName(to)); e.ExtractToFile(to, true);
@@ -325,10 +363,12 @@ static class Program
 #if TEST
         if (args.Length > 0 && args[0] == "/once") { Test(args); return; }
 #endif
+        if (args.Length > 0 && args[0] == "/check") { Environment.Exit(Core.Check()); return; }
         bool first; using (Mutex one = new Mutex(true, "AMUpdater_one", out first)) using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, "AMUpdater_show"))
         {
             bool after = Array.IndexOf(args, "/after") >= 0, hidden = Array.IndexOf(args, "/tray") >= 0;
             if (!first && after) try { first = one.WaitOne(30000); } catch (AbandonedMutexException) { first = true; }      // started by the old version of itself: wait until that one is gone
+            if (!first && !after && Core.CloseOlder()) try { first = one.WaitOne(5000); } catch (AbandonedMutexException) { first = true; }
             if (!first) { show.Set(); return; }      // already running: bring that one up
             Core.Tidy(); bool kept = File.Exists(Core.Own), me = string.Equals(Core.Own, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase);
             if (kept && !me) { Version k = Core.ExeVersion(Core.Own); if (k == null || k < Core.Mine) try { File.Copy(Application.ExecutablePath, Core.Own, true); } catch { } }      // a newer download was opened: the kept copy follows
@@ -343,6 +383,7 @@ static class Program
     {
         if (a.Length > 2 && a[2] == "app") { try { Core.Update q = Core.Latest(); Console.WriteLine("mine " + Core.Mine + ", offered " + q.App + ": " + Core.GetApp(q) + ", kept copy " + Core.ExeVersion(Core.Own)); } catch (Exception e) { Console.WriteLine("FAILED " + e.Message); } return; }
         if (a.Length > 2 && a[2] == "live") { try { Core.Update q = Core.Latest(); Console.WriteLine("live: " + Core.InstallLive(Core.Download(q), q, a[1]) + ", now " + Core.Installed(a[1])); } catch (Exception e) { Console.WriteLine("FAILED " + e.GetType().Name + " " + e.Message); } return; }
+        if (a.Length > 2 && a[2] == "check") { Console.WriteLine("check " + Core.Check()); return; }
         if (a.Length > 2 && a[2] == "report") { for (int i = 0; i < 4; i++) try { Console.WriteLine("sent: " + Core.SendReport(a[1])); } catch (Exception e) { Console.WriteLine("FAILED " + e); } return; }
         string dir = a[1]; try { Core.Recover(dir); Version h = Core.Installed(dir); Core.Update u = Core.Latest(); Console.WriteLine("have " + h + ", newest " + u.Ver);
             if (h != null && u.Ver <= h) { Console.WriteLine("up to date"); return; } Core.Install(Core.Download(u), u, dir); Console.WriteLine("installed " + Core.Installed(dir)); }

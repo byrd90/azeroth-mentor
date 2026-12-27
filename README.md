@@ -21,12 +21,7 @@ Use CurseForge, or copy every folder inside `addon/` into `World of Warcraft/_fo
 
 ## Build AM Updater
 
-It is one C# file for .NET Framework 4.x. With Mono:
-
-```
-cd updater
-mcs -langversion:5 -target:winexe -win32icon:am.ico -r:System.Windows.Forms -r:System.Drawing -r:System.IO.Compression -r:System.IO.Compression.FileSystem -out:AMUpdater.exe AMUpdater.cs
-```
+It is one C# file for .NET Framework 4.5 and later. With Mono, run `updater/build.sh`. It builds against the .NET 4.5 reference files only, so nothing Windows lacks can slip in.
 
 ## Reports and privacy
 
