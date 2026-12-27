@@ -19,7 +19,10 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("AM Updater")]
 [assembly: AssemblyProduct("AM Updater")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyCompany("byrd90")]
+[assembly: AssemblyCopyright("Copyright 2026 byrd90. GPL-3.0")]
+[assembly: AssemblyDescription("Keeps the Azeroth Mentor add-on up to date. Source: github.com/byrd90/azeroth-mentor")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 static class Core
 {
@@ -72,7 +75,7 @@ static class Core
     public static Version Mine { get { return Short(Assembly.GetExecutingAssembly().GetName().Version); } }
     static Version Short(Version v) { return new Version(v.Major, v.Minor, Math.Max(v.Build, 0)); }
     static string Url(string f) { return Feed + f; }
-    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.3"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.4"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
     // ---- reports: one at a time, each one once ----
     static readonly Regex Waiting = new Regex("\"AM5OUT1:([0-9a-f]{6,12}-[0-9a-f]{6}):([A-Za-z0-9+/]{16,40000}={0,2})\""), Yes = new Regex(@"\[""share""\] = \{[^{}]*\[""ok""\] = true");
     static readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>(); static DateTime notBefore = DateTime.MinValue;
@@ -163,19 +166,6 @@ static class Core
             return 77;
         }
         catch { return 3; }
-    }
-    // a newer download was opened while an older copy sits by the clock: that one makes room
-    public static bool CloseOlder()
-    {
-        bool any = false; int me = Process.GetCurrentProcess().Id;
-        foreach (Process p in Process.GetProcesses())
-            using (p) try
-            {
-                if (p.Id == me || !p.ProcessName.StartsWith("AMUpdater", StringComparison.OrdinalIgnoreCase)) continue;
-                Version v = ExeVersion(p.MainModule.FileName); if (v == null || v >= Mine) continue;
-                p.Kill(); p.WaitForExit(5000); any = true;
-            } catch { }
-        return any;
     }
     public static void Tidy() { try { File.Delete(Path.Combine(Home, "AMUpdater_old.exe")); } catch { } }
 
@@ -280,7 +270,7 @@ class Win : Form
         Dress(go, "Check now", 14, delegate { nextLook = DateTime.MinValue; Tick(); }); Dress(pick, "WoW folder", 118, delegate { Choose(); });
         auto.SetBounds(228, 92, 124, 24); auto.Text = "Auto start"; auto.Checked = Startup(); auto.CheckedChanged += delegate { SetStartup(auto.Checked); };
         Controls.AddRange(new Control[] { line, sub, go, pick, auto });
-        ContextMenuStrip m = new ContextMenuStrip(); m.Items.Add("Open", null, delegate { Open(); }); m.Items.Add("Quit", null, delegate { quit = true; Close(); });
+        ContextMenuStrip m = new ContextMenuStrip(); m.Items.Add("Open", null, delegate { Open(); }); m.Items.Add("Uninstall", null, delegate { Uninstall(); }); m.Items.Add("Quit", null, delegate { quit = true; Close(); });
         tray.Icon = Icon; tray.Text = "AM Updater"; tray.ContextMenuStrip = m; tray.Visible = true; tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Open(); };
         FormClosing += delegate(object s, FormClosingEventArgs e) { if (!quit && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } else tray.Visible = false; };
         IntPtr h = Handle;      // the window exists from the start, also when it stays hidden, so the worker can report back to it
@@ -341,6 +331,14 @@ class Win : Form
         catch { busy = false; Say("AM Updater was updated", "It starts with the new version next time."); }
     }
 
+    void Uninstall()      // everything this program ever wrote, except the add-on itself
+    {
+        if (MessageBox.Show("Remove AM Updater from this PC?\n\nAzeroth Mentor and its settings stay.", "AM Updater", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        timer.Stop(); SetStartup(false);
+        foreach (string n in new[] { "folder.txt", "sent.txt", "update.zip", "update.zip.part", "AMUpdater_new.exe", "AMUpdater_old.exe", "AMUpdater.exe" }) try { File.Delete(Path.Combine(Core.Home, n)); } catch { }
+        string left = File.Exists(Core.Own) ? "\n\nThe program file itself is still open. After this message, delete this folder:\n" + Core.Home : ""; try { Directory.Delete(Core.Home); } catch { }
+        MessageBox.Show("AM Updater no longer starts with Windows and its files are removed." + left, "AM Updater"); quit = true; Close(); Application.Exit();
+    }
     static bool Startup() { try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("AMUpdater") != null; } catch { return false; } }
     public static void SetStartup(bool on)      // for this Windows user only; a copy is kept so the downloaded file can be moved or deleted
     {
@@ -364,16 +362,28 @@ static class Program
         if (args.Length > 0 && args[0] == "/once") { Test(args); return; }
 #endif
         if (args.Length > 0 && args[0] == "/check") { Environment.Exit(Core.Check()); return; }
+        Application.EnableVisualStyles();
         bool first; using (Mutex one = new Mutex(true, "AMUpdater_one", out first)) using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, "AMUpdater_show"))
         {
             bool after = Array.IndexOf(args, "/after") >= 0, hidden = Array.IndexOf(args, "/tray") >= 0;
             if (!first && after) try { first = one.WaitOne(30000); } catch (AbandonedMutexException) { first = true; }      // started by the old version of itself: wait until that one is gone
-            if (!first && !after && Core.CloseOlder()) try { first = one.WaitOne(5000); } catch (AbandonedMutexException) { first = true; }
-            if (!first) { show.Set(); return; }      // already running: bring that one up
+            if (!first)
+            {
+                Version k = Core.ExeVersion(Core.Own); show.Set();      // bring the running one up
+                if (k != null && k < Core.Mine) MessageBox.Show("An older AM Updater (" + k + ") is running.\n\nRight-click its icon by the clock, pick Quit, then open this one again.", "AM Updater " + Core.Mine.ToString(2));
+                return;
+            }      // already running: bring that one up
             Core.Tidy(); bool kept = File.Exists(Core.Own), me = string.Equals(Core.Own, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase);
             if (kept && !me) { Version k = Core.ExeVersion(Core.Own); if (k == null || k < Core.Mine) try { File.Copy(Application.ExecutablePath, Core.Own, true); } catch { } }      // a newer download was opened: the kept copy follows
-            if (!hidden && !kept) Win.SetStartup(true);      // first run: on, with the tick box right there to turn it off
-            Application.EnableVisualStyles(); Win w = new Win(hidden);
+            if (!hidden && !kept)      // first run: say what it does before it does anything, and ask about starting with Windows
+            {
+                DialogResult d = MessageBox.Show("AM Updater looks at am.byrd90.com every hour and installs new test versions of Azeroth Mentor into your WoW Forever AddOns folder.\n\n"
+                    + "Privacy: the site counts how many PCs check for updates, without names or addresses. Error reports are sent only if you press Allow in the game. Full text: am.byrd90.com/privacy\n\n"
+                    + "Start it with Windows? You can change this at any time with Auto start.\n\nCancel closes it without doing anything.", "AM Updater", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
+                if (d == DialogResult.Cancel) return;
+                Win.SetStartup(d == DialogResult.Yes);
+            }
+            Win w = new Win(hidden);
             Thread t = new Thread(delegate() { while (show.WaitOne()) try { w.BeginInvoke((MethodInvoker)w.Open); } catch { return; } }); t.IsBackground = true; t.Start();
             Application.Run(w);
         }

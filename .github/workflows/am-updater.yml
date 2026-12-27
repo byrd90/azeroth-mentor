@@ -1,0 +1,32 @@
+name: AM Updater
+on:
+  push:
+    paths: ["updater/**", ".github/workflows/am-updater.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with the C# compiler that is part of Windows
+        shell: pwsh
+        working-directory: updater
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $r = "/r:System.dll","/r:System.Core.dll","/r:System.Drawing.dll","/r:System.Windows.Forms.dll","/r:System.IO.Compression.dll","/r:System.IO.Compression.FileSystem.dll"
+          & $csc /nologo /optimize /target:winexe /win32icon:am.ico $r /out:AMUpdater.exe AMUpdater.cs
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Run its own check on real Windows
+        shell: pwsh
+        working-directory: updater
+        run: |
+          $p = Start-Process .\AMUpdater.exe -ArgumentList "/check" -PassThru -Wait
+          "exit code $($p.ExitCode)"
+          if ($p.ExitCode -ne 77) { exit 1 }
+          Get-FileHash .\AMUpdater.exe | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AMUpdater
+          path: updater/AMUpdater.exe

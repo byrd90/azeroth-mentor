@@ -21,11 +21,13 @@ Use CurseForge, or copy every folder inside `addon/` into `World of Warcraft/_fo
 
 ## Build AM Updater
 
-It is one C# file for .NET Framework 4.5 and later. With Mono, run `updater/build.sh`. It builds against the .NET 4.5 reference files only, so nothing Windows lacks can slip in.
+It is one C# file for .NET Framework 4.5 and later. GitHub builds it on Windows for every change and runs its self-check (see Actions). To build it with Mono, run `updater/build.sh`.
+
+The program is not signed yet, see [Code signing policy](CODE_SIGNING.md).
 
 ## Reports and privacy
 
-- **Reports:** nothing is sent unless a player presses Allow. A report holds Mentor's version, the game version, language, class, level, Mentor's own errors and an optional note. Group and guild names are taken out first, and so are the player's own name and realm unless they agree to that separately. The code is in `addon/AzerothMentor5_Errors/ErrorLog.lua` (writes it) and `updater/AMUpdater.cs` (sends it). Reports are deleted after 180 days.
+- **Reports:** nothing is sent unless a player presses Allow. A report holds Mentor's version, the game version, language, class, level, Mentor's own errors and an optional note. Group and guild names are taken out first, and so are the player's own name and realm unless they agree to that separately. The code is in `addon/AzerothMentor5_Errors/ErrorLog.lua` (writes it) and `updater/AMUpdater.cs` (sends it). Reports are deleted after 180 days. Full text: https://am.byrd90.com/privacy
 - **Counters:** the website counts downloads and how many PCs check for updates with AM Updater. No names or addresses are stored.
 
 ## Help out
