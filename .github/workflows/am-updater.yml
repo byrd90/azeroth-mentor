@@ -26,6 +26,16 @@ jobs:
           "exit code $($p.ExitCode)"
           if ($p.ExitCode -ne 77) { exit 1 }
           Get-FileHash .\AMUpdater.exe | Format-List
+      - name: Scan it with Windows Defender
+        shell: pwsh
+        working-directory: updater
+        run: |
+          $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
+          if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+          & $mp.FullName -SignatureUpdate | Out-Null
+          & $mp.FullName -Scan -ScanType 3 -File (Resolve-Path .\AMUpdater.exe).Path -DisableRemediation
+          "scan result $LASTEXITCODE (0 = nothing found)"
+          if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: AMUpdater
