@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.748", lines = { { "f", "Revive: the button turns green when you are near enough to bring them back. After they release, it measures to where they fell and shows the yards to the body. New switch: Green." } } },
   { v = "5.0.747", lines = { { "f", "Enemy alert: quiet in Moonglade, like in the neutral towns. Druids of both sides go there to train. Turn off Quiet in towns if you want alerts there. Fixed: clicking an alert sound in its settings plays the sound again." } } },
   { v = "5.0.746", lines = { { "f", "Fixed: with a class trainer's window open, Mentor scanned the list again and again. Now it scans once. Changed: slow work at a quest step is spread over several frames, and data loads a moment later instead of in the middle of the step. Added: when the game stops a script for taking too long, the feature's name is written down." } } },
   { v = "5.0.745", lines = { { "f", "Added: Mentor watches for freezes when you accept or hand in a quest and writes down which add-on used the time. Fixed: errors from party buffs, Alts, talent marks and dock cards. Changed: far less work while a trainer window is open." } } },
@@ -3467,4 +3468,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.747"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.748"      -- the version of these files (Core/Lazy.lua: Disk)

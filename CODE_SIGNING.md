@@ -1,6 +1,8 @@
 # Code signing policy
 
-**Status:** AM Updater is not signed yet. This project is applying for free code signing by SignPath.io with a certificate by SignPath Foundation. This page will say so when a signed version exists.
+**Status (December 27, 2026):** not signed. The application to the SignPath Foundation is being prepared and has not been sent yet. This line changes when it is sent, accepted or declined.
+
+If accepted: free code signing provided by SignPath.io, certificate by SignPath Foundation.
 
 - **What will be signed:** only `AMUpdater.exe`, built by the workflow `.github/workflows/am-updater.yml` from the source in this repository.
 - **Authors and reviewers:** [byrd90](https://github.com/byrd90). Changes from anyone else are reviewed before they are merged.

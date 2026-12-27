@@ -144,4 +144,4 @@ function B.Scan()
 end
 function B.Find(key) for _, c in ipairs(B.Scan()) do if c.key == key then return c end end end
 ns.Mark("Bags/Sort")
-AzerothMentor5NS.disk = "5.0.747"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.748"      -- the version of these files (Core/Lazy.lua: Disk)
