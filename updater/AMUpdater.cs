@@ -1,6 +1,7 @@
 // AM Updater: keeps Azeroth Mentor (WoW Forever) up to date.
 // It asks am.byrd90.com for the newest version, downloads it, checks it, and installs it: at once when WoW is closed, and
-// while you play when the update only changes files the game already knows (then /reload in WoW starts it). It keeps itself up to date the same way.
+// while you play when the update only changes files the game already knows (then /reload in WoW starts it).
+// It works only while its window is open. It does not start with Windows, does not use the registry, does not replace itself and starts no other program.
 // It touches only the AzerothMentor5 add-on folders and its own folder.
 // Reports: only if you pressed Allow in the game (Mentor > Error log > Report). The add-on writes the report into its own saved file; this program reads that one file and sends the report, nothing else.
 using System;
@@ -15,14 +16,13 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 [assembly: AssemblyTitle("AM Updater")]
 [assembly: AssemblyProduct("AM Updater")]
 [assembly: AssemblyCompany("byrd90")]
 [assembly: AssemblyCopyright("Copyright 2026 byrd90. GPL-3.0")]
 [assembly: AssemblyDescription("Keeps the Azeroth Mentor add-on up to date. Source: github.com/byrd90/azeroth-mentor")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 static class Core
 {
@@ -42,8 +42,6 @@ static class Core
     {
         try { if (File.Exists(Saved)) { string s = File.ReadAllText(Saved).Trim(); if (Directory.Exists(s)) return s; } } catch { }
         List<string> roots = new List<string>();
-        foreach (string k in new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment\World of Warcraft", @"HKEY_LOCAL_MACHINE\SOFTWARE\Blizzard Entertainment\World of Warcraft" })
-            try { string p = Registry.GetValue(k, "InstallPath", null) as string; if (!string.IsNullOrEmpty(p)) { p = p.TrimEnd('\\', '/'); roots.Add(p); roots.Add(Path.GetDirectoryName(p)); } } catch { }
         try
         {
             foreach (DriveInfo d in DriveInfo.GetDrives())
@@ -71,11 +69,11 @@ static class Core
         try { foreach (string l in File.ReadAllLines(Path.Combine(dir, Main + ".toc"))) { Match m = Regex.Match(l, @"^##\s*Version:\s*([\d.]+)"); if (m.Success) return new Version(m.Groups[1].Value); } } catch { }
         return null;
     }
-    public class Update { public Version Ver, App; public string File, Hash, AppHash; }
+    public class Update { public Version Ver, App; public string File, Hash; }
     public static Version Mine { get { return Short(Assembly.GetExecutingAssembly().GetName().Version); } }
     static Version Short(Version v) { return new Version(v.Major, v.Minor, Math.Max(v.Build, 0)); }
     static string Url(string f) { return Feed + f; }
-    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.4"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.5"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
     // ---- reports: one at a time, each one once ----
     static readonly Regex Waiting = new Regex("\"AM5OUT1:([0-9a-f]{6,12}-[0-9a-f]{6}):([A-Za-z0-9+/]{16,40000}={0,2})\""), Yes = new Regex(@"\[""share""\] = \{[^{}]*\[""ok""\] = true");
     static readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>(); static DateTime notBefore = DateTime.MinValue;
@@ -109,13 +107,13 @@ static class Core
         try { using (WebClient w = Web()) { w.Headers["Content-Type"] = "text/plain; charset=utf-8"; w.UploadData(ReportUrl, "POST", body); return 200; } }
         catch (WebException e) { HttpWebResponse r = e.Response as HttpWebResponse; return r == null ? 0 : (int)r.StatusCode; }
     }
-    public static Update Latest()      // latest.txt: version, file name, SHA-256, one per line; then (optional) the version and SHA-256 of AM Updater itself
+    public static Update Latest()      // latest.txt: version, file name, SHA-256, one per line; then (optional) the newest AM Updater, only to say so in the window
     {
         string t; using (WebClient w = Web()) t = w.DownloadString(Url("latest.txt"));
         string[] l = t.Replace("\r", "").Split(new[] { '\n' });
         if (l.Length < 3 || !Regex.IsMatch(l[0], @"^\d+(\.\d+){1,3}$") || !Regex.IsMatch(l[1], @"^[A-Za-z0-9_.-]+\.zip$") || !Regex.IsMatch(l[2], "^[0-9a-fA-F]{64}$")) throw new Exception("The update list could not be read.");
         Update u = new Update { Ver = new Version(l[0]), File = l[1], Hash = l[2].ToLowerInvariant() };
-        if (l.Length > 4 && Regex.IsMatch(l[3], @"^\d+\.\d+\.\d+$") && Regex.IsMatch(l[4], "^[0-9a-fA-F]{64}$")) { u.App = new Version(l[3]); u.AppHash = l[4].ToLowerInvariant(); }
+        if (l.Length > 3 && Regex.IsMatch(l[3], @"^\d+\.\d+\.\d+$")) u.App = new Version(l[3]);
         return u;
     }
     static string Hash(string f) { using (SHA256 h = SHA256.Create()) using (FileStream s = File.OpenRead(f)) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant(); }
@@ -128,27 +126,8 @@ static class Core
         if (File.Exists(f)) File.Delete(f); File.Move(part, f); return f;
     }
 
-    // ---- AM Updater itself: the new program is checked, takes the place of the kept copy, and is started; the old file is removed at the next start ----
-    public static string Own { get { return Path.Combine(Home, "AMUpdater.exe"); } }
-    public static Version ExeVersion(string f) { try { return Short(new Version(FileVersionInfo.GetVersionInfo(f).FileVersion)); } catch { return null; } }
-    public static bool GetApp(Update u)
-    {
-        if (u.App == null || u.App <= Mine) return false;
-        Directory.CreateDirectory(Home); string f = Path.Combine(Home, "AMUpdater_new.exe"), old = Path.Combine(Home, "AMUpdater_old.exe");
-        using (WebClient w = Web()) w.DownloadFile(Url("AMUpdater.exe"), f);
-        if (Hash(f) != u.AppHash || !u.App.Equals(ExeVersion(f))) { File.Delete(f); return false; }      // not what the list promised: keep this one
-        if (!Works(f)) { File.Delete(f); return false; }      // 1.3: it must run on this PC and read the update list before it may take this one's place
-        if (File.Exists(old)) File.Delete(old);
-        bool had = File.Exists(Own); if (had) File.Move(Own, old);      // Windows lets a running program be renamed, not overwritten
-        try { File.Move(f, Own); } catch { if (had) File.Move(old, Own); throw; }
-        return true;
-    }
-    static bool Works(string f)
-    {
-        try { using (Process p = Process.Start(new ProcessStartInfo(f, "/check") { UseShellExecute = false, CreateNoWindow = true })) { if (!p.WaitForExit(60000)) { try { p.Kill(); } catch { } return false; } return p.ExitCode == 77; } }
-        catch { return false; }
-    }
-    public static int Check()      // started by the version before it: 77 = everything an update needs works here
+#if TEST
+    public static int Check()      // the build runs this on Windows: 77 = everything an update needs works
     {
         try
         {
@@ -167,7 +146,7 @@ static class Core
         }
         catch { return 3; }
     }
-    public static void Tidy() { try { File.Delete(Path.Combine(Home, "AMUpdater_old.exe")); } catch { } }
+#endif
 
     // ---- is this WoW running? ----
     public static bool GameOpen(string addons)
@@ -256,30 +235,25 @@ static class Core
 
 class Win : Form
 {
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    readonly Label line = new Label(), sub = new Label(); readonly Button go = new Button(), pick = new Button(); readonly CheckBox auto = new CheckBox();
+    readonly Label line = new Label(), sub = new Label(); readonly Button go = new Button(), pick = new Button(), away = new Button();
     readonly NotifyIcon tray = new NotifyIcon(); readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-    readonly bool hidden; bool quit, busy; DateTime nextLook = DateTime.MinValue; Core.Update ready; string zip; Version wait;
+    bool busy; DateTime nextLook = DateTime.MinValue; Core.Update ready; string zip; Version wait;
 
-    public Win(bool startHidden)
+    public Win()
     {
-        hidden = startHidden; Text = "AM Updater " + Core.Mine.ToString(2); ClientSize = new Size(360, 132); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+        Text = "AM Updater " + Core.Mine.ToString(2); ClientSize = new Size(360, 132); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(34, 34, 42); ForeColor = Color.FromArgb(225, 225, 232); Font = new Font("Segoe UI", 9f);
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { Icon = SystemIcons.Application; }
         line.SetBounds(14, 12, 332, 22); line.Font = new Font("Segoe UI", 11f); sub.SetBounds(14, 38, 332, 34); sub.ForeColor = Color.FromArgb(150, 150, 164);
         Dress(go, "Check now", 14, delegate { nextLook = DateTime.MinValue; Tick(); }); Dress(pick, "WoW folder", 118, delegate { Choose(); });
-        auto.SetBounds(228, 92, 124, 24); auto.Text = "Auto start"; auto.Checked = Startup(); auto.CheckedChanged += delegate { SetStartup(auto.Checked); };
-        Controls.AddRange(new Control[] { line, sub, go, pick, auto });
-        ContextMenuStrip m = new ContextMenuStrip(); m.Items.Add("Open", null, delegate { Open(); }); m.Items.Add("Uninstall", null, delegate { Uninstall(); }); m.Items.Add("Quit", null, delegate { quit = true; Close(); });
-        tray.Icon = Icon; tray.Text = "AM Updater"; tray.ContextMenuStrip = m; tray.Visible = true; tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Open(); };
-        FormClosing += delegate(object s, FormClosingEventArgs e) { if (!quit && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } else tray.Visible = false; };
-        IntPtr h = Handle;      // the window exists from the start, also when it stays hidden, so the worker can report back to it
-        timer.Interval = 30000; timer.Tick += delegate { Tick(); }; timer.Start(); Tick();
+        Dress(away, "Uninstall", 222, delegate { Uninstall(); });
+        Controls.AddRange(new Control[] { line, sub, go, pick, away });
+        tray.Icon = Icon; tray.Text = "AM Updater"; tray.Visible = true; tray.MouseClick += delegate { Open(); };      // for the short notes while you play; closing the window ends the program
+        FormClosed += delegate { tray.Visible = false; };
+        timer.Interval = 30000; timer.Tick += delegate { Tick(); }; timer.Start(); Shown += delegate { Tick(); };
     }
     void Dress(Button b, string t, int x, EventHandler f) { b.Text = t; b.SetBounds(x, 90, 96, 27); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = Color.FromArgb(80, 80, 96); b.BackColor = Color.FromArgb(52, 52, 64); b.Click += f; }
-    protected override void SetVisibleCore(bool v) { if (hidden && !IsHandleCreated) { CreateHandle(); v = false; } base.SetVisibleCore(v && (!hidden || opened)); }
-    bool opened;
-    public void Open() { opened = true; Show(); WindowState = FormWindowState.Normal; Activate(); }
+    public void Open() { WindowState = FormWindowState.Normal; Activate(); }
     void Say(string a, string b) { line.Text = a; sub.Text = b; string t = "AM Updater: " + a; tray.Text = t.Length > 63 ? t.Substring(0, 63) : t; }
 
     void Choose()
@@ -288,14 +262,14 @@ class Win : Form
             if (d.ShowDialog(this) == DialogResult.OK) { string a = Core.FromAny(d.SelectedPath); if (a == null) MessageBox.Show(this, "WoW Forever (_forever_) is not in that folder.", "AM Updater"); else { Core.Remember(a); nextLook = DateTime.MinValue; Tick(); } }
     }
 
-    // every 30 seconds: install what is waiting if it can be; once an hour: look for a new version (of the add-on and of this program)
+    // every 30 seconds: install what is waiting if it can be; once an hour: look for a new version
     void Tick()
     {
         if (busy) return; busy = true; bool look = DateTime.UtcNow >= nextLook; if (look) nextLook = DateTime.UtcNow.AddHours(1);
         if (look && ready == null) Say("Checking...", "");
         ThreadPool.QueueUserWorkItem(delegate
         {
-            string a = null, b = null, pop = null; bool swap = false;
+            string a = null, b = null, pop = null;
             try
             {
                 string dir = Core.AddOns();
@@ -304,7 +278,7 @@ class Win : Form
                 {
                     bool open = Core.GameOpen(dir); if (!open) Core.Recover(dir);
                     Version have = Core.Installed(dir);
-                    if (look) { Core.Update u = Core.Latest(); try { swap = Core.GetApp(u); } catch { } if (swap) return; if (have == null || u.Ver > have) { zip = Core.Download(u); ready = u; } else { ready = null; a = "Up to date: " + have; b = "Checked " + DateTime.Now.ToShortTimeString() + ". Looks again every hour."; } }
+                    if (look) { Core.Update u = Core.Latest(); if (have == null || u.Ver > have) { zip = Core.Download(u); ready = u; } else { ready = null; a = "Up to date: " + have; b = u.App != null && u.App > Core.Mine ? "AM Updater " + u.App.ToString(2) + " is out: am.byrd90.com/beta" : "Checked " + DateTime.Now.ToShortTimeString() + ". Looks every hour while this is open."; } }
                     try { if (!look && Core.SendReport(dir)) { a = "Report sent"; b = "Thank you. It helps fix Mentor."; } } catch { }
                     if (ready != null)
                     {
@@ -318,37 +292,16 @@ class Win : Form
             catch (UnauthorizedAccessException) { a = "Windows blocked the install"; b = "Close WoW and the Curse app. It tries again in 10 minutes."; nextLook = DateTime.UtcNow.AddMinutes(10); ready = null; }
             catch (WebException) { a = "Could not reach the update page"; b = "It tries again in 10 minutes."; nextLook = DateTime.UtcNow.AddMinutes(10); }
             catch (Exception e) { a = "Could not update"; b = e.Message; nextLook = DateTime.UtcNow.AddMinutes(10); ready = null; }
-            finally { if (swap) try { BeginInvoke((MethodInvoker)Restart); } catch { } }
-            if (swap) return;
             try { BeginInvoke((MethodInvoker)delegate { busy = false; if (a != null) Say(a, b); if (pop != null) tray.ShowBalloonTip(4000, "AM Updater", pop, ToolTipIcon.None); }); } catch { busy = false; }
         });
     }
 
-    // the new version of this program is in place: start it, then make room for it
-    void Restart()
+    void Uninstall()      // the few small files this program keeps; the add-on stays
     {
-        try { Process.Start(new ProcessStartInfo(Core.Own, "/after" + (Visible ? "" : " /tray")) { UseShellExecute = false }); quit = true; Close(); Application.Exit(); }
-        catch { busy = false; Say("AM Updater was updated", "It starts with the new version next time."); }
-    }
-
-    void Uninstall()      // everything this program ever wrote, except the add-on itself
-    {
-        if (MessageBox.Show("Remove AM Updater from this PC?\n\nAzeroth Mentor and its settings stay.", "AM Updater", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-        timer.Stop(); SetStartup(false);
-        foreach (string n in new[] { "folder.txt", "sent.txt", "update.zip", "update.zip.part", "AMUpdater_new.exe", "AMUpdater_old.exe", "AMUpdater.exe" }) try { File.Delete(Path.Combine(Core.Home, n)); } catch { }
-        string left = File.Exists(Core.Own) ? "\n\nThe program file itself is still open. After this message, delete this folder:\n" + Core.Home : ""; try { Directory.Delete(Core.Home); } catch { }
-        MessageBox.Show("AM Updater no longer starts with Windows and its files are removed." + left, "AM Updater"); quit = true; Close(); Application.Exit();
-    }
-    static bool Startup() { try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("AMUpdater") != null; } catch { return false; } }
-    public static void SetStartup(bool on)      // for this Windows user only; a copy is kept so the downloaded file can be moved or deleted
-    {
-        try
-        {
-            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey))
-                if (on) { Directory.CreateDirectory(Core.Home); if (!string.Equals(Core.Own, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) File.Copy(Application.ExecutablePath, Core.Own, true); k.SetValue("AMUpdater", "\"" + Core.Own + "\" /tray"); }
-                else k.DeleteValue("AMUpdater", false);
-        }
-        catch (Exception e) { MessageBox.Show(e.Message, "AM Updater"); }
+        if (MessageBox.Show(this, "Remove what AM Updater keeps on this PC?\n\nAzeroth Mentor and its settings stay.", "AM Updater", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        timer.Stop(); foreach (string n in new[] { "folder.txt", "sent.txt", "update.zip", "update.zip.part" }) try { File.Delete(Path.Combine(Core.Home, n)); } catch { }
+        try { Directory.Delete(Core.Home); } catch { }      // only if nothing else is in it
+        MessageBox.Show(this, "Done. Now delete the AMUpdater.exe you downloaded." + (Directory.Exists(Core.Home) ? "\n\nAn older version left files here, you can delete this folder too:\n" + Core.Home : ""), "AM Updater"); Close();
     }
 }
 
@@ -360,38 +313,22 @@ static class Program
         ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;      // TLS 1.2
 #if TEST
         if (args.Length > 0 && args[0] == "/once") { Test(args); return; }
-#endif
         if (args.Length > 0 && args[0] == "/check") { Environment.Exit(Core.Check()); return; }
+#endif
         Application.EnableVisualStyles();
-        bool first; using (Mutex one = new Mutex(true, "AMUpdater_one", out first)) using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, "AMUpdater_show"))
+        bool first; using (Mutex one = new Mutex(true, "AMUpdater_one", out first))
         {
-            bool after = Array.IndexOf(args, "/after") >= 0, hidden = Array.IndexOf(args, "/tray") >= 0;
-            if (!first && after) try { first = one.WaitOne(30000); } catch (AbandonedMutexException) { first = true; }      // started by the old version of itself: wait until that one is gone
-            if (!first)
-            {
-                Version k = Core.ExeVersion(Core.Own); show.Set();      // bring the running one up
-                if (k != null && k < Core.Mine) MessageBox.Show("An older AM Updater (" + k + ") is running.\n\nRight-click its icon by the clock, pick Quit, then open this one again.", "AM Updater " + Core.Mine.ToString(2));
-                return;
-            }      // already running: bring that one up
-            Core.Tidy(); bool kept = File.Exists(Core.Own), me = string.Equals(Core.Own, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase);
-            if (kept && !me) { Version k = Core.ExeVersion(Core.Own); if (k == null || k < Core.Mine) try { File.Copy(Application.ExecutablePath, Core.Own, true); } catch { } }      // a newer download was opened: the kept copy follows
-            if (!hidden && !kept)      // first run: say what it does before it does anything, and ask about starting with Windows
-            {
-                DialogResult d = MessageBox.Show("AM Updater looks at am.byrd90.com every hour and installs new test versions of Azeroth Mentor into your WoW Forever AddOns folder.\n\n"
+            if (!first) { MessageBox.Show("AM Updater is already open.\n\nIs it an older version? Untick Auto start in its window, right-click its icon by the clock, pick Quit, then open this one again.", "AM Updater " + Core.Mine.ToString(2)); return; }
+            if (!Directory.Exists(Core.Home)      // first time: say what it does before it does anything
+                && MessageBox.Show("While its window is open, AM Updater looks at am.byrd90.com every hour and installs new test versions of Azeroth Mentor into your WoW Forever AddOns folder.\n\n"
                     + "Privacy: the site counts how many PCs check for updates, without names or addresses. Error reports are sent only if you press Allow in the game. Full text: am.byrd90.com/privacy\n\n"
-                    + "Start it with Windows? You can change this at any time with Auto start.\n\nCancel closes it without doing anything.", "AM Updater", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
-                if (d == DialogResult.Cancel) return;
-                Win.SetStartup(d == DialogResult.Yes);
-            }
-            Win w = new Win(hidden);
-            Thread t = new Thread(delegate() { while (show.WaitOne()) try { w.BeginInvoke((MethodInvoker)w.Open); } catch { return; } }); t.IsBackground = true; t.Start();
-            Application.Run(w);
+                    + "Cancel closes it without doing anything.", "AM Updater", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            Application.Run(new Win());
         }
     }
 #if TEST
     static void Test(string[] a)
     {
-        if (a.Length > 2 && a[2] == "app") { try { Core.Update q = Core.Latest(); Console.WriteLine("mine " + Core.Mine + ", offered " + q.App + ": " + Core.GetApp(q) + ", kept copy " + Core.ExeVersion(Core.Own)); } catch (Exception e) { Console.WriteLine("FAILED " + e.Message); } return; }
         if (a.Length > 2 && a[2] == "live") { try { Core.Update q = Core.Latest(); Console.WriteLine("live: " + Core.InstallLive(Core.Download(q), q, a[1]) + ", now " + Core.Installed(a[1])); } catch (Exception e) { Console.WriteLine("FAILED " + e.GetType().Name + " " + e.Message); } return; }
         if (a.Length > 2 && a[2] == "check") { Console.WriteLine("check " + Core.Check()); return; }
         if (a.Length > 2 && a[2] == "report") { for (int i = 0; i < 4; i++) try { Console.WriteLine("sent: " + Core.SendReport(a[1])); } catch (Exception e) { Console.WriteLine("FAILED " + e); } return; }

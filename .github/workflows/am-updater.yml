@@ -10,6 +10,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Build with the C# compiler that is part of Windows
         shell: pwsh
         working-directory: updater
@@ -18,29 +20,52 @@ jobs:
           $r = "/r:System.dll","/r:System.Core.dll","/r:System.Drawing.dll","/r:System.Windows.Forms.dll","/r:System.IO.Compression.dll","/r:System.IO.Compression.FileSystem.dll"
           & $csc /nologo /optimize /target:winexe /win32icon:am.ico $r /out:AMUpdater.exe AMUpdater.cs
           if ($LASTEXITCODE) { exit 1 }
+          & $csc /nologo /define:TEST /target:exe /win32icon:am.ico $r /out:test.exe AMUpdater.cs
+          if ($LASTEXITCODE) { exit 1 }
       - name: Run its own check on real Windows
         shell: pwsh
         working-directory: updater
         run: |
-          $p = Start-Process .\AMUpdater.exe -ArgumentList "/check" -PassThru -Wait
-          "exit code $($p.ExitCode)"
-          if ($p.ExitCode -ne 77) { exit 1 }
-          Get-FileHash .\AMUpdater.exe | Format-List
-      - name: Scan it with Windows Defender
+          $env:AM_FEED = "https://am.byrd90.com/updates/"; $env:AM_REPORT = "https://am.byrd90.com/api/none"
+          .\test.exe /check
+          "exit code $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 77) { exit 1 }
+          exit 0
+      - name: Open the real program and look at its window
         shell: pwsh
         working-directory: updater
         run: |
+          # a made-up game folder that is already up to date, so nothing is downloaded
+          $a = "$env:TEMP\wow\_forever_\Interface\AddOns"; New-Item -ItemType Directory -Force "$a\AzerothMentor5","$env:LOCALAPPDATA\AMUpdater" | Out-Null
+          Set-Content "$a\AzerothMentor5\AzerothMentor5.toc" "## Version: 99.0.0"; Set-Content "$env:LOCALAPPDATA\AMUpdater\folder.txt" $a
+          $p = Start-Process .\AMUpdater.exe -PassThru; Start-Sleep 15; $p.Refresh()
+          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).AMUpdater
+          "::notice title=Window::'$($p.MainWindowTitle)', still open: $(-not $p.HasExited), starts with Windows: $([bool]$run)"
+          if ($p.HasExited -or $p.MainWindowTitle -notlike "AM Updater*" -or $run) { exit 1 }
+          $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(10000)) { "::error::closing the window did not end the program"; exit 1 }
+          exit 0
+      - name: Scan it with Windows Defender, as strict as it goes
+        shell: pwsh
+        working-directory: updater
+        run: |
+          Set-MpPreference -MAPSReporting Advanced -CloudBlockLevel High -CloudExtendedTimeout 50 -SubmitSamplesConsent SendSafeSamples -ErrorAction Continue
+          Get-MpPreference | ForEach-Object { $_.ExclusionPath } | Where-Object { $_ } | ForEach-Object { Remove-MpPreference -ExclusionPath $_ -ErrorAction Continue }
           $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
           if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
           & $mp.FullName -SignatureUpdate | Out-Null
-          # A harmless standard test file first: if Defender misses that, a clean result means nothing.
+          & $mp.FullName -ValidateMapsConnection; $cloud = $LASTEXITCODE
+          function Scan($f) { & $mp.FullName -Scan -ScanType 3 -File $f -DisableRemediation | Out-Host; return $LASTEXITCODE }
+          # a harmless standard test file: if Defender misses that, a clean result means nothing
           $t = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
-          [IO.File]::WriteAllText("$PWD\control.txt", $t)
-          & $mp.FullName -Scan -ScanType 3 -File "$PWD\control.txt" -DisableRemediation
-          $control = $LASTEXITCODE
-          & $mp.FullName -Scan -ScanType 3 -File "$PWD\AMUpdater.exe" -DisableRemediation
-          $app = $LASTEXITCODE
-          "::notice title=Defender::test file $control (2 = found), AM Updater $app (0 = nothing found)"
+          [IO.File]::WriteAllText("$PWD\control.txt", $t); $control = Scan "$PWD\control.txt"
+          # version 1.4, which Defender called Wacatac.B!ml on a real PC: does this scan see that too?
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          git show 0ffcc10:updater/AMUpdater.cs | Set-Content -Encoding utf8 old.cs
+          & $csc /nologo /optimize /target:winexe /win32icon:am.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /out:old.exe old.cs
+          $old = Scan "$PWD\old.exe"
+          $app = Scan "$PWD\AMUpdater.exe"
+          $sig = (Get-MpComputerStatus).AntivirusSignatureVersion
+          "::notice title=Defender::cloud $cloud (0 = connected), test file $control (2 = found), 1.4 $old, this version $app (0 = nothing found), definitions $sig"
           if ($control -ne 2 -or $app -ne 0) { exit 1 }
           exit 0
       - uses: actions/upload-artifact@v4
