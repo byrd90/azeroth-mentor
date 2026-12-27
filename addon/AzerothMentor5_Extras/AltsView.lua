@@ -7,7 +7,7 @@ local S, A = ns.Settings, ns.Api
 local function get(k) return S.Get("altview", k) end
 local function store() AzerothMentor5DB = AzerothMentor5DB or {}; AzerothMentor5DB.altsv = AzerothMentor5DB.altsv or {}; return AzerothMentor5DB.altsv end
 local function now() return (_G.time and _G.time()) or 0 end
-local function num(v) v = tonumber(v); return v end
+local function num(v) if A.IsSecret(v) then return nil end return tonumber(v) end      -- 5.0.744: the game can hide these numbers; a hidden one is skipped
 
 -- what to remember about this character
 function AV.Record()
@@ -17,7 +17,7 @@ function AV.Record()
   local p = ns.State and ns.State.Player and ns.State.Player() or {}
   local r = store()[guid] or {}
   r.name = p.name or r.name; r.classKey = p.classKey or r.classKey; r.class = p.class or r.class; r.level = num(p.level) or r.level
-  r.xp, r.xpMax = num(A.Safe(_G.UnitXP, "player")), num(A.Safe(_G.UnitXPMax, "player"))
+  r.xp, r.xpMax = num(A.Safe(_G.UnitXP, "player")) or r.xp, num(A.Safe(_G.UnitXPMax, "player")) or r.xpMax
   r.rested = num(A.Safe(_G.GetXPExhaustion))                       -- nil when none
   r.resting = A.Yes(_G.IsResting)
   r.money = num(A.Safe(_G.GetMoney))

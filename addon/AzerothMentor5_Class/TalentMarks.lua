@@ -5,6 +5,7 @@
 -- talent frames, so Mentor cannot get in the way of spending points or Apply Changes. No timer runs: it paints when the window opens, when a point is spent or a spec
 -- changes, and when you hover a talent. Closing the window hides everything.
 local ns = AzerothMentor5NS
+local function regions(f) if not f or (f.IsForbidden and f:IsForbidden()) then return {} end local t = { pcall(f.GetRegions, f) }; if not t[1] then return {} end table.remove(t, 1); return t end      -- 5.0.744: some of the game's own pieces may not be read
 local O = {}
 ns.TalentMarks = O
 local T, S, A = ns.Talents, ns.Settings, ns.Api
@@ -39,7 +40,7 @@ local function nameFromFrame(f)
 end
 local function iconsOf(f)
   local out = {}
-  for _, r in ipairs({ f:GetRegions() }) do
+  for _, r in ipairs(regions(f)) do
     if r.GetObjectType and r:GetObjectType() == "Texture" and r.GetTexture then local k = iconKey(r:GetTexture()); if k then out[#out + 1] = k end end
   end
   for _, key in ipairs({ "icon", "Icon", "texture", "Texture" }) do
@@ -58,7 +59,7 @@ local function hasUnspentText(f)
   local hit = false
   walk(f, 0, function(x)
     if hit then return false end
-    for _, r in ipairs({ x:GetRegions() }) do
+    for _, r in ipairs(regions(x)) do
       if r.GetObjectType and r:GetObjectType() == "FontString" then
         local t = r:GetText(); if type(t) == "string" and not A.IsSecret(t) and t:find("Unspent Talent", 1, true) then hit = true; return false end
       end
@@ -182,7 +183,7 @@ local function inspecting()
   local me = A.Safe(_G.UnitName, "player")
   local hit = false
   local function textOf(x)
-    for _, r in ipairs({ x:GetRegions() }) do
+    for _, r in ipairs(regions(x)) do
       if r.GetObjectType and r:GetObjectType() == "FontString" then
         local t = r:GetText()
         if type(t) == "string" and not A.IsSecret(t) then

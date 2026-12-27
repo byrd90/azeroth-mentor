@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: The profession guide window and its leveling data. Loads when first opened. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.743
+## Version: 5.0.746
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

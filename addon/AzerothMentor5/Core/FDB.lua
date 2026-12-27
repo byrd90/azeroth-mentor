@@ -89,6 +89,7 @@ local function loadPack(p)
   local t0 = _G.debugprofilestop and debugprofilestop() or 0
   if load_ then pcall(load_, "AzerothMentor5_DB_" .. p) end
   packMs[p] = (_G.debugprofilestop and debugprofilestop() or 0) - t0
+  if packMs[p] >= 100 and ns.Ev and ns.Ev.Note then ns.Ev.Note(("Mentor data pack %s loaded: %.0f ms"):format(p, packMs[p])) end
   local A5 = rawget(_G, "AM5DB"); local okT = false
   if type(A5) == "table" then for k, pk in pairs(PACK) do if pk == p and k ~= "meta" and type(A5[k]) == "table" then okT = true end end end
   got[p] = okT
@@ -102,6 +103,8 @@ local function view(full)
     if v ~= nil then return v end
     local p = PACK[k]; if not p or got[p] == false then return nil end
     local m = mode(); if m == "off" then return nil end
+    -- 5.0.746: a small pack asked for in the middle of a game event is not loaded there and then (that adds to one long step): it comes a moment later, and the next question finds it
+    if not full and LIGHT[p] and ns.Ev and ns.Ev.cur and got[p] == nil then if not F.soon then F.soon = {} end if not F.soon[p] then F.soon[p] = true; F.Need({ k }) end return nil end
     if full or m == "always" or (LIGHT[p] and not (ns.Api and ns.Api.InCombat and ns.Api.InCombat())) then
       if loadPack(p) then A5 = rawget(_G, "AM5DB"); return A5 and A5[k] or nil end
     end

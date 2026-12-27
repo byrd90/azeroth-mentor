@@ -192,6 +192,7 @@ function P.Open(tab)
   end
   win:Show(); win:Raise(); P.Paint()
 end
-function P.Report() return (E() and E().Report() or "Error collector not loaded") .. "\n" .. P.HistoryText() .. ("\nProfiler %s, baseline %s"):format(hasProfiler() and "found" or "missing", base and "taken" or "not yet (open the window)") end
+function P.Stalls() local Z = AzerothMentor5DB and AzerothMentor5DB.m and AzerothMentor5DB.m.stalls; return "\nFreezes at quest steps (a quarter second or more): " .. ((type(Z) == "table" and #Z > 0) and ("\n  " .. table.concat(Z, "\n  ")) or "none") end
+function P.Report() return P.Stalls():sub(2) .. "\n" .. (E() and E().Report() or "Error collector not loaded") .. "\n" .. P.HistoryText() .. ("\nProfiler %s, baseline %s"):format(hasProfiler() and "found" or "missing", base and "taken" or "not yet (open the window)") end
 function P.Preview() ns.Preview.Show("problems", "Addon problems preview", function(p) p:Box(0, 0, 300, 66, .09, .09, .12, .96); p:Text(8, 6, "Addon problems", 1, .82, .3); p:Text(8, 26, "42  SomeAddon   3 errors, worst 38 ms", .9, .9, .9); p:Text(8, 44, "12  OtherAddon  >50: 4", .9, .9, .9) end) end
 ns.Mark("Errors/Problems")

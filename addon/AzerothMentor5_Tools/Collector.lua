@@ -263,7 +263,7 @@ local function handle(e, a, b, c, d4)
   elseif e == "UPDATE_MOUSEOVER_UNIT" then seeMob("mouseover")
   elseif e == "LOOT_OPENED" then onLoot()
   elseif e == "MERCHANT_SHOW" then onMerchant()
-  elseif e == "TRAINER_SHOW" or e == "TRAINER_UPDATE" then onTrainer()
+  elseif e == "TRAINER_SHOW" or e == "TRAINER_UPDATE" then ns.Ev.Coalesce("collecttrainer", .5, onTrainer)      -- 5.0.744: the game repeats this event very often (48,811 times in one saved file): one look for each burst
   elseif e == "QUEST_DETAIL" or e == "QUEST_COMPLETE" or e == "QUEST_PROGRESS" or e == "GOSSIP_SHOW" then remember()
   elseif e == "QUEST_ACCEPTED" or e == "QUEST_TURNED_IN" then onQuest(e, a, b, c)
   elseif e == "PLAYER_LEVEL_UP" or e == "SPELLS_CHANGED" then

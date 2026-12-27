@@ -59,7 +59,7 @@ function T.Scan()
   if getF and setF then for k, v in pairs(saved) do if v ~= 1 and v ~= true then pcall(setF, k, v) end end end
   if found > 0 then book.spells = fresh end
   if found > 0 then book.seen = (_G.time and _G.time()) or 0 end
-  scanning = false
+  scanning = false; T.quiet = A.Now() + .3
   return found
 end
 -- the plan from a notebook: what can be learned now, what it costs, what comes next (a plain function: the smoke test feeds it a fake book)
@@ -246,6 +246,8 @@ function T.OnEvent(ev)
   if ev == "MERCHANT_SHOW" then if ns.Demon then ns.Demon.OnEvent() end return end
   if ev == "TRAINER_CLOSED" then T.triedScan = nil; ns.Dock.Hide("trainer"); badgeLoop(false); T.Badges(); if ns.TrainerWin then ns.TrainerWin.OnEvent(ev); ns.TrainerWin.Restore() end return end
   if ev == "TRAINER_SHOW" then badgeLoop(S.Get("trainer", "badges")); if ns.TrainerWin then ns.TrainerWin.OnEvent(ev) end end
+  -- 5.0.746: a scan opens the headings and filters, and the game answers that with TRAINER_UPDATE: Mentor scanned again and again, two or three times a second, for as long as the window was open
+  if ev == "TRAINER_UPDATE" and (scanning or A.Now() < (T.quiet or 0)) then return end
   if ev == "TRAINER_SHOW" or ev == "TRAINER_UPDATE" then ns.Ev.Coalesce("trainerscan", 0.4, function() if T.Scan() > 0 and not (S.Get("trainer", "win") and S.Get("trainer", "auto")) then T.Card() end T.Badges(); if ns.TrainerWin then ns.TrainerWin.OnEvent("scan") end end) end
 end
 function T.Preview()

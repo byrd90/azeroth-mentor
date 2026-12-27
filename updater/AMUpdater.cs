@@ -2,6 +2,7 @@
 // It asks am.byrd90.com for the newest version, downloads it, checks it, and installs it: at once when WoW is closed, and
 // while you play when the update only changes files the game already knows (then /reload in WoW starts it). It keeps itself up to date the same way.
 // It touches only the AzerothMentor5 add-on folders and its own folder.
+// Reports: only if you pressed Allow in the game (Mentor > Error log > Report). The add-on writes the report into its own saved file; this program reads that one file and sends the report, nothing else.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,14 +19,14 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("AM Updater")]
 [assembly: AssemblyProduct("AM Updater")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 static class Core
 {
 #if TEST
-    public static string Feed = Environment.GetEnvironmentVariable("AM_FEED");
+    public static string Feed = Environment.GetEnvironmentVariable("AM_FEED"), ReportUrl = Environment.GetEnvironmentVariable("AM_REPORT");
 #else
-    public const string Feed = "https://am.byrd90.com/updates/";
+    public const string Feed = "https://am.byrd90.com/updates/", ReportUrl = "https://am.byrd90.com/api/report";
 #endif
     public const string Main = "AzerothMentor5";
     static readonly Regex Folder = new Regex(@"^AzerothMentor5(_[A-Za-z]+)*$");
@@ -71,7 +72,40 @@ static class Core
     public static Version Mine { get { return Short(Assembly.GetExecutingAssembly().GetName().Version); } }
     static Version Short(Version v) { return new Version(v.Major, v.Minor, Math.Max(v.Build, 0)); }
     static string Url(string f) { return Feed + f; }
-    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.1"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+    static WebClient Web() { WebClient w = new WebClient(); w.Headers["User-Agent"] = "AMUpdater/1.2"; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+    // ---- reports: one at a time, each one once ----
+    static readonly Regex Waiting = new Regex("\"AM5OUT1:([0-9a-f]{6,12}-[0-9a-f]{6}):([A-Za-z0-9+/]{16,40000}={0,2})\""), Yes = new Regex(@"\[""share""\] = \{[^{}]*\[""ok""\] = true");
+    static readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>(); static DateTime notBefore = DateTime.MinValue;
+    static string SentFile { get { return Path.Combine(Home, "sent.txt"); } }
+    public static bool SendReport(string addons)      // true = one report was sent
+    {
+        if (DateTime.UtcNow < notBefore) return false;
+        string acc = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(addons)), "WTF", "Account"); if (!Directory.Exists(acc)) return false;
+        List<string> sent = new List<string>(); try { if (File.Exists(SentFile)) sent.AddRange(File.ReadAllLines(SentFile)); } catch { }
+        foreach (string a in Directory.GetDirectories(acc))
+        {
+            string f = Path.Combine(a, "SavedVariables", Main + ".lua"); if (!File.Exists(f)) continue;
+            DateTime at = File.GetLastWriteTimeUtc(f), was; if (seen.TryGetValue(f, out was) && was == at) continue;
+            string t; using (FileStream s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (StreamReader q = new StreamReader(s)) t = q.ReadToEnd();
+            if (Yes.IsMatch(t))
+                foreach (Match m in Waiting.Matches(t))
+                {
+                    string id = m.Groups[1].Value, key = id + " " + m.Groups[2].Value.Length; if (sent.Contains(key)) continue;      // a session that went on after a reload has a longer report: that one goes too
+                    byte[] body; try { body = Convert.FromBase64String(m.Groups[2].Value); } catch { continue; }
+                    int code = Post(body);
+                    if (code != 200 && code != 400 && code != 413) { notBefore = DateTime.UtcNow.AddMinutes(code == 429 ? 1 : 30); return false; }      // busy or not reachable: later
+                    sent.Add(key); while (sent.Count > 300) sent.RemoveAt(0); Directory.CreateDirectory(Home); File.WriteAllLines(SentFile, sent.ToArray());
+                    return code == 200;
+                }
+            seen[f] = at;
+        }
+        return false;
+    }
+    static int Post(byte[] body)
+    {
+        try { using (WebClient w = Web()) { w.Headers["Content-Type"] = "text/plain; charset=utf-8"; w.UploadData(ReportUrl, "POST", body); return 200; } }
+        catch (WebException e) { HttpWebResponse r = e.Response as HttpWebResponse; return r == null ? 0 : (int)r.StatusCode; }
+    }
     public static Update Latest()      // latest.txt: version, file name, SHA-256, one per line; then (optional) the version and SHA-256 of AM Updater itself
     {
         string t; using (WebClient w = Web()) t = w.DownloadString(Url("latest.txt"));
@@ -243,6 +277,7 @@ class Win : Form
                     bool open = Core.GameOpen(dir); if (!open) Core.Recover(dir);
                     Version have = Core.Installed(dir);
                     if (look) { Core.Update u = Core.Latest(); try { swap = Core.GetApp(u); } catch { } if (swap) return; if (have == null || u.Ver > have) { zip = Core.Download(u); ready = u; } else { ready = null; a = "Up to date: " + have; b = "Checked " + DateTime.Now.ToShortTimeString() + ". Looks again every hour."; } }
+                    try { if (!look && Core.SendReport(dir)) { a = "Report sent"; b = "Thank you. It helps fix Mentor."; } } catch { }
                     if (ready != null)
                     {
                         if (have != null && have >= ready.Ver) { ready = null; a = "Up to date: " + have; b = ""; }
@@ -308,6 +343,7 @@ static class Program
     {
         if (a.Length > 2 && a[2] == "app") { try { Core.Update q = Core.Latest(); Console.WriteLine("mine " + Core.Mine + ", offered " + q.App + ": " + Core.GetApp(q) + ", kept copy " + Core.ExeVersion(Core.Own)); } catch (Exception e) { Console.WriteLine("FAILED " + e.Message); } return; }
         if (a.Length > 2 && a[2] == "live") { try { Core.Update q = Core.Latest(); Console.WriteLine("live: " + Core.InstallLive(Core.Download(q), q, a[1]) + ", now " + Core.Installed(a[1])); } catch (Exception e) { Console.WriteLine("FAILED " + e.GetType().Name + " " + e.Message); } return; }
+        if (a.Length > 2 && a[2] == "report") { for (int i = 0; i < 4; i++) try { Console.WriteLine("sent: " + Core.SendReport(a[1])); } catch (Exception e) { Console.WriteLine("FAILED " + e); } return; }
         string dir = a[1]; try { Core.Recover(dir); Version h = Core.Installed(dir); Core.Update u = Core.Latest(); Console.WriteLine("have " + h + ", newest " + u.Ver);
             if (h != null && u.Ver <= h) { Console.WriteLine("up to date"); return; } Core.Install(Core.Download(u), u, dir); Console.WriteLine("installed " + Core.Installed(dir)); }
         catch (Exception e) { Console.WriteLine("FAILED: " + e.GetType().Name + ": " + e.Message); }

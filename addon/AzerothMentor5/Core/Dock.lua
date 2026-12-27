@@ -170,11 +170,11 @@ local function fill(c)
       ty = ty + rh
     end
   end
-  for i = n + 1, #f.rows do f.rows[i]:Hide() end
-  for i = n + 1, #(f.rowIco or {}) do f.rowIco[i]:Hide() end
-  if not ns.Api.InCombat() then for _, pool in ipairs({ f.rowUse or {}, f.rowUse2 or {} }) do for i = n + 1, #pool do pool[i]:Hide() end end end
-  for i = n + 1, #(f.rowTip or {}) do f.rowTip[i]:Hide() end
-  for i = n + 1, #(f.rowClick or {}) do f.rowClick[i]:Hide() end
+  for i = n + 1, #f.rows do local x = f.rows[i]; if x then x:Hide() end end
+  for i = n + 1, #(f.rowIco or {}) do local x = f.rowIco[i]; if x then x:Hide() end end
+  if not ns.Api.InCombat() then for _, pool in ipairs({ f.rowUse or {}, f.rowUse2 or {} }) do for i = n + 1, #pool do local x = pool[i]; if x then x:Hide() end end end end
+  for i = n + 1, #(f.rowTip or {}) do local x = f.rowTip[i]; if x then x:Hide() end end
+  for i = n + 1, #(f.rowClick or {}) do local x = f.rowClick[i]; if x then x:Hide() end end
   for i = n + 1, #f.strips do f.strips[i]:Hide() end
   -- a card may carry one cast button (spec.cast = { label, spell }): the first button, with a secure spell button laid over it, so a click casts the spell
   local bl = {}

@@ -38,6 +38,7 @@ function E.Enabled() return ns.Modules.IsOn("errorlog") end
 local function count(s) local n = 0; for _ in pairs(s.files) do n = n + 1 end return n end
 local function record(err)
   local msg = clean(err)
+  if msg:find("ran too long", 1, true) and msg:find("AzerothMentor", 1, true) and ns.Ev and ns.Ev.Note then ns.Ev.Note(("script ran too long during %s, %s"):format(tostring(ns.Ev.cur), tostring(ns.Ev.who))) end
   local stack = _G.debugstack and _G.debugstack(3, 12, 0) or ""
   local addon, file, line = where(msg)
   if not addon then addon, file, line = where(stack) end
@@ -133,7 +134,7 @@ end
 do
   local X = {}
   ns.Sender = X
-  X.LIVE = false      -- true once the website takes reports; until then only shown in Dev mode
+  X.LIVE = true
   X.SITE = "am.byrd90.com/report"
   local MAXTEXT, KEEP = 12000, 5
   local function cfg() AzerothMentor5DB = AzerothMentor5DB or {}; local d = AzerothMentor5DB; d.share = type(d.share) == "table" and d.share or {}; return d.share end
@@ -179,6 +180,7 @@ do
     L[#L + 1] = ("== Blocked actions: %d"):format(#b)
     for i = 1, math.min(#b, 10) do L[#L + 1] = ("%s %s"):format(b[i].at, b[i].fn) .. (b[i].stack and ("\n  " .. b[i].stack:gsub("\n", "\n  ")) or "") end
     local I = ns.errors or {}; L[#L + 1] = ("== Caught inside Mentor: %d"):format(#I); for i = math.max(1, #I - 9), #I do L[#L + 1] = tostring(I[i]):sub(1, 400) end
+    local Z = AzerothMentor5DB and AzerothMentor5DB.m and AzerothMentor5DB.m.stalls; if type(Z) == "table" and #Z > 0 then L[#L + 1] = ("== Freezes at quest steps: %d"):format(#Z); for i = math.max(1, #Z - 5), #Z do L[#L + 1] = tostring(Z[i]) end end
     local t = X.Clean(table.concat(L, "\n"))
     if X.Names() then      -- added after the cleaning, so this one line is the only place a name can be
       local n, rl = _G.UnitName and A.Safe(_G.UnitName, "player"), _G.GetRealmName and A.Safe(_G.GetRealmName)
@@ -270,4 +272,4 @@ do
   ns.Ev.On("PLAYER_REGEN_ENABLED", "share", function() if X.later == true and not X.asked and cfg().ok == nil and X.Shown() then X.later = nil; X.Ask() end end)
 end
 ns.Mark("Errors/ErrorLog")
-AzerothMentor5NS.disk = "5.0.743"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.746"      -- the version of these files (Core/Lazy.lua: Disk)

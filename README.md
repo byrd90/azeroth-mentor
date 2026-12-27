@@ -28,9 +28,10 @@ cd updater
 mcs -langversion:5 -target:winexe -win32icon:am.ico -r:System.Windows.Forms -r:System.Drawing -r:System.IO.Compression -r:System.IO.Compression.FileSystem -out:AMUpdater.exe AMUpdater.cs
 ```
 
-## Reports and privacy (coming soon)
+## Reports and privacy
 
-Error reports are being built and are not switched on yet. Nothing will be sent unless a player presses Allow. A report holds Mentor's version, the game version, language, class, level, Mentor's own errors and an optional note. Group and guild names are taken out first, and so are the player's own name and realm unless they agree to that separately. The code is in `addon/AzerothMentor5_Errors/ErrorLog.lua`.
+- **Reports:** nothing is sent unless a player presses Allow. A report holds Mentor's version, the game version, language, class, level, Mentor's own errors and an optional note. Group and guild names are taken out first, and so are the player's own name and realm unless they agree to that separately. The code is in `addon/AzerothMentor5_Errors/ErrorLog.lua` (writes it) and `updater/AMUpdater.cs` (sends it). Reports are deleted after 180 days.
+- **Counters:** the website counts downloads and how many PCs check for updates with AM Updater. No names or addresses are stored.
 
 ## Help out
 

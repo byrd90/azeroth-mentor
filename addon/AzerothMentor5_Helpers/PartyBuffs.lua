@@ -106,7 +106,7 @@ function P.NextCast(res)
     if b.src ~= "any" then
       if b.spell and knownSpell(b.spell) then
         for i, u in ipairs(e.units or {}) do
-          if A.Safe(_G.UnitInRange, u) ~= false then return { label = "Cast " .. b.label .. " on " .. e.who[i], spell = b.spell, unit = u } end
+          local near = A.Safe(_G.UnitInRange, u); if A.IsSecret(near) or near ~= false then return { label = "Cast " .. b.label .. " on " .. e.who[i], spell = b.spell, unit = u } end
         end
       end
       if b.item and haveItem(b.item) then

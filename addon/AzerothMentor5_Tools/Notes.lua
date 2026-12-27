@@ -1,6 +1,9 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.746", lines = { { "f", "Fixed: with a class trainer's window open, Mentor scanned the list again and again. Now it scans once. Changed: slow work at a quest step is spread over several frames, and data loads a moment later instead of in the middle of the step. Added: when the game stops a script for taking too long, the feature's name is written down." } } },
+  { v = "5.0.745", lines = { { "f", "Added: Mentor watches for freezes when you accept or hand in a quest and writes down which add-on used the time. Fixed: errors from party buffs, Alts, talent marks and dock cards. Changed: far less work while a trainer window is open." } } },
+  { v = "5.0.744", lines = { { "f", "Added: Report. When Mentor hits an error it can send it to the author, only if you press Allow. You can add a note, and See shows exactly what is sent. Your character name goes with it only if you agree to that separately." } } },
   { v = "5.0.743", lines = { { "f", "Changed: the example names in previews and tips are made up." } } },
   { v = "5.0.742", lines = { { "f", "Fixed: Reset and Reset all put settings back and nothing else. They no longer clear what a feature has learned, such as fights, recipes, tamed pets and goals. Fixed: Reset all also reaches features you have not opened yet this session. Changed: an error report says which game event and which feature it came from." } } },
   { v = "5.0.741", lines = { { "f", "Added: Revive. When a party member dies a button opens to bring them back. If you cannot revive, a card says who can, with an Ask button and an arrow to them. Added: Share. Party members with Mentor tell your cast tracker which spell they cast, so it is no longer hidden." } } },
@@ -3463,4 +3466,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.743"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.746"      -- the version of these files (Core/Lazy.lua: Disk)
