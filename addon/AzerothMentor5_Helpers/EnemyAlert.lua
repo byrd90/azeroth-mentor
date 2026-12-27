@@ -18,10 +18,11 @@ end
 -- core asks this BEFORE loading the folder (a cheap test on every nameplate)
 function E.Gate(_, unit) return E.Threat(unit) end
 -- 5.0.278: the neutral goblin towns and ports, where enemy players mill about and nobody fights (the game does not call them sanctuaries)
-local TOWNS = { ["booty bay"] = true, ["gadgetzan"] = true, ["ratchet"] = true, ["everlook"] = true, ["port of steamwheedle"] = true, ["steamwheedle port"] = true }
+local TOWNS = { ["booty bay"] = true, ["gadgetzan"] = true, ["ratchet"] = true, ["everlook"] = true, ["port of steamwheedle"] = true, ["steamwheedle port"] = true, ["moonglade"] = true }
 local function inTown()
   if S.Get("alerts", "towns") == false then return false end
   if A.Yes(_G.IsResting) then return true end      -- inns and cities: the game's own "resting" state
+  if _G.C_Map and A.Safe(_G.C_Map.GetBestMapForUnit, "player") == 1450 then return true end      -- 5.0.747: Moonglade, in any language. Contested land by the rules, but the druids of both sides go there to train
   for _, fn in ipairs({ _G.GetSubZoneText, _G.GetRealZoneText, _G.GetZoneText }) do
     local z = A.Safe(fn); if type(z) == "string" and not A.IsSecret(z) and TOWNS[z:lower()] then return true end
   end
@@ -35,7 +36,7 @@ local function placeOK()
   local z = A.Safe(fn); if type(z) == "string" and not A.IsSecret(z) and z:lower() == "sanctuary" then return false end
   return true
 end
-function E.Test(v)   -- plays one sound by its key (a click on a sound choice)
+function E.Hear(v)   -- plays one sound by its key (a click on a sound choice)
   for _, s in ipairs(SOUNDS) do if s[1] == v and s[3] and _G.PlaySound then pcall(_G.PlaySound, s[3]) end end
 end
 local function sound()
@@ -147,14 +148,14 @@ function E.Preview()
 end
 function E.Test() lastSeen, lastAny = {}, -100; E.Card({ name = "Sample", info = "level 60 Rogue", faction = "Horde", cls = "ROGUE" }) end
 S.Define("alerts", {
-  { key = "towns", default = true, kind = "check", label = "Quiet in towns", tip = "No alerts in cities, inns and the neutral towns (Booty Bay, Gadgetzan, Ratchet, Everlook and the like), where enemy players are just passing through. Off: alert there too.", tab = "Alert" },
+  { key = "towns", default = true, kind = "check", label = "Quiet in towns", tip = "No alerts in cities, inns and the neutral towns (Booty Bay, Gadgetzan, Ratchet, Everlook and the like) or in Moonglade, where enemy players are just passing through. Off: alert there too.", tab = "Alert" },
   { key = "card", default = true, kind = "check", label = "Pop up a card", tip = "A small card with the name, level and class. Right-click it to snooze.", tab = "Alert" },
-  { key = "sound", default = "none", kind = "choice", label = "Sound", test = function(v) E.Test(v) end, tip = "A sound with the card. Off by default. Click one to hear it.", choices = (function() local c = {}; for _, s in ipairs(SOUNDS) do c[#c + 1] = { s[1], s[2] } end return c end)(), tab = "Alert" },
+  { key = "sound", default = "none", kind = "choice", label = "Sound", test = function(v) E.Hear(v) end, tip = "A sound with the card. Off by default. Click one to hear it.", choices = (function() local c = {}; for _, s in ipairs(SOUNDS) do c[#c + 1] = { s[1], s[2] } end return c end)(), tab = "Alert" },
   { key = "target", default = true, kind = "check", label = "Targeted", tip = "Alert when a player targets me. While an enemy player is on a nameplate, Mentor checks a couple of times a second whether it has you targeted. When it does you get a sound and the card says so. Nothing is checked while no enemy player is near.", tab = "Alert" },
-  { key = "tsound", default = "raid", kind = "choice", label = "Targeted sound", test = function(v) E.Test(v) end, tip = "The sound for 'a player targets me'. Click one to hear it. Separate from the sound when a player first shows up.", choices = (function() local c = {}; for _, sd in ipairs(SOUNDS) do c[#c + 1] = { sd[1], sd[2] } end return c end)(), tab = "Alert" },
+  { key = "tsound", default = "raid", kind = "choice", label = "Targeted sound", test = function(v) E.Hear(v) end, tip = "The sound for 'a player targets me'. Click one to hear it. Separate from the sound when a player first shows up.", choices = (function() local c = {}; for _, sd in ipairs(SOUNDS) do c[#c + 1] = { sd[1], sd[2] } end return c end)(), tab = "Alert" },
   { key = "history", default = true, kind = "check", label = "History", tip = "Track who I have seen. Writes down each enemy player you meet (name, class, how many times, when and where) so the card can say how often you have seen them. The list is in the Combat window under Seen. Off: nothing is written.", tab = "Alert" },
   { key = "tcard", default = true, kind = "check", label = "Card when targeted", tip = "Also pop up the Enemy card (with 'is targeting YOU') when a player targets you.", tab = "Alert" },
   { key = "every", default = 60, kind = "choice", label = "Repeat", tip = "Alert again for the same player after (seconds). How long before the same player can set off another card.", choices = { { 30, "30" }, { 60, "60" }, { 180, "180" } }, tab = "Alert" },
 })
 ns.Mark("Helpers/EnemyAlert")
-AzerothMentor5NS.disk = "5.0.746"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.747"      -- the version of these files (Core/Lazy.lua: Disk)
