@@ -1119,7 +1119,7 @@ local TAGS = {
   gearfind = { "Finder", "Best swaps" }, bankmove = { "Bank", "Move" }, style = { "Style", "Looks" }, gearstatus = { "Gear status", "Card" }, worth = { "Worth", "Tooltips" }, tracking = { "Tracking", "Minimap" }, learn = { "Learn", "Guides" },
   launcher = { "Launcher ring", "Button" }, thanks = { "Thanks", "Players" }, profiles = { "Profiles", "Saves" }, legacy = { "Camping", "Legacy" }, account = { "Account items", "Alts" }, altview = { "Alts overview", "Table" }, ahadvisor = { "Auction advisor", "Profit" }, rarecard = { "Rare card", "Drops" }, profit = { "Craft profit", "Gold" }, sellwhere = { "Sell where", "Verdict" }, levelup = { "Level", "Card" }, profplan = { "Planner", "Route" },
   upgrades = { "Upgrade log", "Session" }, groupwins = { "Group wins", "Card" }, chat = { "Chat", "Window" }, gatherturn = { "Gather turn", "Turns" }, mapicons = { "Map icons", "Map" }, wanted = { "Wanted", "Alts" }, manacoach = { "Mana coach", "Advice" }, reagents = { "Reagents", "Card" }, eatbar = { "Eat bar", "Bar" }, mailmove = { "Mail usual", "Senders" },
-  smartalerts = { "Smart alerts", "Alerts" }, partybuffs = { "Party buffs", "Buffs" }, revive = { "Revive", "Party" }, toasts = { "Messages", "Screen" },
+  smartalerts = { "Smart alerts", "Alerts" }, partybuffs = { "Party buffs", "Buffs" }, revive = { "Revive", "Party" }, druid = { "Druid", "Class" }, toasts = { "Messages", "Screen" },
 }
 -- combined tiles: related features share one tile with several one-word labels; its page shows a card (tile) for each part. name, labels, the features, the area page
 local GROUPS = {

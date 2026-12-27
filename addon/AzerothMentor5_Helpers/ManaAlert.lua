@@ -78,7 +78,7 @@ end
 local function alphaFrom(f, fn) local color = fn(); f:SetAlpha(select(4, color:GetRGBA())) end
 local function plainPct(unit, power)
   local f, mx = power and _G.UnitPower or _G.UnitHealth, power and _G.UnitPowerMax or _G.UnitHealthMax
-  local a, b = A.Num(A.Safe(f, unit)), A.Num(A.Safe(mx, unit))
+  local a, b = A.Num(A.Safe(f, unit, power and 0 or nil)), A.Num(A.Safe(mx, unit, power and 0 or nil))      -- 0 = mana, also for a druid in a form
   if a and b and b > 0 then return a / b * 100 end
 end
 local function enemyTarget() return A.Yes(_G.UnitExists, "target") and A.Yes(_G.UnitCanAttack, "player", "target") and not A.Yes(_G.UnitIsDead, "target") end
@@ -94,7 +94,7 @@ function M.Update()
       elseif modern then s.m:SetAlpha(1); pcall(alphaFrom, s.h, function() return UnitHealthPercent("target", true, curveFor("m", finishPct(e))) end); s.shown = true
       else local hp = plainPct("target", false); local on = hp and hp < finishPct(e); s.m:SetAlpha(on and 1 or 0); s.h:SetAlpha(1); s.shown = on and true or false end
     elseif modern then
-      pcall(alphaFrom, s.m, function() return UnitPowerPercent("player", nil, false, curveFor("m", manaPct(e))) end)
+      pcall(alphaFrom, s.m, function() return UnitPowerPercent("player", 0, false, curveFor("m", manaPct(e))) end)
       if e[3] then pcall(alphaFrom, s.h, function() return UnitHealthPercent("player", true, curveFor("h", e[3])) end) else s.h:SetAlpha(1) end
       s.shown = true
     else

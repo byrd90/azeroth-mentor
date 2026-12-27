@@ -8,12 +8,20 @@ ns.DotHint = D
 local S, A = ns.Settings, ns.Api
 local function get(k) return S.Get("dothint", k) end
 local function db() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.dothint or {}; AzerothMentor5DB.m.dothint = d; return d end
-D.DOTS = { WARLOCK = { "Corruption", "Curse of Agony" }, PRIEST = { "Shadow Word: Pain" }, HUNTER = { "Serpent Sting" } }
-local SHORT = { ["Curse of Agony"] = "Agony", ["Shadow Word: Pain"] = "Pain", ["Serpent Sting"] = "Sting" }
+D.DOTS = { WARLOCK = { "Corruption", "Curse of Agony" }, PRIEST = { "Shadow Word: Pain" }, HUNTER = { "Serpent Sting" }, DRUID = { "Moonfire", "Insect Swarm" } }
+local CAT, NONE = { "Rake" }, {}
+local SHORT = { ["Curse of Agony"] = "Agony", ["Shadow Word: Pain"] = "Pain", ["Serpent Sting"] = "Sting", ["Insect Swarm"] = "Swarm" }
 local ALT = { ["Curse of Agony"] = { "Bane of Agony" } }
-local DUR = { ["Corruption"] = 18, ["Curse of Agony"] = 24, ["Bane of Agony"] = 24, ["Shadow Word: Pain"] = 18, ["Serpent Sting"] = 15 }
+local DUR = { ["Corruption"] = 18, ["Curse of Agony"] = 24, ["Bane of Agony"] = 24, ["Shadow Word: Pain"] = 18, ["Serpent Sting"] = 15, ["Moonfire"] = 12, ["Insect Swarm"] = 12, ["Rake"] = 9 }
 local function classTok() local _, t = A.Safe(_G.UnitClass, "player"); return type(t) == "string" and t or nil end
-function D.Spells() return D.DOTS[classTok()] or {} end
+function D.Spells()
+  local c = classTok()
+  if c == "DRUID" then      -- 5.0.749: by form. A bear and a healer have better things to do than keep dots up
+    local p = A.Num((A.Safe(_G.UnitPowerType, "player"))); if p == 3 then return CAT end
+    if p == 1 or A.Safe(_G.UnitGroupRolesAssigned, "player") == "HEALER" then return NONE end
+  end
+  return D.DOTS[c] or NONE
+end
 function D.Applies() return D.DOTS[classTok()] ~= nil end
 local function known1(name) local C = _G.C_Spell; local i = C and C.GetSpellInfo and A.Safe(C.GetSpellInfo, name); return type(i) == "table" and i.spellID and A.SpellKnown(i.spellID) or false end
 local function known(spell) if known1(spell) then return true end for _, a in ipairs(ALT[spell] or {}) do if known1(a) then return true end end return false end
@@ -176,8 +184,8 @@ function D.Preview()
   end)
 end
 S.Define("dothint", {
-  { key = "on", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true }, label = "Panel", tip = "Show which mobs are missing my damage-over-time spells. On by default, as in 4.6. While you fight, a small panel lists mobs that lack your Corruption, Agony, Pain or Sting. It never targets for you and checks only in combat.", tab = "Panel", preview = true },
-  { key = "skipLow", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true }, label = "Skip dying mobs", tip = "Skip mobs below 25% health. A dot on a mob that dies in a few seconds wastes mana.", tab = "Panel" },
+  { key = "on", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true }, label = "Panel", tip = "Show which mobs are missing my damage-over-time spells. On by default, as in 4.6. While you fight, a small panel lists mobs that lack your Corruption, Agony, Pain, Sting, Moonfire, Swarm or Rake. It never targets for you and checks only in combat.", tab = "Panel", preview = true },
+  { key = "skipLow", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true }, label = "Skip dying mobs", tip = "Skip mobs below 25% health. A dot on a mob that dies in a few seconds wastes mana.", tab = "Panel" },
   { key = "dies", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true, MAGE = true, ROGUE = true, SHAMAN = true, WARRIOR = true }, label = "Dies", tip = "A green tick on every mob that your damage-over-time spells will kill by themselves, so you can move on. Heals on the mob are not counted.", tab = "Dies" },
   { key = "dieSkull", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true, MAGE = true, ROGUE = true, SHAMAN = true, WARRIOR = true }, label = "Icon", tip = "The tick itself. Off: only the line on the health bar.", tab = "Dies" },
   { key = "dieBand", default = true, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true, MAGE = true, ROGUE = true, SHAMAN = true, WARRIOR = true }, label = "Line", tip = "A thin line on the health bar at the damage still to come. When the health is below the line, the mob dies.", tab = "Dies" },
@@ -187,7 +195,7 @@ S.Define("dothint", {
   { key = "dieIcon", default = "done", kind = "choice", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true, MAGE = true, ROGUE = true, SHAMAN = true, WARRIOR = true }, label = "Picture", choices = { { "done", "Tick" }, { "cross", "Cross" }, { "coin", "Coin" } }, tip = "Which picture marks a mob that will die.", tab = "Dies" },
   { key = "dieSide", default = "left", kind = "choice", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true, MAGE = true, ROGUE = true, SHAMAN = true, WARRIOR = true }, label = "Place", choices = { { "left", "Left" }, { "right", "Right" }, { "top", "Top" } }, tip = "Where the tick sits beside the health bar.", tab = "Dies" },
   { key = "dieSize", default = 22, kind = "slider", min = 12, max = 48, step = 1, class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true, MAGE = true, ROGUE = true, SHAMAN = true, WARRIOR = true }, label = "Size", tip = "How big the tick is.", tab = "Dies" },
-  { key = "locked", default = false, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true }, label = "Lock its place", tip = "Stops dragging.", tab = "Panel" },
+  { key = "locked", default = false, kind = "check", class = { WARLOCK = true, PRIEST = true, HUNTER = true, DRUID = true }, label = "Lock its place", tip = "Stops dragging.", tab = "Panel" },
 })
 S.OnChange("dothint", "dothint", function() D.Apply(); if ns.Dies then ns.Dies.Apply() end end)
 ns.Mark("Helpers/DotHint")

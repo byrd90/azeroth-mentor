@@ -12,6 +12,7 @@ local LIST = {
   { key = "fed", label = "Well Fed", icon = "Interface\\Icons\\INV_Misc_Food_15", names = { "well fed" }, src = "any", ask = "%s, you are missing the Well Fed buff.", askAll = "Missing Well Fed: %s." },
   { key = "fort", label = "Fortitude", icon = "Interface\\Icons\\Spell_Holy_WordFortitude", names = { "fortitude" }, src = "PRIEST", spell = "Power Word: Fortitude", item = "Scroll of Stamina", ask = "%s, you are missing Fortitude.", askAll = "Missing Fortitude: %s. Priest, could you?" },
   { key = "mark", label = "Mark of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration", names = { "mark of the wild", "gift of the wild" }, src = "DRUID", spell = "Mark of the Wild", ask = "%s, you are missing Mark of the Wild.", askAll = "Missing Mark of the Wild: %s. Druid, could you?" },
+  { key = "thorns", label = "Thorns", icon = "Interface\\Icons\\Spell_Nature_Thorns", names = { "thorns" }, src = "DRUID", tank = true, spell = "Thorns", ask = "%s, you are missing Thorns.", askAll = "Missing Thorns: %s. Druid, could you?" },      -- 5.0.749: only the tank needs it
   { key = "int", label = "Arcane Intellect", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry", names = { "arcane intellect", "arcane brilliance" }, src = "MAGE", skip = { WARRIOR = true, ROGUE = true }, spell = "Arcane Intellect", item = "Scroll of Intellect", ask = "%s, you are missing Arcane Intellect.", askAll = "Missing Arcane Intellect: %s. Mage, could you?" },
   { key = "soul", label = "Soulstone", icon = "Interface\\Icons\\Spell_Shadow_SoulGem", names = { "soulstone" }, src = "WARLOCK", once = true, items = { "Major Soulstone", "Greater Soulstone", "Soulstone", "Lesser Soulstone", "Minor Soulstone" }, ask = "Nobody has a soulstone on them yet.", askAll = "Nobody has a soulstone on them yet." },
   { key = "bless", label = "Blessing", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings", names = { "blessing of", "greater blessing" }, src = "PALADIN", spell = "Blessing of Might", ask = "%s, you are missing a Blessing.", askAll = "Missing a Blessing: %s. Paladin, could you?" },
@@ -52,7 +53,7 @@ function P.Scan()
   for _, u in ipairs(units()) do
     if A.Yes(_G.UnitExists, u) and A.Yes(_G.UnitIsConnected, u) and not A.Yes(_G.UnitIsDeadOrGhost, u) and (u == "player" or A.Safe(_G.UnitIsVisible, u) ~= false) then
       local au = auraNames(u)
-      if au then local _, cl = A.Safe(_G.UnitClass, u); people[#people + 1] = { name = A.Str(A.Safe(_G.UnitName, u)) or "?", class = cl, aura = au, unit = u } end
+      if au then local _, cl = A.Safe(_G.UnitClass, u); local role = A.Str(A.Safe(_G.UnitGroupRolesAssigned, u)); people[#people + 1] = { name = A.Str(A.Safe(_G.UnitName, u)) or "?", class = cl, aura = au, unit = u, tank = role == "TANK" or ((role == nil or role == "NONE") and cl == "WARRIOR") } end
     end
   end
   for _, b in ipairs(LIST) do
@@ -65,7 +66,7 @@ function P.Scan()
           if not anyHas then res[#res + 1] = { b = b, who = { "nobody" }, units = {}, casters = cnames } end
         else
         local hv = {}
-        for _, p in ipairs(people) do if not (b.skip and b.skip[p.class]) and p.name ~= "?" then if has(p.aura, b.names) then hv[#hv + 1] = p.name else who[#who + 1] = p.name; units2[#units2 + 1] = p.unit end end end
+        for _, p in ipairs(people) do if not (b.skip and b.skip[p.class]) and (p.tank or not b.tank) and p.name ~= "?" then if has(p.aura, b.names) then hv[#hv + 1] = p.name else who[#who + 1] = p.name; units2[#units2 + 1] = p.unit end end end
         if #who > 0 then res[#res + 1] = { b = b, who = who, units = units2, have = hv, casters = cnames } end
         end
       end

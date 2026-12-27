@@ -21,6 +21,7 @@ ns.FeatureText = {
   checks = { "Before-you-go card", "One switch per check line", "Ready? bar", "Soulstone lines", "Upgrade and mail lines", "Chip click", "Trainer line", "Reminders card", "Supplies card", "Wrong-stats line", "Bag space: junk total and the cheapest items to free a slot" },
   pet = { "Card: pet dead or not out", "Feed and mend card (Hunter)", "Warning on enemy tooltips", "Pet food lines on item tooltips", "Feed Pet macro and food order", "Summon button on the pet card" },
   dungeonbar = { "Boss portraits in order inside a dungeon", "Kills noticed by itself", "Boss loot on hover", "Mark a boss by hand" },
+  druid = { "Your mana in Cat and Bear Form, with a mark for every shift you can pay", "Free casts (Clearcasting)", "How long your heals still run on each friend", "Innervate button for the healer, lights up when their mana is low" },
   revive = { "A button the moment a party member dies", "Works in a fight for spells that can be cast there", "Cannot revive? See who can, ask them, find the body" },
   travel = { "When the next boat or zeppelin leaves", "When you arrive", "Learns each ship from your own rides" },
   pvpzone = { "Who holds this zone", "Your PvP flag", "Sanctuary and town notes" },
@@ -113,6 +114,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "druid", 749, {}, "Druid: mana in forms, free casts, heal timers, Innervate for the healer" },
     { "errorlog", 744, {}, "Report: send an error or an idea to the author, only if you allow it" },
     { "revive", 741, {}, "Revive: a button when a party member dies" },
     { "revive", 748, { "green" }, "Revive: green when you are near enough" },
@@ -247,4 +249,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.748"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.749"      -- the version of these files (Core/Lazy.lua: Disk)
