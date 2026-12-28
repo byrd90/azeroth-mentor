@@ -7,7 +7,7 @@ import json, os, re, subprocess, sys, urllib.request, uuid, zipfile
 
 PROJECT = 1772515
 API = "https://wow.curseforge.com/api"
-LAST_BY_HAND = "5.0.728"  # newest file on CurseForge when this script was added
+LAST_BY_HAND = "5.0.752"  # newest file uploaded to CurseForge by hand (Dec 28, 2026)
 
 
 def git(*args):
