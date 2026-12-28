@@ -1,0 +1,26 @@
+name: CurseForge nightly
+on:
+  schedule:
+    - cron: "47 5 * * *"   # 11:47 pm Central (12:47 am in summer)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Practice run, send nothing
+        type: boolean
+        default: false
+  push:
+    paths: [".github/workflows/curseforge.yml", ".github/scripts/curseforge.py"]   # practice run only
+permissions:
+  contents: write   # to tag what was sent
+concurrency: curseforge
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/curseforge.py
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          DRY_RUN: ${{ (github.event_name == 'push' || inputs.dry_run) && '1' || '0' }}
