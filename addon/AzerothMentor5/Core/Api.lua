@@ -79,6 +79,20 @@ function A.ItemInfo(item)
   return { name = name, link = link, quality = A.Num(quality) or 1, ilvl = A.Num(ilvl) or 0, minLevel = A.Num(minLevel) or 0, type = typ, sub = sub, stack = A.Num(stack) or 1,
     loc = loc, icon = icon, sell = A.Num(sell) or 0, classID = A.Num(classID), subID = A.Num(subID) }
 end
+-- 5.0.755: how high Mentor's icons sit on the world map. The game draws the parts of a zone you have explored as a layer of its own (near level 2000), over the map picture; icons under it are there but
+-- cannot be seen. So: the level the game gives its own map icons, and above OpenMap's art when that addon runs (it was the only case that worked). Second answer: where the number came from.
+function A.MapLevel()
+  local M = _G.WorldMapFrame; local canvas = M and M.ScrollContainer and M.ScrollContainer.Child
+  local base = canvas and tonumber((A.Safe(canvas.GetFrameLevel, canvas))) or 1
+  local lv, how = base + 2000, "guess"
+  local L = M and M.GetPinFrameLevelsManager and A.Safe(M.GetPinFrameLevelsManager, M)
+  if type(L) == "table" and type(L.GetValidFrameLevel) == "function" then
+    local v = A.Num((A.Safe(L.GetValidFrameLevel, L, "PIN_FRAME_LEVEL_AREA_POI"))); if v and v > base then lv, how = v, "game" end
+  end
+  local O = rawget(_G, "OpenMapAPI"); local top = type(O) == "table" and O.ArtTopLevel and A.Num((A.Safe(O.ArtTopLevel)))
+  if top and top + 6 > lv then lv, how = top + 6, "OpenMap" end
+  return math.min(9000, lv), how
+end
 -- is the mouse on this frame? (5.0.685) This game version no longer has the old MouseIsOver function, only the frame's own IsMouseOver
 function A.Over(f, top, bottom, left, right)
   if type(f) ~= "table" then return false end

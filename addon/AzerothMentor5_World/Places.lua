@@ -249,6 +249,9 @@ function P.List(m, kind, all)      -- all: every class's or every profession's t
     elseif kind == "trainer" and CLS[s[1]:upper()] then add({ "trainer", s[2], s[3], s[4], s[5], extra = s[1]:upper() }) end      -- the hand-listed class trainers carry the class as their kind
   end
   for _, s in ipairs(worldSpots(m, kind)) do add(s) end
+  if kind == "flight" and m == 1450 and cls == "DRUID" then      -- 5.0.755: Nighthaven's own flight for druids; nobody else can use it
+    add({ "flight", 44.1, 45.2, "Silva Fil'naveth", "Druids only, to Rut'theran - Nighthaven", side = "A" }); add({ "flight", 44.3, 45.7, "Bunthen Plainswind", "Druids only, to Thunder Bluff - Nighthaven", side = "H" })
+  end
   if S.Get("places", "learn") ~= false then
     local lr = cfgAr().learned and cfgAr().learned[m]
     for _, s in ipairs(lr or {}) do if s[1] == kind and (kind ~= "classquest" and kind ~= "trainer") then add(s) end end
@@ -1081,11 +1084,7 @@ end
 -- ---------- the world map ----------
 local host, pool, strip = nil, {}, nil
 local function canvasOf() local M = _G.WorldMapFrame; return M, M and M.ScrollContainer and M.ScrollContainer.Child end
-function MI.Level(canvas)      -- above the map art, OpenMap's stitched art too
-  local lv = (canvas:GetFrameLevel() or 1) + 24
-  local O = rawget(_G, "OpenMapAPI"); local top = type(O) == "table" and O.ArtTopLevel and tonumber((A.Safe(O.ArtTopLevel)))
-  return math.min(9000, math.max(lv, top and top + 6 or 0))
-end
+function MI.Level() return (A.MapLevel()) end      -- above the map art and the explored parts, OpenMap's stitched art too
 function MI.Paint()
   local M, canvas = canvasOf(); if not (canvas and M.GetMapID) or not A.Yes(M.IsShown, M) then return 0 end
   if not host then host = CreateFrame("Frame", nil, canvas); host:SetAllPoints(canvas) end
@@ -1294,6 +1293,7 @@ function MI.Report()
   L[#L + 1] = ("you: map %s (%s) at %s | orientation check %s"):format(tostring(m), tostring(m and P.MapName(m)), x and ("%.1f, %.1f"):format(x, y) or "hidden", tostring(pickOrient()))
   local sz = m and MI.Yards(m); L[#L + 1] = ("map size in yards %s | minimap radius %s | near you now %d | rotate %s"):format(sz and ("%.0f x %.0f"):format(sz[1], sz[2]) or "not known: no minimap icons", tostring(MI.Radius()), MI.nearN or 0, tostring(A.Safe(_G.GetCVar, "rotateMinimap")))
   L[#L + 1] = ("open map: %s, drawn %s, canvas %s x %s at scale %s, level %s"):format(tostring(M and M.GetMapID and A.Safe(M.GetMapID, M)), tostring(MI.shown), canvas and math.floor(canvas:GetWidth() or 0) or "-", canvas and math.floor(canvas:GetHeight() or 0) or "-", tostring(canvas and canvas:GetScale()), tostring(host and host:GetFrameLevel()))
+  do local lv, how = A.MapLevel(); L[#L + 1] = ("icon level %s (from: %s) | OpenMap running: %s"):format(tostring(lv), how, tostring(rawget(_G, "OpenMapAPI") ~= nil)) end
   local at = (M and A.Yes(M.IsShown, M) and num(A.Safe(M.GetMapID, M))) or m
   L[#L + 1] = QM.Report(at)
   for _, k in ipairs(MI.KINDS) do if not k[7] then L[#L + 1] = ("  %s: %s, %d on map %s%s%s"):format(k[2], kindOn(k) and "on" or "off", at and #P.List(at, k[1], MI.All(k[1], "map")) or 0, tostring(at), MI.Other(k[1], "map") and (", map left to " .. MI.Other(k[1], "map")) or "", MI.Other(k[1], "mini") and (", minimap left to " .. MI.Other(k[1], "mini")) or "") end end

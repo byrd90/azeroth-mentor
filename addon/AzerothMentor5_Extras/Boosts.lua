@@ -396,4 +396,4 @@ function ns.DockUse(f, n, r, ty, rh)
   if u2 then u2.itemID = r.use; u2.why = r.why; u2:SetAttribute("item", "item:" .. r.use); u2:ClearAllPoints(); u2:SetPoint("TOPRIGHT", -4, -ty - math.floor((rh - 2 - 18) / 2)); u2:SetFrameLevel(lvl); u2:Show() end
 end
 ns.Mark("Extras/Boosts")
-AzerothMentor5NS.disk = "5.0.754"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.755"      -- the version of these files (Core/Lazy.lua: Disk)

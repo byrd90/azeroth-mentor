@@ -401,8 +401,8 @@ function Wt.PinPaint()
   local W = _G.WorldMapFrame
   local canvas = W and W.ScrollContainer and W.ScrollContainer.Child
   if not (canvas and W.GetMapID) or not A.Yes(W.IsShown, W) then return end
-  if not pinHost then pinHost = _G.CreateFrame("Frame", nil, canvas); pinHost:SetAllPoints(canvas); pinHost:SetFrameLevel((canvas:GetFrameLevel() or 1) + 20) end
-  do local O = rawget(_G, "OpenMapAPI"); local top = type(O) == "table" and O.ArtTopLevel and tonumber((A.Safe(O.ArtTopLevel))); if top then pinHost:SetFrameLevel(math.min(9000, math.max(pinHost:GetFrameLevel() or 1, top + 5))) end end      -- above OpenMap's stitched art
+  if not pinHost then pinHost = _G.CreateFrame("Frame", nil, canvas); pinHost:SetAllPoints(canvas) end
+  pinHost:SetFrameLevel(math.max(1, (A.MapLevel()) - 1))      -- 5.0.755: over the explored parts of the map, just under the place icons
   for _, f in ipairs(pinPool) do f:Hide() end
   if not on() or S.Get("worth", "pins") == false then return end
   local map = A.Num(A.Safe(W.GetMapID, W)); local mine = map and pinDb()[map] or {}; local list = mine
