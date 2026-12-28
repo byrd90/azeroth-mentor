@@ -15,7 +15,7 @@ local MOD = cfg.mod
 local BTN = cfg.btn
 local ACTION = "CLICK " .. BTN .. ":LeftButton"
 local function itemIcon(id)   -- GetItemIcon can answer nothing for an item the game has not cached yet; the instant lookup and C_Item do not need the cache
-  local ic = _G.GetItemIcon and A.Safe(_G.GetItemIcon, id)
+  local ic = ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, id)
   if not ic and _G.C_Item and _G.C_Item.GetItemIconByID then ic = A.Safe(_G.C_Item.GetItemIconByID, id) end
   if not ic then local _, _, _, _, tex = A.ItemFast(id); ic = tex end
   return ic or "Interface\\Icons\\INV_Misc_QuestionMark"

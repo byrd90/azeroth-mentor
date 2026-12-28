@@ -21,11 +21,11 @@ local UNIT, GAP = 36, 3
 local function spellIcon(name)
   if not name then return nil end
   if _G.C_Spell and C_Spell.GetSpellTexture then local t = A.Safe(C_Spell.GetSpellTexture, name); if t and not A.IsSecret(t) then return t end end
-  if _G.GetSpellTexture then local t = A.Safe(_G.GetSpellTexture, name); if t and not A.IsSecret(t) then return t end end
+  if ns.Api.Old.GetSpellTexture then local t = A.Safe(ns.Api.Old.GetSpellTexture, name); if t and not A.IsSecret(t) then return t end end
 end
 local function spellName(id)
   if _G.C_Spell and C_Spell.GetSpellName then local n = A.Safe(C_Spell.GetSpellName, id); if type(n) == "string" and not A.IsSecret(n) then return n end end
-  if _G.GetSpellInfo then local n = A.Safe(_G.GetSpellInfo, id); if type(n) == "string" and not A.IsSecret(n) then return n end end
+  if ns.Api.Old.GetSpellInfo then local n = A.Safe(ns.Api.Old.GetSpellInfo, id); if type(n) == "string" and not A.IsSecret(n) then return n end end
 end
 -- what is on a key right now: a spell name, or the other command's name, and where it came from
 function B.Now(key)

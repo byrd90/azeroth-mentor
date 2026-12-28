@@ -13,8 +13,8 @@ local showIgnored = false
 local mats, matOrder, casts = {}, {}, 0      -- what Disenchant gave you this session (kept until you log out or reload)
 local fill
 
-local function spellName() local n = (_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, SPELL_ID)) or (_G.GetSpellInfo and (A.Safe(_G.GetSpellInfo, SPELL_ID))) return type(n) == "string" and n or "Disenchant" end
-local function icon(link) local _, _, _, _, _, _, _, _, _, ic = A.Safe(_G.GetItemInfo, link); return ic end
+local function spellName() local n = (_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, SPELL_ID)) or (ns.Api.Old.GetSpellInfo and (A.Safe(ns.Api.Old.GetSpellInfo, SPELL_ID))) return type(n) == "string" and n or "Disenchant" end
+local function icon(link) local _, _, _, _, _, _, _, _, _, ic = A.Safe(ns.Api.Old.GetItemInfo, link); return ic end
 
 function DW.List()
   local out = {}
@@ -88,7 +88,7 @@ local function ignoredRows()
   local rows = {}
   for _, e in ipairs(ns.Disenchant.IgnoreList()) do
     local id = e.id
-    rows[#rows + 1] = { a = e.name, b = "|cffa0a0a0Click to list again|r", icon = (select(10, A.Safe(_G.GetItemInfo, id))), tip = { e.name, "On your ignore list: it is not offered here, on tooltips or at vendors. Click to remove it from the list." }, click = function() ns.Disenchant.Ignore(id, false); fill() end }
+    rows[#rows + 1] = { a = e.name, b = "|cffa0a0a0Click to list again|r", icon = (select(10, A.Safe(ns.Api.Old.GetItemInfo, id))), tip = { e.name, "On your ignore list: it is not offered here, on tooltips or at vendors. Click to remove it from the list." }, click = function() ns.Disenchant.Ignore(id, false); fill() end }
   end
   if #rows == 0 then rows[1] = { head = true, a = "Nothing is ignored. Alt-click an item to ignore it." } end
   return rows
@@ -207,7 +207,7 @@ function DW.OnSpell()
 end
 -- the press itself: an action bar button, a spellbook click or a Disenchant by name. These hooks start when this file loads (at login), not when the character is found to be an enchanter,
 -- because the skills are not always known yet at that moment. Each hook only compares one name and does nothing for any other spell.
-local function isDE(id) if tonumber(id) == SPELL_ID then return true end local n = id and ((_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, id)) or (_G.GetSpellInfo and (A.Safe(_G.GetSpellInfo, id)))); return type(n) == "string" and n == spellName() end
+local function isDE(id) if tonumber(id) == SPELL_ID then return true end local n = id and ((_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, id)) or (ns.Api.Old.GetSpellInfo and (A.Safe(ns.Api.Old.GetSpellInfo, id)))); return type(n) == "string" and n == spellName() end
 local function pressed() ns.Sched.After(.05, function() if ns.Modules.IsOn("disenchant") and S.Get("disenchant", "window") and not DW.Shown() then DW.Show() end end) end
 if _G.hooksecurefunc then
   local function used() DW.itemUsedAt = _G.GetTime and _G.GetTime() or 0 end      -- an item was just used from a bag or the action bar

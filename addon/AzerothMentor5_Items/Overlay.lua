@@ -227,7 +227,7 @@ local function bindMark(bag, slot)
   local info = _G.C_Container and _G.C_Container.GetContainerItemInfo and A.Safe(_G.C_Container.GetContainerItemInfo, bag, slot)
   if type(info) ~= "table" then return nil end
   local link = info.hyperlink; if type(link) ~= "string" or secret(link) then return nil end
-  local cid, _, bt = select(12, A.Safe((_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo, link))
+  local cid, _, bt = select(12, A.Safe((_G.C_Item and _G.C_Item.GetItemInfo) or ns.Api.Old.GetItemInfo, link))
   if info.isBound == true then return (cid == 2 or cid == 4) and "SB" or nil end
   if bt == 2 then return "BoE" elseif bt == 3 then return "BoU" end
 end

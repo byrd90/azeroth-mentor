@@ -1084,9 +1084,9 @@ local function gaps(id, link)
   local needE, gemsFilled = false, 0
   if ENCH[id] then
     local ok = true
-    local gt = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant; local lc = gt and select(4, ns.Api.Safe(gt, link)); if lc == "INVTYPE_BODY" or lc == "INVTYPE_TABARD" then return false, 0 end      -- a shirt or a tabard never takes one
+    local gt = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant; local lc = gt and select(4, ns.Api.Safe(gt, link)); if lc == "INVTYPE_BODY" or lc == "INVTYPE_TABARD" then return false, 0 end      -- a shirt or a tabard never takes one
     if id == 16 or id == 17 then
-      local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+      local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant
       local _, _, _, loc, _, cid, sid = ns.Api.Safe(gi, link)
       ok = (cid == 2 and sid ~= 19 and sid ~= 20) or (id == 17 and cid == 4 and sid == 6)      -- a weapon (not a wand or a fishing pole) or a shield
     end
@@ -1207,7 +1207,7 @@ local function dollSlot(pn, id, label, side, src)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     b:SetScript("OnClick", function()   -- Shift-click puts the item link into chat
       if _G.IsShiftKeyDown and _G.IsShiftKeyDown() and _G.GetInventoryItemLink then
-        local l; if b.src then l = b.src.links[id] and select(2, ns.Api.Safe(_G.GetItemInfo, b.src.links[id])) else l = _G.GetInventoryItemLink("player", id) end; if l and _G.ChatEdit_InsertLink then _G.ChatEdit_InsertLink(l) end
+        local l; if b.src then l = b.src.links[id] and select(2, ns.Api.Safe(ns.Api.Old.GetItemInfo, b.src.links[id])) else l = _G.GetInventoryItemLink("player", id) end; if l and _G.ChatEdit_InsertLink then _G.ChatEdit_InsertLink(l) end
       end
     end)
     pn.slots[id] = b
@@ -1246,7 +1246,7 @@ local function dollSlot(pn, id, label, side, src)
     if type(lk) == "string" then
       local gd = (_G.C_Item and _G.C_Item.GetDetailedItemLevelInfo) or _G.GetDetailedItemLevelInfo
       if gd then il = tonumber((A.Safe(gd, lk))) end
-      if (not il or il <= 0) and _G.GetItemInfo then local _, _, _, lvl = A.Safe(_G.GetItemInfo, lk); il = tonumber(lvl) end
+      if (not il or il <= 0) and ns.Api.Old.GetItemInfo then local _, _, _, lvl = A.Safe(ns.Api.Old.GetItemInfo, lk); il = tonumber(lvl) end
     end
     b.il:SetText(il and il > 0 and il or ""); b.il:SetTextColor(c[1], c[2], c[3])
     b.needE, b.needG = gaps(id, lk)

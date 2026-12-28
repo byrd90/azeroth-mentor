@@ -422,7 +422,7 @@ function GF.Goal(it)      -- pin a piece, or take it off again; where to get it 
 end
 local function pctText(c) c = c * 100; return c >= 10 and ("%d%%"):format(math.floor(c + .5)) or ("%.1f%%"):format(c) end
 function GF.Step(id, e)      -- the next thing to do for a goal, in a few words
-  local have = A.Yes(_G.IsEquippedItem, id) and "worn" or (A.ItemCount(id) or 0) > 0 and "bags" or nil
+  local have = A.Yes(ns.Api.Old.IsEquippedItem, id) and "worn" or (A.ItemCount(id) or 0) > 0 and "bags" or nil
   if have then return have == "worn" and "Done: you wear it" or "Got it: put it on", true end
   local lvl = lvlNow(); if e.req and e.req > lvl then return ("From level %d. "):format(e.req) .. (e.dungeon or e.npc or e.quest or "") end
   if e.dungeon then return ("%s%s%s"):format(e.dungeon, e.boss and (": " .. e.boss) or "", e.chance and ("  " .. pctText(e.chance)) or "") end
@@ -454,7 +454,7 @@ function GF.Here()      -- you came to a place one of your goals comes from: sai
   local zone = not inside and hereZone() or nil; local L = {}
   for id, e in pairs(goalsOf()) do
     local key = id .. ":" .. tostring(inside and inst or zone)
-    if not toldAt[key] and not (e.req and e.req > lvlNow()) and (A.ItemCount(id) or 0) == 0 and not A.Yes(_G.IsEquippedItem, id) then
+    if not toldAt[key] and not (e.req and e.req > lvlNow()) and (A.ItemCount(id) or 0) == 0 and not A.Yes(ns.Api.Old.IsEquippedItem, id) then
       if (inside and inst and e.dungeon and (inst == e.dungeon or inst:find(e.dungeon, 1, true) or e.dungeon:find(inst, 1, true))) or (zone and e.m == zone and not e.dungeon) then
         toldAt[key] = true; L[#L + 1] = ("%s, %s"):format(e.name or "?", e.dungeon and (e.boss or "a boss") or e.quest and ("quest " .. e.quest) or e.npc or "a drop")
       end

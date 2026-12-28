@@ -17,7 +17,7 @@ local function num(v) if type(v) == "number" and not (_G.issecretvalue and _G.is
 local function spellName(id)
   id = num(id); if not id then return nil end
   if _G.C_Spell and _G.C_Spell.GetSpellInfo then local ok, i = pcall(_G.C_Spell.GetSpellInfo, id); if ok and type(i) == "table" and type(i.name) == "string" then return i.name end end
-  if _G.GetSpellInfo then local ok, n = pcall(_G.GetSpellInfo, id); if ok and type(n) == "string" then return n end end
+  if AzerothMentor5NS.Api.Old.GetSpellInfo then local ok, n = pcall(AzerothMentor5NS.Api.Old.GetSpellInfo, id); if ok and type(n) == "string" then return n end end
   return nil
 end
 local function facts(name)

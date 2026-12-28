@@ -80,7 +80,7 @@ local function say(msg)
   local A_ = ns.Api
   local inInst = A_.Safe(_G.IsInGroup, 2) == true     -- LE_PARTY_CATEGORY_INSTANCE
   local chan = A_.Safe(_G.IsInRaid) == true and "RAID" or (inInst and "INSTANCE_CHAT" or "PARTY")
-  local fn = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  local fn = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or ns.Api.Old.SendChatMessage
   if not fn then lastSend = "no send function in this client"; return false end
   local ok, err = pcall(fn, msg, chan)
   lastSend = ok and ("sent to " .. chan) or ("failed on " .. chan .. ": " .. tostring(err))
@@ -91,7 +91,7 @@ function R.Report()
   local pgs = (ns.PartyGear and ns.PartyGear.Status) and select(2, pcall(ns.PartyGear.Status)) or "party gear not loaded"
   return ("Party upgrade line\n" .. (tostring(pgs):gsub("%%", "%%%%")) .. "\nSay upgrades in party chat: %s\nIn a group: %s (finder group: %s, raid: %s)\nSend function: %s\nLast roll (for you): %s\nLast roll (for others in the group): %s\nOther Mentor users decide who speaks: %s"):format(
     S.Get("gear", "party") and "on" or "OFF", tostring(ns.Api.Safe(_G.IsInGroup)), tostring(ns.Api.Safe(_G.IsInGroup, 2)), tostring(ns.Api.Safe(_G.IsInRaid)),
-    (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) and "C_ChatInfo" or (_G.SendChatMessage and "SendChatMessage" or "none"), lastSend, lastOthers,
+    (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) and "C_ChatInfo" or (ns.Api.Old.SendChatMessage and "SendChatMessage" or "none"), lastSend, lastOthers,
     (P and P.ShouldSpeak) and (function() local ok, sp, why = pcall(P.ShouldSpeak); local u = {}; if P.Users then local o2, l = pcall(P.Users); if o2 and type(l) == "table" then for _, x in ipairs(l) do u[#u + 1] = ("%s %s%s"):format(tostring(x.name), tostring(x.v), x.says ~= true and " (party line off or older version)" or "") end end end; return tostring(sp) .. " (" .. tostring(why) .. "); Mentor users: " .. (#u > 0 and table.concat(u, ", ") or "none") end)() or "not loaded")
 end
 -- the optional party line: says it once per item when something rolled on is an upgrade for you

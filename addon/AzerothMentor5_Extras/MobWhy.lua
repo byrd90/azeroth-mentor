@@ -21,7 +21,7 @@ local function drops(name)
   local t, list = {}, {}
   for _, e in ipairs(lg) do if e.from == name and e.link then t[e.link] = (t[e.link] or 0) + (tonumber(e.count) or 1) end end
   for link, c in pairs(t) do
-    local nm, _, q = A.Safe(_G.GetItemInfo, link)
+    local nm, _, q = A.Safe(ns.Api.Old.GetItemInfo, link)
     if type(nm) == "string" and type(q) == "number" and q >= 2 then list[#list + 1] = { nm, c } end
   end
   table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)

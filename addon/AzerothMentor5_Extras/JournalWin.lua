@@ -295,7 +295,7 @@ local function makeLoot(c)
   c.sub = txt(c, 11, "dim"); c.sub:SetPoint("BOTTOMLEFT", 50, 8); c.sub:SetPoint("RIGHT", -8, 0)
   c.p = pill(c); c.p:SetPoint("BOTTOMRIGHT", -7, 7)
   c.Tip = function(s) tip(s, s.it.name, { s.it.chance and ("Drops about %s of the time."):format(s.it.chance) or nil, "Shift-click to link it, Ctrl-click to try it on." }, "item:" .. s.it.id) end
-  c:SetScript("OnClick", function(s) local l = select(2, A.Safe(_G.GetItemInfo, s.it.id)); if type(l) == "string" and _G.HandleModifiedItemClick then pcall(_G.HandleModifiedItemClick, l) end end)
+  c:SetScript("OnClick", function(s) local l = select(2, A.Safe(ns.Api.Old.GetItemInfo, s.it.id)); if type(l) == "string" and _G.HandleModifiedItemClick then pcall(_G.HandleModifiedItemClick, l) end end)
 end
 local function pct(v) v = v * 100; return v >= 10 and ("%.0f%%"):format(v) or v >= 1 and ("%.1f%%"):format(v) or ("%.2f%%"):format(v) end
 local function lootItems(d, b)
@@ -304,7 +304,7 @@ local function lootItems(d, b)
     local id = tonumber(l[i])
     if id and id > 0 then
       local r = X.itemRow(id, l[i + 1]); local e = D and D.item and D.item[id]
-      local q = select(3, A.Safe(_G.GetItemInfo, id)) or (e and tonumber(e[2])) or 1
+      local q = select(3, A.Safe(ns.Api.Old.GetItemInfo, id)) or (e and tonumber(e[2])) or 1
       local cls, sub = e and e[5], e and tonumber(e[6])
       local ok = cls ~= 4 or not e or X.wearable(sub, cls, 60)
       local cp = X.compare(id); local up
@@ -595,7 +595,7 @@ local function detailQuest(r, d, w, h)
       y = y + 16 + math.max(14, math.ceil(tonumber(s.t:GetStringHeight()) or 14)) + 12 end end
     for i = n + 1, 5 do r.secs[i].h:Hide(); r.secs[i].t:Hide() end
     for i, it in ipairs(q.choose or {}) do
-      local nm = type(it) == "table" and it[1] or it; local n2, link, ql, _, _, _, _, _, _, tex = A.Safe(_G.GetItemInfo, nm)
+      local nm = type(it) == "table" and it[1] or it; local n2, link, ql, _, _, _, _, _, _, tex = A.Safe(ns.Api.Old.GetItemInfo, nm)
       rew[i] = { id = -i, name = tostring(n2 or nm), what = type(it) == "table" and it[2] or "Choose one", icon = tex or I .. "INV_Misc_QuestionMark", q = tonumber(ql) or 2, link = type(link) == "string" and link or nil }
     end
   end

@@ -7,7 +7,7 @@ local S, A = ns.Settings, ns.Api
 local function get(k) return S.Get("gear", k) end
 local tries = 0
 local function info(link)
-  local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+  local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
   local r = {}; if gi then r = { A.Safe(gi, link) } end
   return r
 end
@@ -24,7 +24,7 @@ function QP.Rows()
     if type(link) ~= "string" then pending = true else
       local c = G.Compare(link) or {}
       if c.kind == "pending" then pending = true end
-      local gi = _G.GetItemInfo or (_G.C_Item and _G.C_Item.GetItemInfo)
+      local gi = ns.Api.Old.GetItemInfo or (_G.C_Item and _G.C_Item.GetItemInfo)
       local price = gi and select(11, A.Safe(gi, link)) or nil
       price = (tonumber(price) or 0) * (tonumber(cnt) or 1)
       local score = (c.kind == "empty" and 1000) or (c.kind == "upgrade" and (tonumber(c.pct) or 0)) or nil

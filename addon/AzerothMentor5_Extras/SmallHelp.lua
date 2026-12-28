@@ -255,7 +255,7 @@ local SHOWS = {
   WARLOCK = { { "Shadow Bolt", .857 }, { "Corruption", 1, true } }, MAGE = { { "Frostbolt", .814 }, { "Fireball", 1 } }, PRIEST = { { "Smite", .714 }, { "Shadow Word: Pain", 1, true } },
   DRUID = { { "Wrath", .571 }, { "Starfire", 1 } }, SHAMAN = { { "Lightning Bolt", .794 } }, PALADIN = { { "Holy Light", .714 } },
 }
-local function knows(n) local f = _G.C_Spell and _G.C_Spell.GetSpellInfo; if f then return A.Safe(f, n) ~= nil end return _G.GetSpellInfo and A.Safe(_G.GetSpellInfo, n) ~= nil end
+local function knows(n) local f = _G.C_Spell and _G.C_Spell.GetSpellInfo; if f then return A.Safe(f, n) ~= nil end return ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, n) ~= nil end
 local function amount(t, w) return tonumber(t:match(w .. " increased by u?p? ?t?o? ?(%d+)%f[^%d%%]") or t:match(w .. " by u?p? ?t?o? ?(%d+)%f[^%d%%]") or t:match("%+(%d+) " .. w)) end
 local function round(v) return math.floor(v + .5) end
 function H.Meaning(text)

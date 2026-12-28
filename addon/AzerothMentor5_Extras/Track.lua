@@ -131,7 +131,7 @@ function T.Paint()
       f.rows[i] = r
     end
     r.item = item
-    local _, _, q, _, _, _, _, _, _, tex = A.Safe(_G.GetItemInfo, item)
+    local _, _, q, _, _, _, _, _, _, tex = A.Safe(ns.Api.Old.GetItemInfo, item)
     local col = q and _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q]
     r.icon:SetTexture(tex or 134400); r.name:SetText((col and col.hex or "") .. item .. (col and "|r" or ""))
     local src = T.Sources(item); local parts = {}
@@ -162,7 +162,7 @@ end
 function T.AddCursorItem()
   local kind, id = A.Safe(_G.GetCursorInfo)
   if kind == "item" and type(id) == "number" then
-    local nm = A.Safe(_G.GetItemInfo, id); if not str(nm) then nm = A.ItemInfo("item:" .. id) and A.ItemInfo("item:" .. id).name end
+    local nm = A.Safe(ns.Api.Old.GetItemInfo, id); if not str(nm) then nm = A.ItemInfo("item:" .. id) and A.ItemInfo("item:" .. id).name end
     if str(nm) then A.Safe(_G.ClearCursor); T.Set(nm, true); return true end
   end
   return false

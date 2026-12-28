@@ -87,8 +87,8 @@ local function onLoot()
     local id = itemId(link)
     if id then
       local q = num(select(3, P(_G.GetLootSlotInfo, slot))) or 1
-      local name = str(P(_G.GetItemInfo, id)) or (str(link) and link:match("%[(.-)%]"))
-      if room(d.items, id, CAP.items) then local it = d.items[id] or {}; d.items[id] = it; it.n = it.n or name; it.q = it.q or num(select(4, P(_G.GetItemInfo, id))) end
+      local name = str(P(ns.Api.Old.GetItemInfo, id)) or (str(link) and link:match("%[(.-)%]"))
+      if room(d.items, id, CAP.items) then local it = d.items[id] or {}; d.items[id] = it; it.n = it.n or name; it.q = it.q or num(select(4, P(ns.Api.Old.GetItemInfo, id))) end
       -- sources of this slot: pairs of (guid, quantity)
       local srcs = { P(_G.GetLootSourceInfo, slot) }
       for i = 1, math.min(#srcs, 12), 2 do
@@ -142,7 +142,7 @@ local function onMerchant()
       local price, qty, avail
       local mi = _G.C_MerchantFrame and _G.C_MerchantFrame.GetItemInfo and P(_G.C_MerchantFrame.GetItemInfo, i)
       if type(mi) == "table" then price, qty, avail = mi.price, mi.stackCount, mi.numAvailable
-      elseif _G.GetMerchantItemInfo then local _, _, p2, q2, a2 = P(_G.GetMerchantItemInfo, i); price, qty, avail = p2, q2, a2 end
+      elseif ns.Api.Old.GetMerchantItemInfo then local _, _, p2, q2, a2 = P(ns.Api.Old.GetMerchantItemInfo, i); price, qty, avail = p2, q2, a2 end
       v.s[iid] = { num(price) or 0, num(qty) or 1, (num(avail) and avail >= 0) and avail or nil }
     end
   end
@@ -273,7 +273,7 @@ local function handle(e, a, b, c, d4)
   elseif e == "TAXIMAP_OPENED" then onTaxi()
   elseif e == "UNIT_SPELLCAST_SENT" then
     if a == "player" then
-      local spell = _G.C_Spell and C_Spell.GetSpellName and P(C_Spell.GetSpellName, d4) or (_G.GetSpellInfo and P(_G.GetSpellInfo, d4))
+      local spell = _G.C_Spell and C_Spell.GetSpellName and P(C_Spell.GetSpellName, d4) or (ns.Api.Old.GetSpellInfo and P(ns.Api.Old.GetSpellInfo, d4))
       local kind = str(spell) and GATHER[spell]
       if kind then lastGather = { kind = kind, node = str(b) or (kind == "fish" and "fishing") or nil, t = (_G.GetTime and _G.GetTime() or 0) } end
     end

@@ -37,7 +37,7 @@ local function skill()
 end
 local function isPole(id)
   if not id then return false end
-  local f = _G.C_Item and C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+  local f = _G.C_Item and C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
   if type(f) ~= "function" then return false end
   local ok, _, _, _, _, _, class, sub = pcall(f, id)    -- (A.Safe keeps only four results; the class is the sixth)
   return ok and class == 2 and sub == 20
@@ -108,7 +108,7 @@ local function barIcon()
   local t = _G.GetInventoryItemTexture and A.Safe(_G.GetInventoryItemTexture, "player", 16)
   if equippedPole() and t then return t end
   local bp = bagPole()
-  local f = _G.C_Item and _G.C_Item.GetItemIconByID or _G.GetItemIcon
+  local f = _G.C_Item and _G.C_Item.GetItemIconByID or ns.Api.Old.GetItemIcon
   local i = bp and f and A.Safe(f, bp)
   return i or "Interface\\Icons\\Trade_Fishing"
 end
@@ -144,7 +144,7 @@ local function ensure()
   rb:SetScript("OnEnter", function(s)
     if not GameTooltip then return end
     local l = own().last or {}
-    local function nm(id) local n = id and A.Safe(_G.GetItemInfo, id); return type(n) == "string" and n or "your item" end
+    local function nm(id) local n = id and A.Safe(ns.Api.Old.GetItemInfo, id); return type(n) == "string" and n or "your item" end
     GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:AddLine("Mentor: put your gear back", 1, 1, 1)
     GameTooltip:AddLine("Takes the fishing pole off and puts back " .. (l.main and nm(l.main) or "nothing in the main hand") .. (l.off and (" and " .. nm(l.off)) or "") .. ".", .8, .8, .8, true)
     GameTooltip:Show()
@@ -204,7 +204,7 @@ local function paintBar(plan, m)
   bar:SetAttribute("macrotext1", m)
   local l = own().last; local rb = bar.restore
   if equipped and l and (l.main or l.off) and S.Get("fishing", "restore") ~= false then
-    local ic = l.main and _G.GetItemIcon and A.Safe(_G.GetItemIcon, l.main) or (l.off and _G.GetItemIcon and A.Safe(_G.GetItemIcon, l.off))
+    local ic = l.main and ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, l.main) or (l.off and ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, l.off))
     rb.icon:SetTexture(ic or "Interface\\Icons\\INV_Sword_04")
     rb:SetAttribute("macrotext1", B.RestoreMacro() or "/stopmacro"); rb:Show()
   else rb:Hide() end
@@ -285,7 +285,7 @@ function B.LureList()
   local out, sk = {}, skill()
   for _, l in ipairs(LURES) do
     local n = count(l[1])
-    if n > 0 then out[#out + 1] = { id = l[1], name = l[2], bonus = l[3], needs = l[4], n = n, ok = sk >= l[4], icon = (_G.GetItemIcon and A.Safe(_G.GetItemIcon, l[1])) or "Interface\\Icons\\INV_Misc_Orb_03" } end
+    if n > 0 then out[#out + 1] = { id = l[1], name = l[2], bonus = l[3], needs = l[4], n = n, ok = sk >= l[4], icon = (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, l[1])) or "Interface\\Icons\\INV_Misc_Orb_03" } end
   end
   return out
 end

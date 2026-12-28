@@ -33,7 +33,7 @@ local function factsOf(id)
   local d = T and T.GetItemByID and A.Safe(T.GetItemByID, id)
   if type(d) == "table" and type(d.lines) == "table" then for _, l in ipairs(d.lines) do local x = l.leftText; if type(x) == "string" and not A.IsSecret(x) and x:find("^Use:") then t = (t and t .. " " or "") .. x end end end
   if not t then
-    local get = (_G.C_Item and _G.C_Item.GetItemSpell) or _G.GetItemSpell; local _, sp = A.Safe(get, id)
+    local get = (_G.C_Item and _G.C_Item.GetItemSpell) or ns.Api.Old.GetItemSpell; local _, sp = A.Safe(get, id)
     local x = sp and _G.C_Spell and _G.C_Spell.GetSpellDescription and A.Safe(_G.C_Spell.GetSpellDescription, sp); if type(x) == "string" and not A.IsSecret(x) and x ~= "" then t = x end
   end
   if not t then return nil end      -- the game has not loaded it yet: asked again a moment later

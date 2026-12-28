@@ -30,7 +30,7 @@ local function nameFromFrame(f)
   local sid = f.spellID or f.spellId or (type(f.talentInfo) == "table" and f.talentInfo.spellID)
   if tonumber(sid) then
     local nm = _G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, sid)
-    if not nm and _G.GetSpellInfo then nm = A.Safe(_G.GetSpellInfo, sid) end
+    if not nm and ns.Api.Old.GetSpellInfo then nm = A.Safe(ns.Api.Old.GetSpellInfo, sid) end
     c[#c + 1] = nm
   end
   for _, v in ipairs(c) do if type(v) == "string" and v ~= "" and not A.IsSecret(v) then return v end end

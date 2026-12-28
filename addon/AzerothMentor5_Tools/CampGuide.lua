@@ -16,7 +16,7 @@ local function wrapRows(text, out, width)
 end
 local function profs() local ok, p = pcall(ns.State.Professions); return ok and type(p) == "table" and p or {} end
 local function skill(name) local v = profs()[name]; return v and tonumber(v.rank) or nil end
-local function count(name) local n = _G.GetItemCount and A.Safe(_G.GetItemCount, name); return tonumber(n) or 0 end
+local function count(name) local n = ns.Api.Old.GetItemCount and A.Safe(ns.Api.Old.GetItemCount, name); return tonumber(n) or 0 end
 local GOOD, TODO = "|cff73c073", "|cffd9b04a"
 
 -- the Cozy Sleeping Bag quest chain: { name, quest id, zone, where, waypoint }

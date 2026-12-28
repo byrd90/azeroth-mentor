@@ -22,10 +22,10 @@ local function on() return ns.Modules.IsOn("vendor") and S.Get("vendor", "stackK
 -- what a stack click would buy for merchant slot i: { link, stack, bundle, calls, per, price }
 function SB.Plan(i)
   local link = A.Str(A.Safe(_G.GetMerchantItemLink, i)); if not link then return nil end
-  local _, _, price, bundle, avail = A.Safe(_G.GetMerchantItemInfo, i)
-  price, bundle = tonumber(price) or 0, math.max(1, tonumber(bundle) or 1)
-  avail = tonumber(avail)
-  local stack = tonumber(select(8, A.Safe(_G.GetItemInfo, link))) or 1
+  local _, _, price, bundle, avail = A.Safe(ns.Api.Old.GetMerchantItemInfo, i)
+  price, bundle = A.Num(price) or 0, math.max(1, A.Num(bundle) or 1)
+  avail = A.Num(avail)
+  local stack = (A.ItemInfo(link) or {}).stack or 1      -- 5.0.754: nil while the game loads the item (it is asked for): no line this time, the next hover has it
   if stack <= 1 then return nil end   -- not a stackable item: the normal click is enough
   local want = stack
   if avail and avail >= 0 then want = math.min(want, avail * bundle) end
@@ -33,7 +33,7 @@ function SB.Plan(i)
   local maxStack = tonumber(A.Safe(_G.GetMerchantItemMaxStack, i)) or 1
   return { link = link, stack = stack, bundle = bundle, units = units, items = units * bundle, price = price, total = price * units, maxStack = maxStack }
 end
-local function coins(c) return _G.GetCoinTextureString and _G.GetCoinTextureString(c) or (tostring(c) .. "c") end
+local function coins(c) return ns.Api.Old.GetCoinTextureString and ns.Api.Old.GetCoinTextureString(c) or (tostring(c) .. "c") end
 
 function SB.Buy(i)
   local p = SB.Plan(i); if not p then return false end

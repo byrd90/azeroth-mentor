@@ -71,14 +71,14 @@ function D.Scan()
   local fresh, found, lvl, incomplete = {}, 0, plevel(), 0
   local nb = db().demon[classTok()]; local old = nb and nb.spells or {}      -- the notebook itself (the shown book leaves lower ranks out)
   for i = 1, n do
-    local r = { A.Safe(_G.GetMerchantItemInfo, i) }
+    local r = { A.Safe(ns.Api.Old.GetMerchantItemInfo, i) }
     local name, tex, price, usable = r[1], r[2], r[3], r[6]
     if type(name) == "table" then local t = name; name, tex, price, usable = t.name, t.iconFileID or t.texture, t.price, t.isUsable end
     if type(name) ~= "string" or name == "" then local lk = A.Safe(_G.GetMerchantItemLink, i); name = type(lk) == "string" and lk:match("%[(.-)%]") or name end      -- the name is empty until the game has the item cached: the link has it
     if type(name) == "string" and name:find("^Grimoire of") then
       if not (tonumber(price) and price > 0) and _G.C_MerchantFrame and _G.C_MerchantFrame.GetItemInfo then local t = A.Safe(_G.C_MerchantFrame.GetItemInfo, i); if type(t) == "table" then price = t.price; tex = tex or t.iconFileID or t.texture end end
       local lk = A.Safe(_G.GetMerchantItemLink, i)
-      if not tex and type(lk) == "string" then tex = (_G.GetItemIcon and A.Safe(_G.GetItemIcon, lk)) or (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, lk)) end
+      if not tex and type(lk) == "string" then tex = (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, lk)) or (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, lk)) end
       local e = D.Entry(name, price, tex, usable, lines(i), lvl)
       if e then
         local o = old[e.name .. "|" .. (e.rank or "")]
@@ -95,7 +95,7 @@ end
 function D.Index(e)
   local n = A.Safe(_G.GetMerchantNumItems); if type(n) ~= "number" then return nil end
   local function nameAt(i)      -- the same way the scan reads it: the info's name, and when that is empty (item not cached yet) the name inside the item link
-    local r = { A.Safe(_G.GetMerchantItemInfo, i) }; local name = type(r[1]) == "table" and r[1].name or r[1]
+    local r = { A.Safe(ns.Api.Old.GetMerchantItemInfo, i) }; local name = type(r[1]) == "table" and r[1].name or r[1]
     if type(name) ~= "string" or name == "" then local lk = A.Safe(_G.GetMerchantItemLink, i); name = type(lk) == "string" and lk:match("%[(.-)%]") or name end
     return name
   end
@@ -149,7 +149,7 @@ function D.Report()
   local live = D.Scan()      -- a check at the demon trainer also fills the notebook
   local sample = {}
   for i = 1, math.min(3, tonumber(A.Safe(_G.GetMerchantNumItems)) or 0) do
-    local r = { A.Safe(_G.GetMerchantItemInfo, i) }; local lk = A.Safe(_G.GetMerchantItemLink, i)
+    local r = { A.Safe(ns.Api.Old.GetMerchantItemInfo, i) }; local lk = A.Safe(_G.GetMerchantItemLink, i)
     sample[#sample + 1] = ("%d: info %s (%s) link %s"):format(i, tostring(type(r[1]) == "table" and r[1].name or r[1]), type(r[1]), tostring(lk))
   end
   if live > 0 and ns.TrainerWin then ns.TrainerWin.OnEvent("demon") end

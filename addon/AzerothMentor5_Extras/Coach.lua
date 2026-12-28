@@ -30,7 +30,7 @@ local function known(name, id)
   if id and A.SpellKnown(id) then return true end
   local C = _G.C_Spell; local i = name and C and C.GetSpellInfo and A.Safe(C.GetSpellInfo, name)
   if type(i) == "table" and tonumber(i.spellID) then return A.SpellKnown(i.spellID) end
-  if name and _G.GetSpellInfo then local _, _, _, _, _, _, sid = A.Safe(_G.GetSpellInfo, name); if tonumber(sid) then return A.SpellKnown(sid) end end
+  if name and ns.Api.Old.GetSpellInfo then local _, _, _, _, _, _, sid = A.Safe(ns.Api.Old.GetSpellInfo, name); if tonumber(sid) then return A.SpellKnown(sid) end end
   return false
 end
 -- the press order NextPress uses for your spec: { { name, why } } or nil

@@ -517,7 +517,7 @@ end
 -- one answer for a link: the ranked bag answer if it is in your bags, else a fresh compare
 function G.Line(link)
   if type(link) ~= "string" or not link:find("item:", 1, true) then return nil end
-  if _G.IsEquippedItem and ns.Api.Safe(_G.IsEquippedItem, link) == true then return nil end
+  if ns.Api.Old.IsEquippedItem and ns.Api.Safe(ns.Api.Old.IsEquippedItem, link) == true then return nil end
   if G.dirty then G.Rebuild() end
   local c; for _, r in pairs(G.bagRes) do if r.link == link then c = r; break end end
   c = c or G.Compare(link)
@@ -530,7 +530,7 @@ end
 -- ---------- set bonuses and the second slot (5.0.729) ----------
 -- What a swap does to a set: the piece you take off may switch a bonus off, the new one may switch one on. Read from the game's own set lines. A bonus that is on no longer says how many pieces
 -- it needs, so that number is remembered from the times it was seen off ("(3) Set: ..."); not known = "may lose".
-local function setId(link) local fn = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo; if not (fn and link) then return nil end local v = select(16, ns.Api.Safe(fn, link)); return type(v) == "number" and v > 0 and v or nil end
+local function setId(link) local fn = (_G.C_Item and _G.C_Item.GetItemInfo) or ns.Api.Old.GetItemInfo; if not (fn and link) then return nil end local v = select(16, ns.Api.Safe(fn, link)); return type(v) == "number" and v > 0 and v or nil end
 local function setPat(g, d) local s = type(g) == "string" and g or d; s = s:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2"):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1"):gsub("\1", "(.+)"):gsub("\2", "(%%d+)"); return "^%s*" .. s .. "%s*$" end
 local ON, OFF, HEAD
 function G.SetOf(link)      -- { id, name, have, total, on = { text, ... }, off = { { n, text }, ... } } or nil
@@ -597,7 +597,7 @@ ns.Tips.Add("item", "gear", function(tt, data, out)
   local c, text = G.Line(link)
   if not c then
     if type(link) ~= "string" then G.last = "the tooltip gave no item link (" .. tostring(link) .. ")"
-    elseif _G.IsEquippedItem and ns.Api.Safe(_G.IsEquippedItem, link) == true then G.last = "this item is one you are wearing, so there is nothing to compare it with"
+    elseif ns.Api.Old.IsEquippedItem and ns.Api.Safe(ns.Api.Old.IsEquippedItem, link) == true then G.last = "this item is one you are wearing, so there is nothing to compare it with"
     else local cc = G.Compare(link); G.last = "no line: Compare says " .. tostring(cc and cc.kind) .. ((cc and cc.text) and (" - " .. cc.text) or "") end
     return
   end

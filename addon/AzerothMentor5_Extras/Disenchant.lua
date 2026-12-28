@@ -265,7 +265,7 @@ local function ask(it, why)
     end,
   }
   local nm = (it.link:match("%[(.-)%]")) or it.name or "That item"
-  local sp = (_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, SPELL_ID)) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, SPELL_ID)) or "Disenchant"
+  local sp = (_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, SPELL_ID)) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, SPELL_ID)) or "Disenchant"
   _G.StaticPopup_Show("AM5_DE_SURE", ("Mentor: are you sure you want to disenchant %s?\n\nMentor says keep it: %s.\n\nNothing was disenchanted. Choose Disenchant anyway, then click the item again."):format(nm, why), nil, { id = id, spell = type(sp) == "string" and sp or "Disenchant" })
 end
 
@@ -285,8 +285,8 @@ local function listen()   -- events only for characters that can disenchant (Enc
   -- a Disenchant cast: by id, or by the spell's name (the id can differ on a client)
   local function isDE(id)
     if tonumber(id) == SPELL_ID then return true end
-    local nm = id and ((_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, id)) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, id)))
-    local mine = (_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, SPELL_ID)) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, SPELL_ID))
+    local nm = id and ((_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, id)) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, id)))
+    local mine = (_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, SPELL_ID)) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, SPELL_ID))
     return type(nm) == "string" and nm ~= "" and nm == mine
   end
   local function allowed(link) local id = link and link:match("item:(%d+)"); return id and allow[id] and allow[id] > A.Now() end

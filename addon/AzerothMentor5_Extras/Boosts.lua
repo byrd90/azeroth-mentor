@@ -110,7 +110,7 @@ local function classify(id, bag, slot)
   elseif n:find("scroll") or subID == 4 then rec.kind = "scroll"
   elseif n:find("potion") or subID == 1 then rec.kind = "potion"
   else rec.kind = "other" end
-  if not rec.aura then local sp = _G.GetItemSpell and A.Safe(_G.GetItemSpell, id); rec.aura = type(sp) == "string" and sp or nil end
+  if not rec.aura then local sp = ns.Api.Old.GetItemSpell and A.Safe(ns.Api.Old.GetItemSpell, id); rec.aura = type(sp) == "string" and sp or nil end
   if not rec.aura then return nil end
   rec.text = text
   return rec
@@ -196,7 +196,7 @@ local function readVendor()
     if id then
       local r = recs[id]
       if r == nil and A.ItemInfo("item:" .. id) then local ok, res = pcall(classify, id); r = (ok and res) or false; recs[id] = r end
-      if r then local _, _, price = A.Safe(_G.GetMerchantItemInfo, i); vendorList[#vendorList + 1] = { r = r, price = tonumber(price) or 0 } end
+      if r then local _, _, price = A.Safe(ns.Api.Old.GetMerchantItemInfo, i); vendorList[#vendorList + 1] = { r = r, price = tonumber(price) or 0 } end
     end
   end
 end
@@ -396,4 +396,4 @@ function ns.DockUse(f, n, r, ty, rh)
   if u2 then u2.itemID = r.use; u2.why = r.why; u2:SetAttribute("item", "item:" .. r.use); u2:ClearAllPoints(); u2:SetPoint("TOPRIGHT", -4, -ty - math.floor((rh - 2 - 18) / 2)); u2:SetFrameLevel(lvl); u2:Show() end
 end
 ns.Mark("Extras/Boosts")
-AzerothMentor5NS.disk = "5.0.753"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.754"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -196,7 +196,7 @@ local QUIET = { ["Received"] = true, ["Looted"] = true, ["Crafted"] = true }
 function P.Trim(out, tt, data)
   if not P.CleanOn() or #out == 0 then return end
   local link = data and (data.link or data.hyperlink); local id = tonumber(tostring(link or ""):match("item:(%d+)"))
-  local worn = id and A.Yes(_G.IsEquippedItem, id) and (A.ItemCount(id) or 0) <= 1
+  local worn = id and A.Yes(ns.Api.Old.IsEquippedItem, id) and (A.ItemCount(id) or 0) <= 1
   local priced = tt and ns.Tips.Shows("disenchant", tt); local market = tt and (ns.Tips.Shows("\nmarket", tt) or ns.Tips.Shows("\nauction", tt)); local all = shift()
   local verdict, reason, rest, more = nil, nil, {}, 0
   for _, l in ipairs(out) do
@@ -248,7 +248,7 @@ P.Ago = ago
 function P.PricesOn() return get("prices") ~= false and ns.Modules.TipOn("itemtip") end
 function P.PriceRows(link, bound)      -- -> title at the right, { { name, copper, about } ... }; nil when there is nothing to say
   local id = tonumber(tostring(link or ""):match("item:(%d+)")); if not id then return nil end
-  local _, _, _, _, _, _, _, _, _, _, sell, _, _, bind = A.Safe(_G.GetItemInfo, link)
+  local _, _, _, _, _, _, _, _, _, _, sell, _, _, bind = A.Safe(ns.Api.Old.GetItemInfo, link)
   sell, bind = tonumber(sell) or 0, tonumber(bind)
   local rows, head = {}, ""
   if sell > 0 then rows[#rows + 1] = { "Vendor", sell } end
@@ -322,8 +322,8 @@ function P.PaintSpell(tt, id)
   if not id and tt.GetSpell then local ok, _, i = pcall(tt.GetSpell, tt); if ok then id = i end end
   if type(id) ~= "number" or A.IsSecret(id) then return end
   local l1 = _G[nm .. "TextLeft1"]; local t1 = l1 and l1:GetText(); if type(t1) ~= "string" or A.IsSecret(t1) or t1:find("|T", 1, true) then return end
-  local sn = A.Safe((_G.C_Spell and _G.C_Spell.GetSpellName) or _G.GetSpellInfo, id); if type(sn) ~= "string" or A.IsSecret(sn) or not t1:find(sn, 1, true) then return end      -- only a line that is the spell's name gets the picture
-  local ch; local ic = A.Safe((_G.C_Spell and _G.C_Spell.GetSpellTexture) or _G.GetSpellTexture, id)
+  local sn = A.Safe((_G.C_Spell and _G.C_Spell.GetSpellName) or ns.Api.Old.GetSpellInfo, id); if type(sn) ~= "string" or A.IsSecret(sn) or not t1:find(sn, 1, true) then return end      -- only a line that is the spell's name gets the picture
+  local ch; local ic = A.Safe((_G.C_Spell and _G.C_Spell.GetSpellTexture) or ns.Api.Old.GetSpellTexture, id)
   if get("icon") ~= false and ic and not A.IsSecret(ic) and corner(nm, l1, t1, ic) then ch = true end
   for n = 2, math.min(30, tonumber(tt:NumLines()) or 0) do
     for _, side in ipairs({ "TextLeft", "TextRight" }) do

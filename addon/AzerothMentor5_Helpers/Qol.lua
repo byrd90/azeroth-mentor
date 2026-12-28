@@ -22,7 +22,7 @@ function Q.Junk()
     for s = 1, math.min(nSlots(b), 40) do
       local q, link, count, nv = slotInfo(b, s)
       if q == 0 and type(link) == "string" and not nv then
-        local price = tonumber((select(11, A.Safe(_G.GetItemInfo, link)))) or 0
+        local price = tonumber((select(11, A.Safe(ns.Api.Old.GetItemInfo, link)))) or 0
         if price > 0 then out[#out + 1] = { b, s, link, price * (count or 1) }; total = total + price * (count or 1) end
       end
     end

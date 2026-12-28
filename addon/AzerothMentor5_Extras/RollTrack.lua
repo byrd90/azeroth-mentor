@@ -88,7 +88,7 @@ local function maybeSay()
   local names = {}; for _, e in ipairs(w) do names[#names + 1] = baseName(e.name) end
   local msg = ("%s won the roll with %d (%d-%d)%s"):format(table.concat(names, " and "), w[1].v, R.lo or 1, R.hi or 100, #w > 1 and " (tie)" or "")
   local chan = A.Yes(_G.IsInRaid) and "RAID" or (A.Yes(_G.IsInGroup, 2) and "INSTANCE_CHAT" or "PARTY")
-  if _G.SendChatMessage then R.said = true; pcall(_G.SendChatMessage, msg, chan) end
+  if ns.Api.Old.SendChatMessage then R.said = true; pcall(ns.Api.Old.SendChatMessage, msg, chan) end
 end
 
 -- ---------- the window ----------

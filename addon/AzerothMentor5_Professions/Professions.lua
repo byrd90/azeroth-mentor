@@ -68,7 +68,7 @@ local function have(id, name)
     end
     return live
   end
-  local fn = (_G.C_Item and _G.C_Item.GetItemCount) or _G.GetItemCount
+  local fn = (_G.C_Item and _G.C_Item.GetItemCount) or ns.Api.Old.GetItemCount
   local n = type(name) == "string" and A.Num(A.Safe(fn, name)); return n
 end
 -- which step is the one to do now

@@ -12,7 +12,7 @@ local function money(c) return A.Money(c or 0, "icons") end
 -- { kind = "keep" | "de" | "ah" | "vendor" | "none", text = "...", vendor, ah }
 function SW.Verdict(link, ctx)
   if type(link) ~= "string" then return { kind = "none" } end
-  local _, _, quality, _, _, _, _, _, _, _, sell, _, _, bind = A.Safe(_G.GetItemInfo, link)
+  local _, _, quality, _, _, _, _, _, _, _, sell, _, _, bind = A.Safe(ns.Api.Old.GetItemInfo, link)
   sell = tonumber(sell) or 0
   local tradable = bind ~= 1 and bind ~= 4        -- bind on pickup and quest items cannot be auctioned
   local rec = ns.Items and ns.Items.BagRec and ns.Items.BagRec(link)
@@ -47,7 +47,7 @@ end
 ns.Tips.Add("item", "sellwhere", function(tt, data, out)
   if not ns.Modules.IsOn("sellwhere") then return end
   local link = data and data.link; if type(link) ~= "string" then return end
-  if _G.IsEquippedItem and A.Yes(_G.IsEquippedItem, link) then return end
+  if ns.Api.Old.IsEquippedItem and A.Yes(ns.Api.Old.IsEquippedItem, link) then return end
   local v = SW.Verdict(link, out)
   if v.kind == "none" or get(v.kind) == false then return end
   local r, g, b = .85, .85, .55

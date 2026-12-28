@@ -37,8 +37,8 @@ end
 local function total(ids, id) local n = 0; eachSlot(ids, function(_, _, i) if i.itemID == id then n = n + (tonumber(i.stackCount) or 1) end end) return n end
 local function emptySlot(ids) for _, bag in ipairs(ids) do for slot = 1, nslots(bag) do if not info(bag, slot) then return bag, slot end end end end
 local function find(ids, id) for _, bag in ipairs(ids) do for slot = 1, nslots(bag) do local i = info(bag, slot); if i and i.itemID == id then return bag, slot end end end end
-local function nameOf(id) local f = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo; local ok, n = pcall(f, id); return (ok and type(n) == "string" and n) or ("item " .. id) end
-local function iconOf(id) local f = (_G.C_Item and _G.C_Item.GetItemIconByID) or _G.GetItemIcon; local ok, t = pcall(f, id); return ok and t or nil end
+local function nameOf(id) local f = (_G.C_Item and _G.C_Item.GetItemInfo) or ns.Api.Old.GetItemInfo; local ok, n = pcall(f, id); return (ok and type(n) == "string" and n) or ("item " .. id) end
+local function iconOf(id) local f = (_G.C_Item and _G.C_Item.GetItemIconByID) or ns.Api.Old.GetItemIcon; local ok, t = pcall(f, id); return ok and t or nil end
 
 -- ---------- learning: what moves into the bank and out of it while it is open ----------
 local function learn()

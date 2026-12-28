@@ -125,6 +125,7 @@ function E.Report()
   local s = store()
   return ("Error collector: %s | errors this session %d (%d muted) | kinds saved %d | handler wrapped %d time(s) | BugGrabber %s | blocked-action popups %d"):format(E.Enabled() and "on" or "off",
     E.sessionCount or 0, E.sessionMuted or 0, #s.list, E.wraps, (_G.BugGrabber or _G.BugSack) and "found, errors are passed on" or "not found", #E.blocked)
+    .. "\nOld game calls this version does not have (Mentor uses the new ones): " .. (A.OldMissing and (#A.OldMissing() > 0 and table.concat(A.OldMissing(), ", ") or "none missing") or "?")
 end
 -- ---- 5.0.742 Report: reports to the author, ONLY after the player said yes. An add-on cannot reach the internet: a report is written into the saved data when you reload or log out,
 -- and AM Updater (the Windows app) sends it from there. Without that app: Copy, and paste it at the website. Never written while Allow is off; turning it off empties what waits.
@@ -272,4 +273,4 @@ do
   ns.Ev.On("PLAYER_REGEN_ENABLED", "share", function() if X.later == true and not X.asked and cfg().ok == nil and X.Shown() then X.later = nil; X.Ask() end end)
 end
 ns.Mark("Errors/ErrorLog")
-AzerothMentor5NS.disk = "5.0.753"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.754"      -- the version of these files (Core/Lazy.lua: Disk)

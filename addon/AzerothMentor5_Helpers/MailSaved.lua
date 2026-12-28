@@ -212,7 +212,7 @@ function MV.Paint()
     local seen = {}
     A.EachBagSlot(function(bag, slot, info)
       if info.id and not seen[info.id] and not db()[info.id] and not bound(bag, slot) then
-        seen[info.id] = true; local nm = _G.GetItemInfo and A.Safe(_G.GetItemInfo, info.link)
+        seen[info.id] = true; local nm = ns.Api.Old.GetItemInfo and A.Safe(ns.Api.Old.GetItemInfo, info.link)
         rows[#rows + 1] = { id = info.id, e = { name = type(nm) == "string" and nm or ("item " .. info.id), icon = info.icon }, n = info.count }
       end
     end)

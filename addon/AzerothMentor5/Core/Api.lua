@@ -35,6 +35,33 @@ function A.AddonLoaded(name)
   local r = A.Safe(f, name); return r == true or r == 1
 end
 
+-- ---- 5.0.754: old game calls under one roof. This game version dropped many plain calls (GetItemInfo, GetSpellInfo, GetMerchantItemInfo ...) for ones in C_Item, C_Spell and C_MerchantFrame.
+-- A feature that asked only the old way got nothing and said nothing. A.Old.Name(...) uses the old call when the game has it, else the new one, and answers in the old order. nil when there is neither. ----
+local NEW = {}
+local function viaItem(k) return function(...) local C = _G.C_Item; if C and C[k] then return C[k](...) end end end
+for _, k in ipairs({ "GetItemInfo", "GetItemInfoInstant", "GetItemCount", "GetItemQualityColor", "GetItemSpell", "IsEquippedItem" }) do NEW[k] = viaItem(k) end
+function NEW.GetItemIcon(it)
+  local C = _G.C_Item; if not C then return end
+  if C.GetItemIconByID then local ic = C.GetItemIconByID(it); if ic then return ic end end
+  if C.GetItemInfoInstant then return (select(5, C.GetItemInfoInstant(it))) end
+end
+function NEW.GetSpellInfo(sp, rank)
+  local C = _G.C_Spell; if not (C and C.GetSpellInfo) or sp == nil then return end
+  local t = C.GetSpellInfo(type(rank) == "string" and rank ~= "" and (sp .. "(" .. rank .. ")") or sp)
+  if type(t) == "table" then return t.name, nil, t.iconID, t.castTime, t.minRange, t.maxRange, t.spellID, t.originalIconID end
+end
+function NEW.GetSpellTexture(sp) local C = _G.C_Spell; if C and C.GetSpellTexture and sp ~= nil then return C.GetSpellTexture(sp) end end
+function NEW.GetSpellLink(sp, rank) local C = _G.C_Spell; if C and C.GetSpellLink and sp ~= nil then return C.GetSpellLink(type(rank) == "string" and rank ~= "" and (sp .. "(" .. rank .. ")") or sp) end end
+function NEW.GetSpellCooldown(sp) local C = _G.C_Spell; local t = C and C.GetSpellCooldown and sp ~= nil and C.GetSpellCooldown(sp); if type(t) == "table" then return t.startTime, t.duration, t.isEnabled, t.modRate end end
+function NEW.GetMerchantItemInfo(i)
+  local C = _G.C_MerchantFrame; local t = C and C.GetItemInfo and C.GetItemInfo(i)
+  if type(t) == "table" then return t.name, t.texture, t.price, t.stackCount, t.numAvailable, t.isPurchasable, t.isUsable, t.hasExtendedCost, t.currencyID, t.spellID end
+end
+function NEW.GetCoinTextureString(c) local C = _G.C_CurrencyInfo; if C and C.GetCoinTextureString then return C.GetCoinTextureString(c) end return A.Money(c, "colour") end
+function NEW.SendChatMessage(...) local C = _G.C_ChatInfo; if C and C.SendChatMessage then return C.SendChatMessage(...) end end
+A.Old = setmetatable({}, { __index = function(_, k) local f = _G[k]; if type(f) == "function" then return f end return NEW[k] end })
+function A.OldMissing() local L = {}; for k in pairs(NEW) do if type(_G[k]) ~= "function" then L[#L + 1] = k end end table.sort(L); return L end      -- which plain calls this game does not have (Error check)
+
 -- item facts as one table (nil when the game has not loaded the item yet; it is asked to load it)
 function A.ItemInfo(item)
   if item == nil then return nil end

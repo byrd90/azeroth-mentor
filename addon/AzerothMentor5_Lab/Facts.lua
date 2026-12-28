@@ -67,7 +67,7 @@ local function spellId(name)
   local sid = ns.SpellWatch and ns.SpellWatch.SpellId and ns.SpellWatch.SpellId(name)
   if sid then return sid end
   if _G.C_Spell and _G.C_Spell.GetSpellInfo then local i = pc(_G.C_Spell.GetSpellInfo, name); if type(i) == "table" and num(i.spellID) then return i.spellID end end
-  if _G.GetSpellInfo then local _, _, _, _, _, _, id = pc(_G.GetSpellInfo, name); return num(id) end
+  if AzerothMentor5NS.Api.Old.GetSpellInfo then local _, _, _, _, _, _, id = pc(AzerothMentor5NS.Api.Old.GetSpellInfo, name); return num(id) end
 end
 local function description(id)
   local d
@@ -128,7 +128,7 @@ function F.Spell(name)
   if id then
     local info = _G.C_Spell and _G.C_Spell.GetSpellInfo and pc(_G.C_Spell.GetSpellInfo, id)
     if type(info) == "table" and num(info.castTime) then out.cast = info.castTime / 1000
-    elseif _G.GetSpellInfo then local _, _, _, ct = pc(_G.GetSpellInfo, id); if num(ct) then out.cast = ct / 1000 end end
+    elseif AzerothMentor5NS.Api.Old.GetSpellInfo then local _, _, _, ct = pc(AzerothMentor5NS.Api.Old.GetSpellInfo, id); if num(ct) then out.cast = ct / 1000 end end
     if _G.GetSpellBaseCooldown then
       local cdms, gcdms = pc(_G.GetSpellBaseCooldown, id)
       if num(cdms) then out.cd = cdms / 1000 end
@@ -359,7 +359,7 @@ function F.Item(itemID)
   if cache[key] then return cache[key] end
   local spellName, sid
   if _G.C_Item and _G.C_Item.GetItemSpell then spellName, sid = pc(_G.C_Item.GetItemSpell, itemID) end
-  if not spellName and _G.GetItemSpell then spellName, sid = pc(_G.GetItemSpell, itemID) end
+  if not spellName and AzerothMentor5NS.Api.Old.GetItemSpell then spellName, sid = pc(AzerothMentor5NS.Api.Old.GetItemSpell, itemID) end
   local out
   if type(spellName) == "string" and not secret(spellName) then
     local base = F.Spell(spellName)

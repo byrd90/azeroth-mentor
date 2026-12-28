@@ -40,7 +40,7 @@ local function compare(id)
   return cmp[id] or nil
 end
 local function itemRow(id, nm)
-  local n, link, q, _, _, _, sub, _, loc, tex = A.Safe(_G.GetItemInfo, id)
+  local n, link, q, _, _, _, sub, _, loc, tex = A.Safe(ns.Api.Old.GetItemInfo, id)
   if not n then local _, _, s2, l2 = A.ItemFast(id); sub, loc = s2, l2 end      -- the game has not sent the item yet: its kind is known at once, so a drop never just says "Item"
   local locName = type(loc) == "string" and loc ~= "" and _G[loc] or nil
   local what = (type(locName) == "string" and locName or "") .. ((type(sub) == "string" and sub ~= "") and ((locName and ", " or "") .. sub) or "")
@@ -198,7 +198,7 @@ local function lootIcons(loot)
   for i = 1, #loot, 2 do
     local id = tonumber(loot[i])
     if id and id > 0 then
-      local tex = (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, id)) or (_G.GetItemIcon and A.Safe(_G.GetItemIcon, id))
+      local tex = (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, id)) or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, id))
       out[#out + 1] = { tex, "item:" .. id }
     end
   end
@@ -321,7 +321,7 @@ function J.Rows()
         local icons, tipD, mine = {}, {}, 0
         for _, x in ipairs(r.d or {}) do
           local id = tonumber(x.id)
-          if id then icons[#icons + 1] = { (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, id)) or (_G.GetItemIcon and A.Safe(_G.GetItemIcon, id)), "item:" .. id } end
+          if id then icons[#icons + 1] = { (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, id)) or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, id)), "item:" .. id } end
           local w = clean(x.who); if w == me or w == "You" then mine = mine + 1 end
           tipD[#tipD + 1] = ("%s: %s%s"):format(tostring(x.nm or ("item " .. tostring(x.id))), (w == me or w == "You") and "|cff66e673you|r" or w, x.bn and ("  (" .. x.bn .. ")") or "")
         end
@@ -358,7 +358,7 @@ function J.Rows()
             local nm = tostring(x.nm or (it and it.name) or ("item " .. tostring(x.id)))
             if q and q.r then nm = ("|cff%02x%02x%02x%s|r"):format(q.r * 255, q.g * 255, q.b * 255, nm) end
             local how = x.how and x.how ~= "Roll" and x.how ~= "Pass" and ("  |cff9a9aa6%s%s|r"):format(x.how, x.roll and (" " .. x.roll) or "") or ""
-            list[#list + 1] = { icon = (it and it.icon) or (id and _G.GetItemIcon and A.Safe(_G.GetItemIcon, id)) or "Interface\\Icons\\INV_Misc_QuestionMark", a = nm, b = (w == "Nobody" and "|cff9a9aa6everyone passed|r" or w == "?" and "|cff9a9aa6winner not seen|r" or person(w)) .. how, link = id and ("item:" .. id) or nil }
+            list[#list + 1] = { icon = (it and it.icon) or (id and ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, id)) or "Interface\\Icons\\INV_Misc_QuestionMark", a = nm, b = (w == "Nobody" and "|cff9a9aa6everyone passed|r" or w == "?" and "|cff9a9aa6winner not seen|r" or person(w)) .. how, link = id and ("item:" .. id) or nil }
           end
           if #(r.d or {}) == 0 then list[#list + 1] = { a = "|cff9a9aa6No drops saved.|r" } end
         end

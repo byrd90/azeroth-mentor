@@ -18,7 +18,7 @@ function A.Record()
     local info = ns.Api.ItemInfo(rec.link)
     if info and (info.classID == 2 or info.classID == 4) and (info.loc or "") ~= "" and (info.loc ~= "INVTYPE_BAG") then
       -- bind type 0 = none, 2 = on equip (still tradable); 1/3/4 are soulbound
-      local bind = select(14, ns.Api.Safe(_G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo, rec.link))
+      local bind = select(14, ns.Api.Safe(_G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo, rec.link))
       if (bind == 0 or bind == 2) and n < CAP then gear[rec.id] = true; n = n + 1 end
     end
   end
@@ -90,7 +90,7 @@ local function recOf(g, r)
   for s = 1, 18 do if s ~= 4 then
     local l = r.worn[s]
     if l then
-      local _, _, _, il, _, _, _, _, loc = ns.Api.Safe(_G.GetItemInfo, l)
+      local _, _, _, il, _, _, _, _, loc = ns.Api.Safe(ns.Api.Old.GetItemInfo, l)
       if not il then ok = false end
       rec.slots[s] = tonumber(il) or 1; rec.links[s] = l
       if s == 16 then rec.twoHand = (loc == "INVTYPE_2HWEAPON") end
@@ -101,7 +101,7 @@ local function recOf(g, r)
 end
 local function provenSkill(rec, classID, sub)
   if classID ~= 2 then return true end
-  local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant; if not gi then return false end
+  local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant; if not gi then return false end
   for _, s in ipairs({ 16, 17 }) do local l = rec.links[s]; if l then local _, _, _, _, _, cid, sid = ns.Api.Safe(gi, l); if cid == 2 and sid == sub then return true end end end
   return false
 end
@@ -118,7 +118,7 @@ end
 -- a list of "Rook (Paladin 34): +12% better stats" for the other characters that gain from the item, or nil
 function A.Upgrades(link)
   local PG = ns.PartyGear; if not (PG and PG.CompareRec and PG.CanUse and PG.SLOTS and ns.Gear and type(link) == "string") then return nil end
-  local name, _, _, ilvl, req, _, _, _, loc, _, _, classID, sub, bind = ns.Api.Safe(_G.GetItemInfo, link)
+  local name, _, _, ilvl, req, _, _, _, loc, _, _, classID, sub, bind = ns.Api.Safe(ns.Api.Old.GetItemInfo, link)
   if type(name) ~= "string" or not (classID == 2 or classID == 4) or not loc or not PG.SLOTS[loc] or bind == 1 or bind == 4 then return nil end
   local me, ups = A.Me(), {}
   for g, r in pairs(store()) do
@@ -163,7 +163,7 @@ function A.UpgradeMap()
     if type(h) == "table" and type(h.gear) == "table" then
       for id in pairs(h.gear) do
         local link = "item:" .. id
-        local name, _, _, ilvl, req, _, _, _, loc, _, _, classID, sub, bind = ns.Api.Safe(_G.GetItemInfo, link)
+        local name, _, _, ilvl, req, _, _, _, loc, _, _, classID, sub, bind = ns.Api.Safe(ns.Api.Old.GetItemInfo, link)
         if type(name) ~= "string" then pending = true
         elseif (classID == 2 or classID == 4) and loc and PG.SLOTS[loc] and bind ~= 1 and bind ~= 4 then
           for tg, r in pairs(st) do
@@ -195,7 +195,7 @@ end
 ns.Tips.Add("item", "altup", function(tt, data, out)
   if not ns.Modules.IsOn("items") or not S.Get("items", "altUp") then return end
   local link = data and data.link; if type(link) ~= "string" then return end
-  if _G.IsEquippedItem and ns.Api.Safe(_G.IsEquippedItem, link) == true then return end
+  if ns.Api.Old.IsEquippedItem and ns.Api.Safe(ns.Api.Old.IsEquippedItem, link) == true then return end
   local ups = A.Upgrades(link); if not ups then return end
   out.altShown = true
   local show = {}; for i = 1, math.min(#ups, 3) do show[i] = ups[i] end
@@ -214,7 +214,7 @@ ns.Tips.Add("item", "altuse", function(tt, data, out)
   if not ns.Modules.IsOn("items") or not S.Get("items", "altUse") then return end
   local link = data and data.link; if type(link) ~= "string" then return end
   local id = tonumber(link:match("item:(%d+)")); if not id then return end
-  local _, _, _, _, req, _, _, _, _, _, _, classID, sub = ns.Api.Safe(_G.GetItemInfo, link)
+  local _, _, _, _, req, _, _, _, _, _, _, classID, sub = ns.Api.Safe(ns.Api.Old.GetItemInfo, link)
   if classID ~= 0 or not (sub == 1 or sub == 5 or sub == 7) then return end
   local mana = restoresMana(link, id)
   local me, who = A.Me(), {}

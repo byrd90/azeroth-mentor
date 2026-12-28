@@ -370,11 +370,11 @@ local function qualityRGB(r, I)
       local hex = l:match("|cff(%x%x%x%x%x%x)|Hitem")
       if hex then q = ({ ["9d9d9d"] = 0, ["ffffff"] = 1, ["1eff00"] = 2, ["0070dd"] = 3, ["a335ee"] = 4, ["ff8000"] = 5, ["e6cc80"] = 6, ["00ccff"] = 7 })[hex:lower()] end
       if q == nil and _G.C_Item and C_Item.GetItemQualityByID then local v = P(C_Item.GetItemQualityByID, l); if type(v) == "number" then q = v end end
-      if q == nil and _G.GetItemInfo then local v = select(3, P(_G.GetItemInfo, l)); if type(v) == "number" then q = v end end
+      if q == nil and ns.Api.Old.GetItemInfo then local v = select(3, P(ns.Api.Old.GetItemInfo, l)); if type(v) == "number" then q = v end end
     end
     if q then I.quality = q end
   end
-  if _G.GetItemQualityColor and type(I.quality) == "number" then rr, gg, bb = P(_G.GetItemQualityColor, I.quality); rr, gg, bb = rr or 1, gg or 1, bb or 1 end
+  if ns.Api.Old.GetItemQualityColor and type(I.quality) == "number" then rr, gg, bb = P(ns.Api.Old.GetItemQualityColor, I.quality); rr, gg, bb = rr or 1, gg or 1, bb or 1 end
   -- the item link carries the exact colour the game uses for its name (the quality call can answer wrongly on Forever)
   if (rr == 1 and gg == 1 and bb == 1) or type(I.quality) ~= "number" or I.quality <= 1 then
     local hex = type(r.link) == "string" and r.link:match("|cff(%x%x%x%x%x%x)|H")
@@ -409,7 +409,7 @@ function LR.Paint(r)
   do   -- 5.0.343: vendor price and Auction House price (Auctionator, TSM or Mentor's own scan) of the item
     local pt = ""
     if opt("price") and type(r.link) == "string" then
-      local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+      local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
       local okG, v = pcall(function() return select(11, gi(r.link)) end)
       v = okG and tonumber(v) or nil
       local id = tonumber(r.link:match("item:(%d+)"))
@@ -448,7 +448,7 @@ function LR.Paint(r)
   r.statLines = lines
   local bits = {}
   local lv = r.link and _G.C_Item and C_Item.GetDetailedItemLevelInfo and P(C_Item.GetDetailedItemLevelInfo, r.link)
-  if not lv and r.link and _G.GetItemInfo then lv = select(4, P(_G.GetItemInfo, r.link)) end
+  if not lv and r.link and ns.Api.Old.GetItemInfo then lv = select(4, P(ns.Api.Old.GetItemInfo, r.link)) end
   if tonumber(lv) and tonumber(lv) > 0 then bits[#bits + 1] = "Item level " .. math.floor(tonumber(lv)) end
   -- 5.0.554: the slot and the material (Wrist - Mail), read with the client's own item call (the old global one is not there on this client), then what you wear in that slot
   local _, _, isub, loc, _, iclass, isc = A.ItemFast(r.link)

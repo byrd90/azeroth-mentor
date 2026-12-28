@@ -33,7 +33,7 @@ local cur, watching, lastCast
 local XPPAT
 local function spellName(id)
   if type(id) ~= "number" or A.IsSecret(id) then return nil end
-  local n = _G.C_Spell and C_Spell.GetSpellName and A.Safe(C_Spell.GetSpellName, id) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, id))
+  local n = _G.C_Spell and C_Spell.GetSpellName and A.Safe(C_Spell.GetSpellName, id) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, id))
   return type(n) == "string" and not A.IsSecret(n) and n ~= "" and n or nil
 end
 local function stale() return cur and A.Now() - cur.t0 > 900 end

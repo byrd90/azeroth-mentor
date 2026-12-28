@@ -67,7 +67,7 @@ PT.dropup = function()
   local list = U.Find(60); if type(list) ~= "table" or #list == 0 then return nil end
   local out = {}
   for i = 1, math.min(MAX, #list) do
-    local r = list[i]; local nm = _G.GetItemInfo and _G.GetItemInfo("item:" .. tostring(r.id)) or ("item " .. tostring(r.id))
+    local r = list[i]; local nm = ns.Api.Old.GetItemInfo and ns.Api.Old.GetItemInfo("item:" .. tostring(r.id)) or ("item " .. tostring(r.id))
     local s = r.src or {}
     out[#out + 1] = ("%s  %s  |cff9a9a9a%s, %s|r"):format(esc(nm), r.kind == "empty" and "|cff80e680fills a slot|r" or ("|cff80e680+" .. math.floor((tonumber(r.pct) or 0) + .5) .. "%|r"), esc(s.boss or "a boss"), esc(s.dungeon or "a dungeon"))
   end
@@ -194,7 +194,7 @@ PR.collector = function() return ns.Collector and ns.Collector.Rows and pass(ns.
 PR.legacy = function() return ns.Legacy and ns.Legacy.PageRows and pass(ns.Legacy.PageRows)() end
 -- 5.0.751: the plain-text pages get rows with a picture
 local ICO = "Interface\\Icons\\"
-local function spellIcon(id, name) local C = _G.C_Spell; for _, x in ipairs({ id or false, name or false }) do if x then local ok, t = pcall(C and C.GetSpellTexture or _G.GetSpellTexture or function() end, x); if ok and t then return t end end end end
+local function spellIcon(id, name) local C = _G.C_Spell; for _, x in ipairs({ id or false, name or false }) do if x then local ok, t = pcall(C and C.GetSpellTexture or ns.Api.Old.GetSpellTexture or function() end, x); if ok and t then return t end end end end
 PR.loot = function()
   local L = ns.LootCard; if not (L and L.Session) then return nil end
   local c = tonumber(L.Session()) or 0
@@ -217,7 +217,7 @@ PR.gear = function()
   if #list == 0 then return { { head = true, a = "No upgrades in your bags right now", hint = "When something better drops it shows here, with an arrow on the item in your bags." } } end
   out[1] = { head = true, a = "In your bags", b = tostring(#list) }
   for _, c in ipairs(list) do
-    local ic = _G.GetItemIcon and c.link and _G.GetItemIcon(c.link)
+    local ic = ns.Api.Old.GetItemIcon and c.link and ns.Api.Old.GetItemIcon(c.link)
     local why = ns.Window.LineOn("upgrades", "why") and G.Why(c.link, c)
     out[#out + 1] = { a = c.link or "?", b = c.kind == "empty" and "empty slot" or ("+" .. math.floor((c.pct or 0) + .5) .. "%"), c = GOLD, icon = ic, link = c.link, tip = why and { why } or nil }
   end
@@ -248,7 +248,7 @@ PR.dropup = function()
     local it = ns.Api and ns.Api.ItemInfo(link)   -- asks the game for the name when it is not known yet
     local nm, ic
     if it and it.name then local q = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[it.quality or 1]; nm = (q and q.hex or "") .. it.name .. (q and "|r" or ""); ic = it.icon else missing = true; nm = "item " .. tostring(r.id) end
-    if not ic then local fn = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant; if fn then local ok, _, _, _, _, icn = pcall(fn, r.id); if ok then ic = icn end end end
+    if not ic then local fn = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant; if fn then local ok, _, _, _, _, icn = pcall(fn, r.id); if ok then ic = icn end end end
     out[#out + 1] = { a = nm, b = (r.kind == "empty" and "fills a slot" or ("+" .. math.floor((tonumber(r.pct) or 0) + .5) .. "%")) .. "  " .. (s.boss or "a boss") .. ", " .. (s.dungeon or "a dungeon"), c = GOLD, icon = ic, link = link }
   end
   if missing and itemTries < 4 and _G.C_Timer and ns.Shell and ns.Shell.Layout then   -- the names arrive a moment after they are asked for: draw the page again

@@ -56,8 +56,8 @@ local function makeCard(c)
     local e = s.it; local GF = ns.GearFind
     if btn == "RightButton" then local it = e.path and (e.path.late or e.path.next) or e.item; if it then GF.Goal(it) end return end
     if e.goal and not (_G.IsModifierKeyDown and _G.IsModifierKeyDown()) then GF.LeadGoal(e.goal); return end
-    if e.path then local it = e.path.next or e.path.late; if it and _G.HandleModifiedItemClick then local l = select(2, A.Safe(_G.GetItemInfo, it.id)); if type(l) == "string" then pcall(_G.HandleModifiedItemClick, l) end end return end if e.dungeon then if ns.Journal then ns.Journal.Open(e.dungeon) end return end
-    if e.item and _G.HandleModifiedItemClick then local l = select(2, A.Safe(_G.GetItemInfo, e.item.id)); if type(l) == "string" then pcall(_G.HandleModifiedItemClick, l) end end
+    if e.path then local it = e.path.next or e.path.late; if it and _G.HandleModifiedItemClick then local l = select(2, A.Safe(ns.Api.Old.GetItemInfo, it.id)); if type(l) == "string" then pcall(_G.HandleModifiedItemClick, l) end end return end if e.dungeon then if ns.Journal then ns.Journal.Open(e.dungeon) end return end
+    if e.item and _G.HandleModifiedItemClick then local l = select(2, A.Safe(ns.Api.Old.GetItemInfo, e.item.id)); if type(l) == "string" then pcall(_G.HandleModifiedItemClick, l) end end
   end)
 end
 local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t "

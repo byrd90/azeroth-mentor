@@ -27,7 +27,7 @@ end
 local PL = { got = nil }
 ns.ProfLegacy = PL
 local WANT = { wo = { name = "Working Overtime", id = 1225451, max = 5 }, ba = { name = "Bartering", max = 2 }, ds = { name = "Dedicated Study", max = 1 } }
-local function spellName(id) if not id then return nil end local C = _G.C_Spell; local v = C and C.GetSpellName and A.Safe(C.GetSpellName, id) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, id)); return type(v) == "string" and not A.IsSecret(v) and v or nil end
+local function spellName(id) if not id then return nil end local C = _G.C_Spell; local v = C and C.GetSpellName and A.Safe(C.GetSpellName, id) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, id)); return type(v) == "string" and not A.IsSecret(v) and v or nil end
 local function scan()
   local out, T = { how = "not found" }, _G.C_Traits
   if T and T.GetConfigInfo and T.GetTreeNodes and T.GetNodeInfo and T.GetEntryInfo and T.GetDefinitionInfo then

@@ -47,7 +47,7 @@ end
 -- paint again a moment later with the real name.
 local missing
 local function nameOf(id)
-  local n = _G.GetItemInfo and A.Safe(_G.GetItemInfo, id)
+  local n = ns.Api.Old.GetItemInfo and A.Safe(ns.Api.Old.GetItemInfo, id)
   if type(n) == "string" then return n end
   missing = true
   if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
@@ -114,7 +114,7 @@ local function build()
     for i = 1, 8 do
       local u = list[i]
       if u then
-        local tx = (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, u.id)) or (_G.GetItemIcon and A.Safe(_G.GetItemIcon, u.id))
+        local tx = (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, u.id)) or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, u.id))
         self.ico[i]:ClearAllPoints(); self.ico[i]:SetPoint("TOPLEFT", 2, -y); self.ico[i]:SetTexture(tx or "Interface\\Icons\\INV_Misc_QuestionMark"); self.ico[i]:Show()
         self.rows[i]:ClearAllPoints(); self.rows[i]:SetPoint("TOPLEFT", 24, -(y + 2)); self.rows[i]:SetText(("%s  |cff9a9a9ax%d in bags|r"):format(nameOf(u.id), A.ItemCount(u.id) or 0)); self.rows[i]:Show()
         y = y + 19

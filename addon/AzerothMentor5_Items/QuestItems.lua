@@ -137,7 +137,7 @@ end
 function Q.Waiting()
   local me, rows = mine(), {}; Q.pending = nil
   local inv = AzerothMentor5DB.inv; if type(inv) ~= "table" or not me.g then return rows end
-  local inst = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant; if not inst then return rows end
+  local inst = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant; if not inst then return rows end
   local at = {}
   for g, r in pairs(inv) do
     if type(r) == "table" and realm(g) == realm(me.g) and (g == me.g or not r.faction or not me.side or r.faction == me.side) then
@@ -157,7 +157,7 @@ function Q.Waiting()
       local q, r, s = open(list, req, me)
       for _, x in ipairs(list) do if req[x] and inLog(x) then q, r, s = x, req[x], 0 end end
       -- soulbound items on another character cannot come over: only ones the game says can be traded
-      local bind = select(14, A.Safe(_G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo, id))
+      local bind = select(14, A.Safe(_G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo, id))
       if bind == nil and q and s == 0 then Q.pending = true; if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end end      -- the game has not sent this item yet
       for _, e in ipairs(l) do
         if q and s == 0 and (e.mine or bind == 0 or bind == 2 or bind == 3) then rows[#rows + 1] = { id = id, q = q, quest = r[1], log = inLog(q), giver = giver(q), at = e, lv = r[2] } end

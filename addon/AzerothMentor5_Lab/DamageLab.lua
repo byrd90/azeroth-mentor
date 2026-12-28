@@ -1620,7 +1620,7 @@ function DL.GearLines()
   for slot = 1, 19 do
     local link = _G.GetInventoryItemLink and ns.Pcall(GetInventoryItemLink, "player", slot)
     if type(link) == "string" then
-      local spell = (_G.C_Item and C_Item.GetItemSpell and ns.Pcall(C_Item.GetItemSpell, link)) or (_G.GetItemSpell and ns.Pcall(GetItemSpell, link))
+      local spell = (_G.C_Item and C_Item.GetItemSpell and ns.Pcall(C_Item.GetItemSpell, link)) or (AzerothMentor5NS.Api.Old.GetItemSpell and ns.Pcall(GetItemSpell, link))
       if type(spell) == "string" and spell ~= "" then
         any = true
         local nm = link:match("%[(.-)%]") or ("slot " .. slot)

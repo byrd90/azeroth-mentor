@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Who holds each zone (PvP). Loads only when the PvP zone card needs it. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.753
+## Version: 5.0.754
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

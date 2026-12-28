@@ -58,7 +58,7 @@ function Wt.OnEvent(ev, a1, a2, a3, a4)
     local e = db().src[last.key]; if e and c > 0 then e.c = e.c + c end
   elseif ev == "UNIT_SPELLCAST_SENT" then
     if a1 ~= "player" then return end
-    local nm = A.Str(A.Safe(_G.GetSpellInfo, a4)) or (A.Safe(_G.C_Spell and _G.C_Spell.GetSpellName, a4)); local k = type(nm) == "string" and GATHER[nm]
+    local nm = A.Str(A.Safe(ns.Api.Old.GetSpellInfo, a4)) or (A.Safe(_G.C_Spell and _G.C_Spell.GetSpellName, a4)); local k = type(nm) == "string" and GATHER[nm]
     if k then pending = { kind = k, node = (k == "fish") and "Fishing" or A.Str(a2), t = now() } end
   end
 end
@@ -119,7 +119,7 @@ local function itemV(id)       -- value, name (nil until the game has the item)
   return math.max(ah or 0, info.sell or 0), info.name
 end
 local function isSkinItem(id)
-  local gii = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+  local gii = _G.C_Item and _G.C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
   local r = gii and { A.Safe(gii, id) } or {}
   return tonumber(r[6]) == 7 and tonumber(r[7]) == 6
 end

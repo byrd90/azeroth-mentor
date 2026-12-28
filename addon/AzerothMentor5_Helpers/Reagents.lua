@@ -18,7 +18,7 @@ local function entry()
   local cls = select(2, _G.UnitClass("player"))
   local e = cls and TABLE[cls]; if not e then return nil end
   if e.spell then
-    local known = (_G.IsPlayerSpell and e.sid and A.Safe(_G.IsPlayerSpell, e.sid)) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, e.spell))
+    local known = (_G.IsPlayerSpell and e.sid and A.Safe(_G.IsPlayerSpell, e.sid)) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, e.spell))
     if not known then return nil end
   end
   return e

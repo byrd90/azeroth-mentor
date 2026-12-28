@@ -298,14 +298,14 @@ function V.Classify(rec, info, kept)
   if q ~= 0 and sell > 0 and not rec.noValue and not tool then
     if tradeGood then add("vendor", "None of your professions use this. Vendor pays " .. money(sell) .. ", but crafting materials often sell for more on the Auction House.", 2, "your professions")
     else
-      local sp = _G.C_Item and _G.C_Item.GetItemSpell and A.Safe(_G.C_Item.GetItemSpell, id) or (_G.GetItemSpell and A.Safe(_G.GetItemSpell, id))
+      local sp = _G.C_Item and _G.C_Item.GetItemSpell and A.Safe(_G.C_Item.GetItemSpell, id) or (ns.Api.Old.GetItemSpell and A.Safe(ns.Api.Old.GetItemSpell, id))
       local extra = (type(sp) == "string" and sp ~= "") and (" It has a Use effect (" .. sp .. "), but nothing Mentor knows needs it. If a quest asks for it, keep it.") or ""
       add("vendor", "No other use found." .. extra .. " Vendor pays " .. money(sell) .. "." .. boeNote, 2, "item info")
     end
   end
   local zeroUse
   if q ~= 0 and (sell == 0 or rec.noValue) then      -- worthless to a vendor but it has a Use effect (a Firestone, Healthstone, Soulstone ...): it does something, it is not junk
-    local sp0 = _G.C_Item and _G.C_Item.GetItemSpell and A.Safe(_G.C_Item.GetItemSpell, id) or (_G.GetItemSpell and A.Safe(_G.GetItemSpell, id))
+    local sp0 = _G.C_Item and _G.C_Item.GetItemSpell and A.Safe(_G.C_Item.GetItemSpell, id) or (ns.Api.Old.GetItemSpell and A.Safe(ns.Api.Old.GetItemSpell, id))
     if type(sp0) == "string" and sp0 ~= "" then zeroUse = true; add("use", "Has a Use effect (" .. sp0 .. "). A vendor pays nothing for it, but it does something: keep it.", 2, "item info") end
   end
   if q == 0 then add("junk", "Gray junk. Vendor pays " .. money(sell) .. ".", 3, "item quality")

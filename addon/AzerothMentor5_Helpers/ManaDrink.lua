@@ -76,7 +76,7 @@ local function makeButton()
   btn = b; return b
 end
 _G["BINDING_NAME_CLICK " .. BTN .. ":LeftButton"] = "Use mana drink / potion"
-local function icon(d, p) local it = d or p; return (it and _G.GetItemIcon and A.Safe(_G.GetItemIcon, it.id)) or "INV_Drink_04" end
+local function icon(d, p) local it = d or p; return (it and ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, it.id)) or "INV_Drink_04" end
 function M.Refresh()
   if A.InCombat() or not ns.Modules.IsOn("manadrink") then return end
   local d, p = M.Pick(); local L = lines(d, p)

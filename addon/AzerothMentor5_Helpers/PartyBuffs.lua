@@ -42,7 +42,7 @@ end
 local function has(list, parts) for _, n in ipairs(list) do for _, p in ipairs(parts) do if n:find(p, 1, true) then return true end end end return false end
 local function say(msg)
   local ch = (A.Yes(_G.IsInRaid) and "RAID") or ((not A.Yes(_G.IsInGroup, 1) and A.Yes(_G.IsInGroup, 2)) and "INSTANCE_CHAT") or "PARTY"
-  local fn = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  local fn = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or ns.Api.Old.SendChatMessage
   if fn then local ok, e = pcall(fn, "[Azeroth Mentor] " .. msg, ch); if not ok then ns.Err("partybuffs say", e) end end
 end
 -- who is missing what: { {b = def, who = {names}} }
@@ -96,10 +96,10 @@ end
 -- 5.0.496: the card's button applies the next buff you can: cast the spell you know on the first member who lacks it (in range), or use a scroll from your bags on yourself
 local function knownSpell(name)
   local C = _G.C_Spell; local i = C and C.GetSpellInfo and A.Safe(C.GetSpellInfo, name)
-  local id = type(i) == "table" and i.spellID or (_G.GetSpellInfo and select(7, A.Safe(_G.GetSpellInfo, name)))
+  local id = type(i) == "table" and i.spellID or (ns.Api.Old.GetSpellInfo and select(7, A.Safe(ns.Api.Old.GetSpellInfo, name)))
   return type(id) == "number" and A.SpellKnown(id) == true
 end
-local function haveItem(name) local n = _G.GetItemCount and A.Safe(_G.GetItemCount, name); return type(n) == "number" and n > 0 end
+local function haveItem(name) local n = ns.Api.Old.GetItemCount and A.Safe(ns.Api.Old.GetItemCount, name); return type(n) == "number" and n > 0 end
 function P.NextCast(res)
   if get("apply") == false then return nil end
   for _, e in ipairs(res) do
@@ -284,7 +284,7 @@ do
       b:SetScript("OnDragStop", function() if not hold.drag then return end hold.drag = nil; hold:StopMovingOrSizing(); local p, _, r, x, y = hold:GetPoint(); pos().pos = { p, r, x, y } end)
       b:HookScript("OnShow", function(s)
         paint(s); ns.Sched.Every("revive", .5, tick)
-        if s.spell and _G.C_Spell and C_Spell.GetSpellCooldownDuration == nil and _G.GetSpellCooldown then local st, d = A.Safe(_G.GetSpellCooldown, s.spell); if A.Num(st) and A.Num(d) and A.Num(d) > 2 then pcall(s.cd.SetCooldown, s.cd, st, d) else pcall(s.cd.Clear, s.cd) end end
+        if s.spell and _G.C_Spell and C_Spell.GetSpellCooldownDuration == nil and ns.Api.Old.GetSpellCooldown then local st, d = A.Safe(ns.Api.Old.GetSpellCooldown, s.spell); if A.Num(st) and A.Num(d) and A.Num(d) > 2 then pcall(s.cd.SetCooldown, s.cd, st, d) else pcall(s.cd.Clear, s.cd) end end
         if not sampleOn and rg("sound") ~= false and _G.PlaySound then pcall(_G.PlaySound, 8959, "Master") end
       end)
       ns.Window.Tip(b, "Revive", "Green: near enough, click to cast it on them. Drag to move (not in a fight).", "ANCHOR_TOP")

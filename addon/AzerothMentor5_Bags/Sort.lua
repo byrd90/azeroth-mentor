@@ -47,7 +47,7 @@ local KEEP = { [6948] = true }    -- Hearthstone
 local function has(name, list) for _, p in ipairs(list) do if name:find(p, 1, true) then return true end end return false end
 local function word(name, list) for _, p in ipairs(list) do if name:find("%f[%a]" .. p .. "%f[%A]") then return true end end return false end
 local function spellOf(id)
-  local f = (_G.C_Item and _G.C_Item.GetItemSpell) or _G.GetItemSpell
+  local f = (_G.C_Item and _G.C_Item.GetItemSpell) or ns.Api.Old.GetItemSpell
   return A.Str((A.Safe(f, id)))
 end
 -- Bag review's own Always keep / Always sell list (read straight from the saved table so the Items folder does not have to load)
@@ -144,4 +144,4 @@ function B.Scan()
 end
 function B.Find(key) for _, c in ipairs(B.Scan()) do if c.key == key then return c end end end
 ns.Mark("Bags/Sort")
-AzerothMentor5NS.disk = "5.0.753"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.754"      -- the version of these files (Core/Lazy.lua: Disk)

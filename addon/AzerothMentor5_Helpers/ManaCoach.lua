@@ -18,7 +18,7 @@ local function drinkCount(d, all)
   local n = 0; for _, it in ipairs(all or {}) do if it.kind == "drink" then n = n + (it.count or 0) end end
   return n
 end
-local function tex(it) return it and _G.GetItemIcon and A.Safe(_G.GetItemIcon, it.id) or "Interface\\Icons\\INV_Drink_04" end
+local function tex(it) return it and ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, it.id) or "Interface\\Icons\\INV_Drink_04" end
 function C.Build(force)
   local cur, mx, pct = mana()
   if not cur then return nil end

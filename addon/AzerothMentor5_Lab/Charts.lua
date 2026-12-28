@@ -11,7 +11,7 @@ local function DL() return L4.DamageLab end
 local function icon(name)
   local t
   if _G.C_Spell and _G.C_Spell.GetSpellTexture then local ok, v = pcall(_G.C_Spell.GetSpellTexture, name); if ok then t = v end end
-  if not t and _G.GetSpellTexture then local ok, v = pcall(_G.GetSpellTexture, name); if ok then t = v end end
+  if not t and ns.Api.Old.GetSpellTexture then local ok, v = pcall(ns.Api.Old.GetSpellTexture, name); if ok then t = v end end
   if type(t) == "string" or type(t) == "number" then return t end
 end
 local VERDICT = { better = { "better with it", .5, .9, .5 }, worse = { "better without it", 1, .45, .4 }, same = { "no difference", .62, .64, .7 }, unclear = { "not clear yet", 1, .8, .35 }, few = { "collecting", .62, .64, .7 } }

@@ -184,7 +184,7 @@ function W.DropOnKey(key)
   if info[1] ~= "spell" then return nil, "Pick a spell up from your spellbook (P) first, then click the key." end
   local id
   for i = #info, 2, -1 do if type(info[i]) == "number" and not A.IsSecret(info[i]) and info[i] > 1000 then id = info[i]; break end end
-  local name = id and ((_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, id)) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, id)))
+  local name = id and ((_G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, id)) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, id)))
   if type(name) ~= "string" or A.IsSecret(name) then return nil, "Could not read that spell." end
   local cur = action(key)
   local slot = slotOf(cur)
@@ -231,7 +231,7 @@ local function spellOfCmd(cmd)
   if slot then
     local c = content(slot)
     if c and c.kind == "spell" and c.id then
-      local n = _G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, c.id) or (_G.GetSpellInfo and A.Safe(_G.GetSpellInfo, c.id))
+      local n = _G.C_Spell and _G.C_Spell.GetSpellName and A.Safe(_G.C_Spell.GetSpellName, c.id) or (ns.Api.Old.GetSpellInfo and A.Safe(ns.Api.Old.GetSpellInfo, c.id))
       if type(n) == "string" and not A.IsSecret(n) then return n, slot end
     end
   end

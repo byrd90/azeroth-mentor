@@ -491,9 +491,9 @@ local function slotRows()
   local up, GR = {}, ns.Modules.IsOn("gear") and ns.Modules.Load("gear") and ns.Gear
   if GR and GR.Upgrades then
     pcall(GR.Rebuild)
-    for _, c in ipairs(GR.Upgrades()) do local loc = c.link and _G.GetItemInfo and select(9, A.Safe(_G.GetItemInfo, c.link)); for _, s in ipairs(INV[loc or ""] or {}) do if not up[s] then up[s] = c; break end end end
+    for _, c in ipairs(GR.Upgrades()) do local loc = c.link and ns.Api.Old.GetItemInfo and select(9, A.Safe(ns.Api.Old.GetItemInfo, c.link)); for _, s in ipairs(INV[loc or ""] or {}) do if not up[s] then up[s] = c; break end end end
   end
-  local out, two = {}, false; local ml = G("GetInventoryItemLink", "player", 16); if type(ml) == "string" and _G.GetItemInfo then two = select(9, A.Safe(_G.GetItemInfo, ml)) == "INVTYPE_2HWEAPON" end
+  local out, two = {}, false; local ml = G("GetInventoryItemLink", "player", 16); if type(ml) == "string" and ns.Api.Old.GetItemInfo then two = select(9, A.Safe(ns.Api.Old.GetItemInfo, ml)) == "INVTYPE_2HWEAPON" end
   for _, s in ipairs(SLOTS) do
     local link = G("GetInventoryItemLink", "player", s[1]); link = type(link) == "string" and link or nil; local u = up[s[1]]; local kind = u and "Upgrade" or link and "Keep" or "Empty"
     if not (s[1] == 17 and two and not link and not u) then

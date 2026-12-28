@@ -309,14 +309,14 @@ local function sellItem()      -- id, name, icon, count in the sell slot, or nil
     if fr and fr.IsShown and A.Yes(fr.IsShown, fr) and fr.GetItem then
       local loc = A.Safe(fr.GetItem, fr)
       local id = loc and _G.C_Item and _G.C_Item.GetItemID and A.Safe(_G.C_Item.GetItemID, loc)
-      if tonumber(id) then local name, _, _, _, _, _, _, _, _, tex = A.Safe(_G.GetItemInfo, id); return tonumber(id), name or ("item " .. id), tex, 1, fr end
+      if tonumber(id) then local name, _, _, _, _, _, _, _, _, tex = A.Safe(ns.Api.Old.GetItemInfo, id); return tonumber(id), name or ("item " .. id), tex, 1, fr end
     end
   end
 end
 local function qsPrice(id, name)   -- each: lowest seen, age, vendor, suggested, note
   local low, age = nil, nil
   if ns.Prices and ns.Prices.Own then low, age = ns.Prices.Own(id) end
-  local vs = tonumber((select(11, A.Safe(_G.GetItemInfo, id)))) or 0
+  local vs = tonumber((select(11, A.Safe(ns.Api.Old.GetItemInfo, id)))) or 0
   if not low then return nil, nil, vs end
   local post, note
   if ns.AHAdvisor and ns.AHAdvisor.PostAt then

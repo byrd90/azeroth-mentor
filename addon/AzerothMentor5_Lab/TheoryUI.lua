@@ -13,7 +13,7 @@ local function Th() return L4.LabTheory end
 local function icon(name)
   local t
   if _G.C_Spell and _G.C_Spell.GetSpellTexture then local ok, v = pcall(_G.C_Spell.GetSpellTexture, name); if ok then t = v end end
-  if not t and _G.GetSpellTexture then local ok, v = pcall(_G.GetSpellTexture, name); if ok then t = v end end
+  if not t and ns.Api.Old.GetSpellTexture then local ok, v = pcall(ns.Api.Old.GetSpellTexture, name); if ok then t = v end end
   if type(t) == "string" or type(t) == "number" then return t end
 end
 local function num(x) if type(x) ~= "number" then return "-" end if x >= 100 then return ("%d"):format(math.floor(x + .5)) end return ("%.1f"):format(x) end

@@ -37,7 +37,7 @@ local function cooldownOf(id)
   local start, dur
   local C = _G.C_Spell
   if C and C.GetSpellCooldown then local t = A.Safe(C.GetSpellCooldown, id); if type(t) == "table" then start, dur = t.startTime, t.duration end
-  elseif _G.GetSpellCooldown then start, dur = A.Safe(_G.GetSpellCooldown, id) end
+  elseif ns.Api.Old.GetSpellCooldown then start, dur = A.Safe(ns.Api.Old.GetSpellCooldown, id) end
   if type(start) ~= "number" or type(dur) ~= "number" or A.IsSecret(start) or A.IsSecret(dur) then return nil end
   if start == 0 or dur <= 1.6 then return 0 end
   return math.max(0, start + dur - now())

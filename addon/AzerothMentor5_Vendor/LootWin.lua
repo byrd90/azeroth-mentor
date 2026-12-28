@@ -32,7 +32,7 @@ Lw.left = left
 local function itemIdOf(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
 local function classOf(id)
   if not id then return nil end
-  local fn = (_G.C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant; if not fn then return nil end
+  local fn = (_G.C_Item and C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant; if not fn then return nil end
   local _, _, _, _, _, classID = P(fn, id); return tonumber(classID)
 end
 local function readSlot(i)
@@ -175,7 +175,7 @@ end
 -- what a vendor pays for the stack, as "2g 1c" (nothing for items that cannot be sold)
 function Lw.VendorValue(link, qty)
   if type(link) ~= "string" then return nil end
-  local fn = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo; if not fn then return nil end
+  local fn = (_G.C_Item and _G.C_Item.GetItemInfo) or ns.Api.Old.GetItemInfo; if not fn then return nil end
   local ok, a, b, c, d, e, f, g, h, i, j, price = pcall(fn, link)
   if not ok then return nil end
   if type(a) == "table" then price = a.sellPrice end

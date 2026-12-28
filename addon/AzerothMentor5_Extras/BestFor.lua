@@ -26,7 +26,7 @@ local BIND = { [0] = "Tradable", [1] = "Soulbound when picked up", [2] = "Binds 
 local function classKey() local P = ns.State and ns.State.Player and ns.State.Player() or {}; return P.classKey, tonumber(P.level) or 1 end
 
 local function info(id)
-  local ok, name, link, q, _, minLevel, _, _, _, loc, tex, _, cid, sid, bind = pcall(_G.GetItemInfo or (_G.C_Item and _G.C_Item.GetItemInfo), id)
+  local ok, name, link, q, _, minLevel, _, _, _, loc, tex, _, cid, sid, bind = pcall(ns.Api.Old.GetItemInfo or (_G.C_Item and _G.C_Item.GetItemInfo), id)
   if not ok or type(name) ~= "string" or A.IsSecret(name) then
     if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
     return nil

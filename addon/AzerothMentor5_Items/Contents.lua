@@ -37,7 +37,7 @@ local function lootOpened()
       local link = _G.GetLootSlotLink and A.Safe(_G.GetLootSlotLink, i)
       local iid = idOf(link)
       if iid then
-        local nm = A.Safe(_G.GetItemInfo, iid) or tostring(link):match("%[(.-)%]")
+        local nm = A.Safe(ns.Api.Old.GetItemInfo, iid) or tostring(link):match("%[(.-)%]")
         local g = e.got[iid] or { n = 0, name = nm }; e.got[iid] = g; g.n = g.n + 1; if nm then g.name = nm end
       end
     end

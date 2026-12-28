@@ -179,7 +179,7 @@ local DEM = {
 }
 local function spellIcon(id)
   local t = _G.C_Spell and _G.C_Spell.GetSpellTexture and A.Safe(_G.C_Spell.GetSpellTexture, id)
-  if not t and _G.GetSpellTexture then t = A.Safe(_G.GetSpellTexture, id) end
+  if not t and ns.Api.Old.GetSpellTexture then t = A.Safe(ns.Api.Old.GetSpellTexture, id) end
   return t
 end
 function G.DemonRows()

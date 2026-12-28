@@ -252,8 +252,8 @@ local function paintWin(items, vname)
     r.it, r.vname = it, vname
     local tex
     local link = A.Safe(_G.GetMerchantItemLink, it.i)
-    if str(link) and _G.GetItemInfoInstant then tex = select(5, A.Safe(_G.GetItemInfoInstant, link)) end
-    if not tex and _G.GetMerchantItemInfo then tex = select(2, A.Safe(_G.GetMerchantItemInfo, it.i)) end      -- the vendor listing's own icon when the item is not known to the client yet
+    if str(link) and ns.Api.Old.GetItemInfoInstant then tex = select(5, A.Safe(ns.Api.Old.GetItemInfoInstant, link)) end
+    if not tex and ns.Api.Old.GetMerchantItemInfo then tex = select(2, A.Safe(ns.Api.Old.GetMerchantItemInfo, it.i)) end      -- the vendor listing's own icon when the item is not known to the client yet
     r.icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
     local pl = {}; for _, pn in ipairs(it.e.profs or { it.e.prof }) do local dup; for _, q in ipairs(pl) do if q == pn then dup = true end end if not dup and pn then pl[#pl + 1] = pn end end
     r.text:SetText(("%s%s|r  %s  |cff9aa0b0for %s|r"):format(it.e.lack > 0 and "|cff66ff66" or "|cffa8adb8", it.e.recipe and "Buy recipe" or (it.e.lack > 0 and ("Buy " .. it.e.lack) or "Enough"), it.name, #pl > 0 and table.concat(pl, ", ") or "your professions"))
@@ -468,7 +468,7 @@ function O.WhereLine(e)
   if v then return ("vendor %s, %s"):format(v.name or "?", v.zone or "?") end
   return P.SrcShort(e)
 end
-function O.IconOf(id) local f = (_G.C_Item and _G.C_Item.GetItemIconByID) or _G.GetItemIcon; local ok, t = pcall(f, id); return ok and t or nil end
+function O.IconOf(id) local f = (_G.C_Item and _G.C_Item.GetItemIconByID) or ns.Api.Old.GetItemIcon; local ok, t = pcall(f, id); return ok and t or nil end
 function O.SideText(key)
   local skill, maxRank = P.Skill(key); if not skill then return nil end
   local g = ns.ProfData and ns.ProfData[key]

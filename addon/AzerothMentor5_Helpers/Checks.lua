@@ -323,7 +323,7 @@ end
 -- 5.0.323: click a buff line to say it in party chat (a hardware click, so the game allows it)
 local function sayParty(msg)
   local ch = (A.Yes(_G.IsInRaid) and "RAID") or ((not A.Yes(_G.IsInGroup, 1) and A.Yes(_G.IsInGroup, 2)) and "INSTANCE_CHAT") or "PARTY"
-  local fn = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  local fn = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or ns.Api.Old.SendChatMessage
   if fn then local ok, e = pcall(fn, "[Azeroth Mentor] " .. msg, ch); if not ok then ns.Err("checks say", e) end end
 end
 local function busy() return A.Yes(_G.IsMounted) or A.Yes(_G.UnitOnTaxi, "player") or A.Yes(_G.UnitInVehicle, "player") end

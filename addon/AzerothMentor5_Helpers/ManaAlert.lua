@@ -32,8 +32,8 @@ local function iconOf(name)
   local info = C and C.GetSpellInfo and A.Safe(C.GetSpellInfo, name)
   local id = type(info) == "table" and info.spellID or nil
   local t = id and C and C.GetSpellTexture and A.Safe(C.GetSpellTexture, id)
-  if not t and id and _G.GetSpellTexture then t = A.Safe(_G.GetSpellTexture, id) end
-  if not t and _G.GetSpellTexture then t = A.Safe(_G.GetSpellTexture, name) end
+  if not t and id and ns.Api.Old.GetSpellTexture then t = A.Safe(ns.Api.Old.GetSpellTexture, id) end
+  if not t and ns.Api.Old.GetSpellTexture then t = A.Safe(ns.Api.Old.GetSpellTexture, name) end
   if not t and type(info) == "table" then t = info.iconID or info.originalIconID end
   return t or A.SpellIcon(name) or 134400
 end

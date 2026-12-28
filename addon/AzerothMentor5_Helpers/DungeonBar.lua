@@ -208,7 +208,7 @@ end
 local function lootIcon(d)
   local it = d.id and A.ItemInfo(d.id)
   if it and it.icon then return it.icon, it.quality end
-  local f = d.id and ((_G.C_Item and _G.C_Item.GetItemIconByID) or _G.GetItemIcon)
+  local f = d.id and ((_G.C_Item and _G.C_Item.GetItemIconByID) or ns.Api.Old.GetItemIcon)
   local ic = f and A.Safe(f, d.id)
   return ic or "Interface\\Icons\\INV_Misc_QuestionMark", nil
 end
@@ -226,7 +226,7 @@ local function fixDrop(e)   -- old saved entries could hold "[Loot]: " as the na
   return e
 end
 local function qcol(it, r, g, b)
-  local f = _G.GetItemQualityColor
+  local f = ns.Api.Old.GetItemQualityColor
   if it and it.quality and f then local x, y, z = A.Safe(f, it.quality); if x then return x, y, z end end
   return r, g, b
 end
@@ -314,7 +314,7 @@ local function lootBtn(it, k)
     GameTooltip:Show()
   end)
   l:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-  l:SetScript("OnClick", function(s) if _G.IsModifiedClick and _G.IsModifiedClick("CHATLINK") and s.id then local lk = select(2, A.Safe(_G.GetItemInfo, s.id)); if type(lk) == "string" and _G.ChatEdit_InsertLink then _G.ChatEdit_InsertLink(lk) end end end)
+  l:SetScript("OnClick", function(s) if _G.IsModifiedClick and _G.IsModifiedClick("CHATLINK") and s.id then local lk = select(2, A.Safe(ns.Api.Old.GetItemInfo, s.id)); if type(lk) == "string" and _G.ChatEdit_InsertLink then _G.ChatEdit_InsertLink(lk) end end end)
   it.loot[k] = l
   return l
 end
@@ -425,7 +425,7 @@ function B.Paint()
           local d = b.loot[k]; local l = lootBtn(it, k); l.id, l.nm = d.id, d.name
           local ic, q = lootIcon(d); l.tex:SetTexture(ic)
           local r, g, bl = .35, .35, .4
-          if isUpgrade(d.id) then r, g, bl = .3, .9, .3 elseif q and _G.GetItemQualityColor then local a, b2, c2 = A.Safe(_G.GetItemQualityColor, q); if a then r, g, bl = a, b2, c2 end end
+          if isUpgrade(d.id) then r, g, bl = .3, .9, .3 elseif q and ns.Api.Old.GetItemQualityColor then local a, b2, c2 = A.Safe(ns.Api.Old.GetItemQualityColor, q); if a then r, g, bl = a, b2, c2 end end
           l.bg:SetColorTexture(r, g, bl, 1); l.tex:SetDesaturated(dead and true or false); l:SetAlpha(dead and .55 or 1)
           local lc, lr = (k - 1) % cols, math.floor((k - 1) / cols)
           l:SetSize(ls, ls); l:ClearAllPoints(); l:SetPoint("TOPLEFT", it, "TOPLEFT", math.floor((cw - tw) / 2) + lc * (ls + 2), y0 - lr * (ls + 2)); l:Show(); shown = k

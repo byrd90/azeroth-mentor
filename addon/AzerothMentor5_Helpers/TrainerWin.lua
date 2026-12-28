@@ -298,7 +298,7 @@ local function click(b, btn)
     h[k] = (not h[k]) or nil
     TW.Refresh()
   elseif IsShiftKeyDown and IsShiftKeyDown() and _G.ChatEdit_InsertLink then
-    local link = _G.GetSpellLink and A.Safe(_G.GetSpellLink, r.e.name, r.e.rank)
+    local link = ns.Api.Old.GetSpellLink and A.Safe(ns.Api.Old.GetSpellLink, r.e.name, r.e.rank)
     if type(link) == "string" then pcall(_G.ChatEdit_InsertLink, link) end
   end
 end

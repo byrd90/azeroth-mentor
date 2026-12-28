@@ -165,7 +165,7 @@ function P.Paint(force)
   if f.cast and not combat then
     f.cast:SetAttribute("macrotext", FB.CastMacro())
     local l = FB.Wanted(sk)
-    f.lureB.ic:SetTexture(l and ((_G.GetItemIcon and A.Safe(_G.GetItemIcon, l[1])) or "Interface\\Icons\\INV_Misc_Orb_03") or "Interface\\Icons\\INV_Misc_Orb_03")
+    f.lureB.ic:SetTexture(l and ((ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, l[1])) or "Interface\\Icons\\INV_Misc_Orb_03") or "Interface\\Icons\\INV_Misc_Orb_03")
     f.lureB:SetAttribute("macrotext", l and ("/use item:" .. l[1] .. "\n/use 16") or "/stopmacro"); f.lureB.ic:SetDesaturated(l == nil); f.lureB:SetAlpha(l and 1 or .45)
     tip(f.lureB, "Put on a lure", l and (l[2] .. " (+" .. l[3] .. " skill)") or "No lure in your bags that your skill allows.", "ANCHOR_BOTTOM")
     local mac = FB.RestoreMacro()
@@ -180,7 +180,7 @@ function P.Paint(force)
   local j = sess.just
   if j then
     local i = j.link and A.ItemInfo(j.link); local q = i and i.quality or 1
-    local col = (_G.GetItemQualityColor and select(4, pcall(_G.GetItemQualityColor, q))) or "ffffffff"
+    local col = (ns.Api.Old.GetItemQualityColor and select(5, pcall(ns.Api.Old.GetItemQualityColor, q))) or "ffffffff"
     f.just.ic:SetTexture(j.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); f.just.ic:Show(); f.just.link = j.link
     f.just.name:SetText(("|c%s%s|r%s"):format(col, j.name, (j.qty or 1) > 1 and (" x" .. j.qty) or ""))
     f.just.sub:SetText((j.first and "|cffffd24dfirst catch!|r  " or "") .. (((j.ah or 0) > 0) and ("AH " .. coins(j.ah) .. "  ") or "") .. (((j.sell or 0) > 0) and ("V " .. coins(j.sell)) or "V -"))
@@ -202,7 +202,7 @@ function P.Paint(force)
     local d = rows[i]
     if d then
       shown = shown + 1
-      local info = d.e.link and A.ItemInfo(d.e.link); local col = (_G.GetItemQualityColor and select(4, pcall(_G.GetItemQualityColor, info and info.quality or 1))) or "ffffffff"
+      local info = d.e.link and A.ItemInfo(d.e.link); local col = (ns.Api.Old.GetItemQualityColor and select(5, pcall(ns.Api.Old.GetItemQualityColor, info and info.quality or 1))) or "ffffffff"
       r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText(d.e.n > 1 and tostring(d.e.n) or "")
       r.name:SetText(("|c%s%s|r"):format(col, d.e.name))
       r.ah:SetText(d.ah > 0 and coins(d.ah) or "-"); r.v:SetText(d.one > 0 and coins(d.one) or "-"); r.total:SetText(d.worth > 0 and coins(d.worth) or "-")

@@ -28,7 +28,7 @@ local function patterns()
   return pats
 end
 local function kindOf(link)
-  local f = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+  local f = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant
   if not f then return nil end
   local ok, _, _, _, _, _, cls, sub = pcall(f, link)
   if not ok or cls ~= 7 then return nil end

@@ -41,7 +41,7 @@ local function partyUnits()
   return out
 end
 local function guidOf(u) local g = clean(A.Safe(_G.UnitGUID, u)); if type(g) == "string" then return g end end
-local function itemInfo(link) return A.Safe(_G.GetItemInfo, link) end
+local function itemInfo(link) return A.Safe(ns.Api.Old.GetItemInfo, link) end
 local function ilvlOf(link)
   if not link then return nil end
   local d = _G.C_Item and _G.C_Item.GetDetailedItemLevelInfo and A.Safe(_G.C_Item.GetDetailedItemLevelInfo, link)
@@ -147,7 +147,7 @@ end
 -- a weapon is only announced when the member already carries that weapon type (so we know they have the skill)
 local function skillProven(unit, classID, sub)
   if classID ~= 2 then return true end
-  local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+  local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant
   if not (gi and _G.GetInventoryItemLink) then return false end
   for _, slot in ipairs({ 16, 17 }) do
     local l = A.Safe(_G.GetInventoryItemLink, unit, slot)
@@ -242,7 +242,7 @@ PG.Sync()
 ns.Tips.Add("item", "partygear", function(tt, data, out)
   if get("partyUp") == false or not ns.Modules.IsOn("gear") or not (_G.IsInGroup and _G.IsInGroup() == true) then return end
   local link = data and data.link; if type(link) ~= "string" then return end
-  if _G.IsEquippedItem and A.Yes(_G.IsEquippedItem, link) then return end
+  if ns.Api.Old.IsEquippedItem and A.Yes(ns.Api.Old.IsEquippedItem, link) then return end
   local ups = PG.Upgrades(link); if not ups then return end
   ns.Tips.Line(out, "Mentor: upgrade for your party: " .. table.concat(ups, "; ") .. ".", nil, .55, .9, 1)
 end, 21)

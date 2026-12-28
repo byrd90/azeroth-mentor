@@ -51,7 +51,7 @@ local function bankIDs()
   end
   return out
 end
-local function instant(id) local f = _G.GetItemInfoInstant or (_G.C_Item and _G.C_Item.GetItemInfoInstant); if not f then return end return A.Safe(f, id) end
+local function instant(id) local f = ns.Api.Old.GetItemInfoInstant or (_G.C_Item and _G.C_Item.GetItemInfoInstant); if not f then return end return A.Safe(f, id) end
 -- wearable gear (weapons and armor) that is not soulbound: that could be handed to another character
 local function movableGear(id)
   local _, _, _, loc, _, classID = instant(id)
@@ -313,7 +313,7 @@ function V.Rows(cat)
   local rows, pending = {}, false
   for id, cnt in pairs(sum) do
     local _, _, _, _, icon, classID = instant(id)
-    local gi = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo      -- Forever has no global GetItemInfo: the names stayed "item 2589"
+    local gi = (_G.C_Item and _G.C_Item.GetItemInfo) or ns.Api.Old.GetItemInfo      -- Forever has no global GetItemInfo: the names stayed "item 2589"
     local name = A.Str(A.Safe(_G.C_Item and _G.C_Item.GetItemNameByID or gi, id))
     if not name and gi then name = A.Str(A.Safe(gi, id)) end
     if not name then local sd = ns.Seed and ns.Seed.items and ns.Seed.items[id]; name = sd and sd.n or nil; if name then pending = pending end end   -- collected names: shown while the game still loads it

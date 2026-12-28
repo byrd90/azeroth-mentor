@@ -395,7 +395,7 @@ local function readLevel(unit)
   for _, slot in ipairs(SLOTS) do
     local link = A.Safe(_G.GetInventoryItemLink, unit, slot)
     if link then
-      local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+      local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
       local il = tonumber((select(4, A.Safe(gi, link))))      -- the extra brackets: an item the game has not loaded gives no values, and tonumber() of nothing is an error
       if (not il or il <= 0) and _G.C_Item and _G.C_Item.GetDetailedItemLevelInfo then il = tonumber((A.Safe(_G.C_Item.GetDetailedItemLevelInfo, link))) end
       if il and il > 0 then sum = sum + il; cnt = cnt + 1 else miss = miss + 1 end
@@ -510,11 +510,11 @@ local Q = { { "dgrey", 0 }, { "dwhite", 1 }, { "dgreen", 2 }, { "dblue", 3 }, { 
 local dropTry = {}
 local function qualityOf(id)
   local q = _G.C_Item and _G.C_Item.GetItemQualityByID and A.Safe(_G.C_Item.GetItemQualityByID, id)
-  if q == nil then local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo; q = select(3, A.Safe(gi, id)) end
+  if q == nil then local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo; q = select(3, A.Safe(gi, id)) end
   return tonumber(q)
 end
 local function petKind(id)      -- 15/2 = companion pet, 15/5 = mount: always worth a line, whatever its colour
-  local f = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+  local f = _G.C_Item and _G.C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
   if type(f) ~= "function" then return nil end
   local ok, _, _, _, _, _, cls, sub = pcall(f, id)
   if ok and tonumber(cls) == 15 then sub = tonumber(sub); if sub == 2 then return "pet" elseif sub == 5 then return "mount" end end
@@ -547,8 +547,8 @@ function U.Notable(id)
   local items, loots = collectDrops(id)
   if next(items) == nil then notable[id] = false; return nil end
   local out, miss = {}, 0
-  local inst = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
-  local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+  local inst = _G.C_Item and _G.C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
+  local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
   for iid, n in pairs(items) do
     local q = qualityOf(iid)
     if q == nil then miss = miss + 1; if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, iid) end
@@ -581,7 +581,7 @@ function U.Drops(unit)
     else
       local pk = on("dpet") and petKind(iid) or nil
       if pk or wantQ(q) then
-        local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+        local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
         local name = A.Safe(gi, iid) or (ns.Seed and ns.Seed.items and ns.Seed.items[iid] and ns.Seed.items[iid].n)
         if name then list[#list + 1] = { id = iid, name = name, q = q, n = n, pet = pk } end
       end
@@ -601,7 +601,7 @@ local function vendorLines(unit, out)   -- 5.0.350: a vendor says so, whether it
   ns.Tips.Line(out, head, total and total > 0 and (total .. " items") or nil, .75, .75, .8)
   if not list then return end
   local max = tonumber(get("vendormax")) or 5
-  local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+  local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
   for i = 1, math.min(#list, max) do
     local e = list[i]
     local q; local ok, _, _, qq = pcall(gi, e.id); if ok then q = tonumber(qq) end
@@ -735,12 +735,12 @@ local function itemValue(id)
     if (not v or v <= 0) and ns.Prices and ns.Prices.Own then local ok, r = pcall(ns.Prices.Own, id); if ok then v = tonumber(r) end end
     if v and v > 0 then return math.floor(v), true end
   end
-  local gi = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
+  local gi = _G.C_Item and _G.C_Item.GetItemInfo or ns.Api.Old.GetItemInfo
   local sell = select(11, A.Safe(gi, id)); sell = tonumber(sell)
   return (sell and sell > 0) and sell or nil, false
 end
 local function isSkin(id)
-  local gii = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+  local gii = _G.C_Item and _G.C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
   if not gii then return false end
   local _, _, _, _, _, cls, sub = A.Safe(gii, id)
   if cls == nil then local r = { A.Safe(gii, id) }; cls, sub = r[6], r[7] end

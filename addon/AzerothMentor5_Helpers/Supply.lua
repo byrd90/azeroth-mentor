@@ -21,7 +21,7 @@ local D = {
 }
 local ALT = { ["Rune of Teleportation"] = { "Teleport: Ironforge", "Teleport: Darnassus", "Teleport: Orgrimmar", "Teleport: Undercity", "Teleport: Thunder Bluff" },
   ["Rune of Portals"] = { "Portal: Ironforge", "Portal: Darnassus", "Portal: Orgrimmar", "Portal: Undercity", "Portal: Thunder Bluff" } }
-local function known(name) local r = { A.Safe(_G.GetSpellInfo, name) }; return r[1] ~= nil end
+local function known(name) local r = { A.Safe(ns.Api.Old.GetSpellInfo, name) }; return r[1] ~= nil end
 local kinds = {}
 -- "food", "drink", "both" or nil, read from the bag slot's own tooltip ("while eating" / "while drinking")
 local function kindOf(id, bag, slot)
@@ -89,7 +89,7 @@ function P.Clear()
     if PR and PR.Have then local ok, h = pcall(PR.Have); hasProf = ok and type(h) == "table" and #h > 0 end
   end
   A.EachBagSlot(function(bag, slot, info)
-    local _, _, q, _, _, _, _, _, _, icon, sell, classID = A.Safe(_G.GetItemInfo, info.link)
+    local _, _, q, _, _, _, _, _, _, icon, sell, classID = A.Safe(ns.Api.Old.GetItemInfo, info.link)
     do      -- 5.0.386: the shared item lookup (the loot rows use it and price correctly); the bare global gave 0c for a Bogling Root worth 1s 48c
       local ii = A.ItemInfo(info.link)
       if ii then q = ii.quality; icon = ii.icon or icon; classID = ii.classID or classID; if (ii.sell or 0) > 0 then sell = ii.sell end end
@@ -100,7 +100,7 @@ function P.Clear()
     if q >= 3 or classID == 12 then return end
     do
       local nm = type(info.link) == "string" and info.link:match("%[(.-)%]") or ""
-      local fi = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+      local fi = _G.C_Item and _G.C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
       local okI, _, _, _, _, _, cID, sID = false
       if fi then okI, _, _, _, _, _, cID, sID = pcall(fi, info.link) end
       if protected(info.link, nm, tonumber(cID) or classID, tonumber(sID), hasProf) then return end

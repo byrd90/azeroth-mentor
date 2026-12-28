@@ -60,14 +60,14 @@ local function spellNameRank(id)
   local C = _G.C_Spell
   local nm, sub
   if C and C.GetSpellInfo then local ok, inf = pcall(C.GetSpellInfo, id); if ok and type(inf) == "table" and not A.IsSecret(inf.name) then nm = inf.name end end
-  if not nm and _G.GetSpellInfo then nm = A.Safe(_G.GetSpellInfo, id) end
+  if not nm and ns.Api.Old.GetSpellInfo then nm = A.Safe(ns.Api.Old.GetSpellInfo, id) end
   if C and C.GetSpellSubtext then sub = A.Safe(C.GetSpellSubtext, id) elseif _G.GetSpellSubtext then sub = A.Safe(_G.GetSpellSubtext, id) end
   return type(nm) == "string" and nm or nil, type(sub) == "string" and tonumber(sub:match("(%d+)")) or nil
 end
 local function topId(name)
   local C = _G.C_Spell
   if C and C.GetSpellInfo then local ok, inf = pcall(C.GetSpellInfo, name); if ok and type(inf) == "table" and not A.IsSecret(inf.spellID) then return tonumber(inf.spellID) end end
-  if _G.GetSpellInfo then local _, _, _, _, _, _, id = A.Safe(_G.GetSpellInfo, name); if type(id) == "number" then return id end end
+  if ns.Api.Old.GetSpellInfo then local _, _, _, _, _, _, id = A.Safe(ns.Api.Old.GetSpellInfo, name); if type(id) == "number" then return id end end
 end
 local function pickup(id)
   local C = _G.C_Spell

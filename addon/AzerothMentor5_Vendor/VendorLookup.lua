@@ -147,7 +147,7 @@ function V.Open(v)
   else
     for i, it in ipairs(list) do
       if i > 14 then rows[#rows + 1] = { type = "buy", text = ("+ %d more"):format(total - 14) }; break end
-      local ic = it.id and ((_G.C_Item and C_Item.GetItemIconByID and A.Safe(C_Item.GetItemIconByID, it.id)) or (_G.GetItemIcon and A.Safe(_G.GetItemIcon, it.id)))
+      local ic = it.id and ((_G.C_Item and C_Item.GetItemIconByID and A.Safe(C_Item.GetItemIconByID, it.id)) or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, it.id)))
       rows[#rows + 1] = { type = "buy", icon = ic, text = ("%s  |cffa8adb8%s|r"):format(it.name or ("item " .. it.id), (it.price or 0) > 0 and A.Money(it.price, "icons") or "") }
     end
   end

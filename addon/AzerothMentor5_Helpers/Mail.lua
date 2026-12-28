@@ -158,7 +158,7 @@ function M.Paint()
     local icon = "Interface\\Icons\\INV_Letter_15"
     if l.money > 0 then icon = "Interface\\Icons\\INV_Misc_Coin_01"
     elseif l.items[1] and l.items[1].link then
-      local fn = _G.C_Item and C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+      local fn = _G.C_Item and C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
       local g, _, _, _, _, tex = pcall(fn, l.items[1].link)
       if g and tex then icon = tex end
     end
@@ -215,7 +215,7 @@ function M.RememberBox(list)
 end
 M.Stats = { taken = 0, sent = 0 }   -- this session's gold taken from letters and gold sent
 local function itemKind(link)
-  local gi = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+  local gi = _G.C_Item and _G.C_Item.GetItemInfoInstant or ns.Api.Old.GetItemInfoInstant
   local cl; if gi and link then local ok, _, _, _, _, _, c = pcall(gi, link); if ok then cl = tonumber(c) end end
   if cl == 0 then return "cons" elseif cl == 7 or cl == 5 then return "reag" elseif cl == 2 or cl == 4 then return "gear" end
   return "other"

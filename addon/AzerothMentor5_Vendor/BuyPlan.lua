@@ -24,7 +24,7 @@ local function price(i)
   local MF = _G.C_MerchantFrame; local mi = MF and MF.GetItemInfo and A.Safe(MF.GetItemInfo, i)
   local p, q
   if type(mi) == "table" then p, q = mi.price, mi.stackCount
-  elseif _G.GetMerchantItemInfo then local _, _, p2, q2 = A.Safe(_G.GetMerchantItemInfo, i); p, q = p2, q2 end
+  elseif ns.Api.Old.GetMerchantItemInfo then local _, _, p2, q2 = A.Safe(ns.Api.Old.GetMerchantItemInfo, i); p, q = p2, q2 end
   return A.Num(p) or 0, math.max(1, A.Num(q) or 1)
 end
 local function smallestBag()
@@ -146,4 +146,4 @@ S.Define("vendor", {
   { key = "reagents", default = true, kind = "check", label = "Class reagents", tip = "Candles, symbols, ankhs, runes when you are running low.", tab = "Shopping" },
 })
 ns.Mark("Vendor/BuyPlan")
-AzerothMentor5NS.disk = "5.0.753"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.754"      -- the version of these files (Core/Lazy.lua: Disk)
