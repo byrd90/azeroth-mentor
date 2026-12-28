@@ -80,7 +80,7 @@ local function onMerchant()
 end
 
 -- ---- party invites (ported from the 4.6 QoL): a friend (character or Battle.net) or a name on your list is accepted when you are not in a group; Shift skips it.
--- Anyone else gets the normal invite window with an "Always accept" button that puts them on the list (Settings > Automation > Always accept invites from).
+-- Anyone else gets the normal invite window with an "Always accept" button that puts them on the list (Settings > Screen > Helpers > Always accept invites from).
 local function lc(n) return type(n) == "string" and n:lower() or "" end
 local function bnetTagOf(name, guid)
   local B = _G.C_BattleNet

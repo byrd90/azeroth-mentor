@@ -192,6 +192,14 @@ PR.improve = function() return ns.Improve and pass(function() return ns.Improve.
 PR.account = function() return ns.Inv and pass(function() return (ns.Inv.PageRows and ns.Inv.PageRows() or select(1, ns.Inv.Rows and ns.Inv.Rows("all") or {})) end)() end
 PR.collector = function() return ns.Collector and ns.Collector.Rows and pass(ns.Collector.Rows)() end
 PR.legacy = function() return ns.Legacy and ns.Legacy.PageRows and pass(ns.Legacy.PageRows)() end
+-- 5.0.751: the plain-text pages get rows with a picture
+local ICO = "Interface\\Icons\\"
+local function spellIcon(id, name) local C = _G.C_Spell; for _, x in ipairs({ id or false, name or false }) do if x then local ok, t = pcall(C and C.GetSpellTexture or _G.GetSpellTexture or function() end, x); if ok and t then return t end end end end
+PR.loot = function()
+  local L = ns.LootCard; if not (L and L.Session) then return nil end
+  local c = tonumber(L.Session()) or 0
+  return { head("This session"), { a = "Gold looted", b = ("%dg %ds %dc"):format(math.floor(c / 10000), math.floor(c / 100) % 100, c % 100), icon = ICO .. "INV_Misc_Coin_01" } }
+end
 PR.talents = function()
   local T = ns.Talents; if not (T and T.Rows) then return nil end
   local list, bname = T.Rows(); if type(list) ~= "table" or #list == 0 then return nil end
@@ -206,7 +214,8 @@ end
 PR.gear = function()
   local G = ns.Gear; if not (G and G.Upgrades) then return nil end
   G.Rebuild(); local list = G.Upgrades(); local out = {}
-  if #list == 0 then return { head("No upgrades in your bags right now.") } end
+  if #list == 0 then return { { head = true, a = "No upgrades in your bags right now", hint = "When something better drops it shows here, with an arrow on the item in your bags." } } end
+  out[1] = { head = true, a = "In your bags", b = tostring(#list) }
   for _, c in ipairs(list) do
     local ic = _G.GetItemIcon and c.link and _G.GetItemIcon(c.link)
     local why = ns.Window.LineOn("upgrades", "why") and G.Why(c.link, c)
@@ -272,14 +281,14 @@ PR.mail = function()
   local M = ns.Mail; if not (M and M.Hist) then return nil end
   local h = M.Hist(); if type(h) ~= "table" or #h == 0 then return nil end
   local out = { head("Recent mail") }
-  for i = 1, math.min(10, #h) do local e = h[i]; out[#out + 1] = { a = (e.d == "in" and "from " or "to ") .. tostring(e.w), b = tostring(e.x), tip = { (e.d == "in" and "from " or "to ") .. tostring(e.w), tostring(e.x) } } end
+  for i = 1, math.min(10, #h) do local e = h[i]; out[#out + 1] = { icon = ICO .. (e.d == "in" and "INV_Letter_15" or "INV_Letter_11"), a = (e.d == "in" and "from " or "to ") .. tostring(e.w), b = tostring(e.x), tip = { (e.d == "in" and "from " or "to ") .. tostring(e.w), tostring(e.x) } } end
   return out
 end
 PR.combat = function()
   local C = ns.Combat; if not (C and C.Lines) then return nil end
   local l = C.Lines(); if type(l) ~= "table" or #l == 0 then return nil end
-  local out = { head("Recent fights") }
-  for _, e in ipairs(l) do out[#out + 1] = { a = tostring(e[1] or ""), b = e[2] and tostring(e[2]) or nil, tip = { (tostring(e[1] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), e[2] and tostring(e[2]) or nil } } end
+  local out = { { head = true, a = "Recent fights", b = tostring(#l) } }
+  for _, e in ipairs(l) do out[#out + 1] = { icon = ICO .. (tostring(e[1]):find("^|cffff") and "Ability_Creature_Cursed_02" or "Ability_DualWield"), a = tostring(e[1] or ""), b = e[2] and (tostring(e[2]):gsub("%s+low %?", "")) or nil, tip = { (tostring(e[1] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), e[2] and tostring(e[2]) or nil } } end
   return out
 end
 PR.glossary = function()
@@ -331,10 +340,10 @@ PR.trainer = function()
   local book = T.Book(); if not book then return nil end
   local lv = tonumber(_G.UnitLevel and _G.UnitLevel("player")) or 1
   local l = T.Order(book, lv, tonumber(_G.GetMoney and _G.GetMoney()) or 0); if type(l) ~= "table" or #l == 0 then return nil end
-  local out = { head(("%d to learn at your trainer"):format(#l)) }
+  local out = { { head = true, a = "At your trainer", b = tostring(#l) } }
   for _, e in ipairs(l) do
     local r = e.r; local ee = r.e or r
-    out[#out + 1] = { a = tostring(r.name or ee.name) .. ((r.rank or ee.rank) and ("  " .. tostring(r.rank or ee.rank)) or ""), b = "level " .. tostring(r.level or ee.level or "?") .. (e.afford and "" or ", save up"), icon = ee.icon, c = (not e.afford) and DIM or false }
+    out[#out + 1] = { a = tostring(r.name or ee.name) .. ((r.rank or ee.rank) and ("  " .. tostring(r.rank or ee.rank)) or ""), b = "level " .. tostring(r.level or ee.level or "?"), tag = (not e.afford) and (DIM .. "Save up|r") or (GOLD .. "Ready|r"), icon = ee.icon or spellIcon(ee.id, r.name or ee.name) or (ICO .. "INV_Misc_Book_09"), c = (not e.afford) and DIM or false }
   end
   return out
 end

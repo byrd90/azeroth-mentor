@@ -419,7 +419,7 @@ function P.Paint(h)
   for _, b in ipairs(h.tb) do b:Hide() end
   local n, y = 0, h.inline and -2 or -44
   local function put(text, template, gap, minLines)
-    n = n + 1; local fs = line(h, n, text, template); fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 2, y)
+    n = n + 1; local fs = line(h, n, text, template); if template == "GameFontNormal" then fs:SetTextColor(ns.Theme.C("accent")) else fs:SetTextColor(ns.Theme.C((template or ""):find("Disable") and "dim" or "text")) end; fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 2, y)
     y = y - math.max(minLines and (minLines * 12) or 12, tonumber(fs:GetStringHeight()) or 14) - (gap or 4)
   end
   local function take(hh) local yy = y; y = y - hh; return yy end

@@ -1,6 +1,8 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.752", lines = { { "f", "A new main window: the pages are tabs across the top. Home shows your level, five numbers of your choice (Progress, Combat, Character), your other characters, what is next and the guides. Every page has a few sub-pages with its features as rows: click to open, the cogwheel for its settings, the switch for on or off. Settings has six buttons: Look, Windows, Screen, Alerts, Detect, All. Four new themes in your class color: Aurora, Banner, Edge and Onyx. The old themes are still there" } } },
+  { v = "5.0.751", lines = { { "f", "A clearer look on every feature page: rounded cards with a heading and icons, one calm card when there is nothing to show, settings groups with rounded corners, whole words on the Home tiles, My class in cards, and the mark for something new on the corner of the menu icon" } } },
   { v = "5.0.750", lines = { { "f", "Druid: shift buttons. One for every form you know, also in a fight, with the form you are in marked green. The Auto button picks the form: water form while you swim, your fighting form in a fight, Travel Form outdoors, else Cat Form. In a form it leaves it. Each part can be turned off, sized and moved." } } },
   { v = "5.0.749", lines = { { "f", "New for druids: a small Druid window. Your mana while you are a cat or bear, with a mark for every shift you can still pay. A line when Clearcasting makes the next cast free. How long your Rejuvenation, Regrowth and Wild Growth still run on each friend. An Innervate button for the healer in your group that lights up when their mana is low. Party buffs also checks Thorns on the tank. Dot next knows Moonfire, Insect Swarm and Rake. Fixed: the Innervate mana icon looked at energy or rage in a form, now it looks at mana." } } },
   { v = "5.0.748", lines = { { "f", "Revive: the button turns green when you are near enough to bring them back. After they release, it measures to where they fell and shows the yards to the body. New switch: Green." } } },
@@ -3470,4 +3472,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.750"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.752"      -- the version of these files (Core/Lazy.lua: Disk)

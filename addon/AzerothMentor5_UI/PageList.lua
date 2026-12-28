@@ -3,12 +3,13 @@
 local ns = AzerothMentor5NS
 local PL = {}
 ns.PageList = PL
-local RH = 20
+local RH = 22
+local HH, GAP = 30, 10      -- 5.0.751: a heading row, and the space between two groups
 
 function PL.Rows(txt)
   local rows = {}
   for line in tostring(txt):gmatch("[^\n]+") do
-    local h = line:match("^|cffe0c070(.-)|r$")
+    local h = line:match("^|cffe0c070(.-)|r$"); if h and h:find("|r", 1, true) then h = nil end      -- "term  what it means" on one line is a row, not a heading
     if h then rows[#rows + 1] = { head = true, a = h }
     else
       local a, b = line:match("^(.-)  |cff9a9a9a(.-)|r$")
@@ -29,6 +30,9 @@ local function newRow(p)
   r.tag = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); r.tag:SetPoint("RIGHT", -6, 0); r.tag:SetJustifyH("RIGHT")
   r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
   r.b = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.b:SetJustifyH("LEFT"); r.b:SetWordWrap(false)
+  r.dot = ns.Window.RTex(r, "ARTWORK", nil, "knob"); r.dot:SetSize(6, 6); r.dot:SetPoint("LEFT", 9, 0); r.dot:Hide()      -- a row without an icon starts with a small dot in the page's colour
+  r.ln = r:CreateTexture(nil, "BORDER"); r.ln:SetHeight(1); r.ln:SetPoint("BOTTOMLEFT", 6, 0); r.ln:SetPoint("BOTTOMRIGHT", -6, 0); r.ln:Hide()
+  r:HookScript("OnEnter", function(s) if s.e and not s.e.head and not s.e.card then s.bg:SetColorTexture(1, 1, 1, .07) end end); r:HookScript("OnLeave", function(s) if s.e and not s.e.head and not s.e.card then s.bg:SetColorTexture(1, 1, 1, s.e.hot and .12 or 0) end end)
   r.edge = r:CreateTexture(nil, "ARTWORK"); r.edge:SetWidth(3); r.edge:SetPoint("TOPLEFT", 0, 0); r.edge:SetPoint("BOTTOMLEFT", 0, 0); r.edge:Hide()
   r.barBg = r:CreateTexture(nil, "ARTWORK"); r.barBg:SetHeight(4); r.barBg:Hide()
   r.barFg = r:CreateTexture(nil, "OVERLAY"); r.barFg:SetHeight(4); r.barFg:Hide()
@@ -60,15 +64,15 @@ local function tall(e)
   local W = cur and cur.w or 400; if e.mw == W then return e.mh end
   local m = cur.meas; if not m then m = cur:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); m:SetWordWrap(true); m:SetAlpha(0); m:SetPoint("TOPLEFT"); cur.meas = m end
   local function hh(font, t, w) m:SetFontObject(font); if ns.Fonts and ns.Fonts.Skin then pcall(ns.Fonts.Skin, m) end; m:SetWidth(math.max(20, w)); m:SetText(tostring(t or "")); return tonumber(m:GetStringHeight()) or 0 end
-  local ix = e.icon and (RH + 6) or 8; local aw = math.floor(W * (cur.split or .5))
+  local ix = RH + 6; local aw = math.floor(W * (cur.split or .5))
   local h = hh("GameFontHighlightSmall", e.a, e.b and (aw - ix) or (W - 20 - ix - (e.tag and tagW(e) or 0)))
   if e.b then h = math.max(h, hh("GameFontDisableSmall", e.b, W - 8 - aw - 8 - tagW(e))) end
-  m:SetText(""); e.mw, e.mh = W, h > 16 and math.ceil(h) + 10 or RH; return e.mh
+  m:SetText(""); e.mw, e.mh = W, h > 18 and math.ceil(h) + 10 or RH; return e.mh
 end
-local function hOf(e) return e and (e.h or (e.card and 40 or (e.bar and 28 or (not e.head and cur and tall(e) or RH)))) or RH end
+local function hOf(e) return e and (e.empty and 64 or e.h or (e.head and HH) or (e.card and 40 or (e.bar and 28 or (not e.head and cur and tall(e) or RH)))) or RH end
 local function fitFrom(list, off, avail)
   local y, n = 0, 0
-  for k = off, #list do local h = hOf(list[k]) + (list[k].gap or 0); if y + h > avail and n > 0 then break end y = y + h; n = n + 1 end
+  for k = off, #list do local h = hOf(list[k]) + (list[k].gap or 0) + ((k > off and list[k].head) and GAP or 0); if y + h > avail and n > 0 then break end y = y + h; n = n + 1 end
   return n
 end
 function PL.Paint(box)
@@ -79,10 +83,17 @@ function PL.Paint(box)
   local maxOff = 0
   for o = #list, 1, -1 do if fitFrom(list, o, avail) >= (#list - o + 1) then maxOff = o - 1 else break end end
   box.off = math.max(0, math.min(box.off or 0, maxOff))
-  local y, i = 0, 0
+  local y, i = 2, 0
+  -- 5.0.751: every heading and its rows sit on one rounded card, like the Character and Equipment cards on the Me page
+  box.pan = box.pan or {}; local np, top0 = 0, nil
+  local rgb = box.rgb or { ns.Theme.C("accent") }
+  local function close(to) if not top0 then return end np = np + 1; local p = box.pan[np]; if not p then p = ns.Window.RTex(box, "BACKGROUND", -4, "card"); box.pan[np] = p end
+    p:ClearAllPoints(); p:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -top0); p:SetSize(box.w or 400, math.max(8, to - top0 + 4)); p:SetColorTexture(ns.Theme.C("panel")); p:Show(); top0 = nil end
   for k = box.off + 1, #list do
     local e = list[k]; local h = hOf(e)
-    if y + h > avail and i > 0 then break end
+    if e.head and i > 0 then close(y); y = y + GAP end
+    if y + h > avail + 2 and i > 0 then if e.head then y = y - GAP end break end
+    if e.card or e.embed then close(y) elseif not top0 then top0 = y - 2 end
     i = i + 1
     local r = box.pool[i]; if not r then r = newRow(box); box.pool[i] = r end
     r:SetHeight(h); r:ClearAllPoints(); r:SetPoint("TOPLEFT", box, "TOPLEFT", 4, -y); r:SetPoint("RIGHT", box, "RIGHT", -4, 0)
@@ -100,10 +111,20 @@ function PL.Paint(box)
     r.tag:ClearAllPoints(); if e.card then r.tag:SetPoint("TOPRIGHT", -8, -7) else r.tag:SetPoint("RIGHT", -6, e.bar and 4 or 0) end
     r.tag:SetWidth(e.tag and tagW(e) - 8 or 0); r.tag:SetWordWrap(false); r.tag:SetText(e.tag or ""); if e.tagc then r.tag:SetTextColor(e.tagc[1], e.tagc[2], e.tagc[3]) else r.tag:SetTextColor(1, .82, 0) end
     r.a:ClearAllPoints(); r.b:ClearAllPoints()
-    r.edge:Hide(); r.barBg:Hide(); r.barFg:Hide()
+    r.edge:Hide(); r.barBg:Hide(); r.barFg:Hide(); r.ln:SetHeight(1); r.ln:Hide(); r.dot:Hide(); r.a:SetJustifyH("LEFT"); r.b:SetJustifyH("LEFT")
+    if not (e.head or e.card or e.embed or e.icon or e.empty) then ix = isz + 10; if not e.none then r.dot:SetColorTexture(rgb[1], rgb[2], rgb[3], e.dim and .35 or .75); r.dot:Show() end end
+    if list[k + 1] and not (e.head or e.card or e.embed or e.empty or list[k + 1].head or list[k + 1].card or list[k + 1].embed) then r.ln:SetColorTexture(1, 1, 1, .05); r.ln:Show() end
     if e.head then
-      r.a:SetPoint("LEFT", 8, 0); r.a:SetWidth(W - 20); r.ico:Hide(); r.tag:SetText(""); r.a:SetFontObject("GameFontHighlightSmall")
-      r.a:SetText("|cffffd24d" .. (e.a or "") .. "|r"); r.b:SetText(""); r.bg:SetColorTexture(1, 1, 1, .08)
+      -- a heading: its name in the page's colour over a thick rule
+      r.a:SetPoint("LEFT", 8, 2); r.a:SetWidth(W - 90); r.ico:Hide(); r.tag:SetText(""); r.a:SetFontObject("GameFontNormal")
+      r.a:SetText(((e.a or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))); r.a:SetTextColor(rgb[1], rgb[2], rgb[3]); r.bg:SetColorTexture(0, 0, 0, 0)
+      r.b:SetFontObject("GameFontDisableSmall"); r.b:SetText(e.b or ""); r.b:SetTextColor(ns.Theme.C("dim")); r.b:SetWidth(76); r.b:SetPoint("RIGHT", -8, 2); r.b:SetJustifyH("RIGHT")
+      r.ln:SetColorTexture(rgb[1], rgb[2], rgb[3], .45); r.ln:SetHeight(2); r.ln:Show()
+    elseif e.empty then      -- the whole page has nothing to show: one calm card, never a lone line of text
+      r.ico:SetSize(30, 30); r.ico:ClearAllPoints(); r.ico:SetPoint("LEFT", 14, 0); if box.icon then r.ico:SetTexture(box.icon) end; r.ico:SetShown(box.icon ~= nil)
+      local tx = box.icon and 56 or 14; r.bg:SetColorTexture(0, 0, 0, 0); r.tag:SetText("")
+      r.a:SetFontObject("GameFontNormal"); r.a:SetTextColor(ns.Theme.C("text")); r.a:SetPoint("TOPLEFT", tx, -14); r.a:SetWidth(W - tx - 14); r.a:SetText(e.a or "")
+      r.b:SetFontObject("GameFontDisableSmall"); r.b:SetTextColor(ns.Theme.C("dim")); r.b:SetPoint("TOPLEFT", tx, -33); r.b:SetWidth(W - tx - 14); r.b:SetText(e.b or "It fills in by itself while you play.")
     elseif e.card then
       local c = e.tint or { .6, .6, .7 }
       r.bg:SetColorTexture(c[1], c[2], c[3], .10); r.edge:SetColorTexture(c[1], c[2], c[3], .9); r.edge:Show()
@@ -118,7 +139,8 @@ function PL.Paint(box)
       r.a:SetFontObject("GameFontHighlightSmall"); r.b:SetFontObject("GameFontDisableSmall"); r.b:SetTextColor(ns.Theme.C("dim"))
       r.a:SetPoint("LEFT", ix, e.bar and 4 or 0); r.a:SetWidth(e.b and (aw - ix) or (W - 20 - ix - (e.tag and tagW(e) or 0))); r.a:SetText(e.dim and ("|cff9a9a9a" .. e.a .. "|r") or ((e.c or "") .. e.a .. (e.c and "|r" or "")))
       r.b:SetPoint("LEFT", aw + 8, e.bar and 4 or 0); if wr then r.b:SetWidth(math.max(20, W - 8 - aw - 8 - tagW(e))) else r.b:SetWidth(0); r.b:SetPoint("RIGHT", -tagW(e), e.bar and 4 or 0) end; r.b:SetText((e.bc or e.c or "") .. (e.b or "") .. ((e.bc or e.c) and "|r" or ""))
-      r.bg:SetColorTexture(1, 1, 1, e.hot and .14 or ((i % 2 == 0) and .04 or 0))
+      r.bg:SetColorTexture(1, 1, 1, e.hot and .12 or 0); r.a:SetTextColor(ns.Theme.C("text"))
+      if box.short and e.b and not e.bar then r.b:SetJustifyH("RIGHT"); if wr then r.b:SetWidth(math.max(20, W - 24 - aw - tagW(e))) end end
       if e.bar then
         local c = e.barc or { .6, .6, .8 }
         r.barBg:ClearAllPoints(); r.barBg:SetPoint("BOTTOMLEFT", ix, 3); r.barBg:SetPoint("BOTTOMRIGHT", -8, 3); r.barBg:SetColorTexture(1, 1, 1, .10); r.barBg:Show()
@@ -126,6 +148,7 @@ function PL.Paint(box)
       end
     end
   end
+  close(y); for k = np + 1, #box.pan do box.pan[k]:Hide() end
   for k = i + 1, #box.pool do box.pool[k]:Hide() end
   box.n = i
   box.count:SetText(#list > i and ("%d-%d of %d"):format(box.off + 1, math.min(#list, box.off + i), #list) or "")
@@ -141,6 +164,18 @@ function PL.Show(mp, rows, y, w, h)
     mp.plist = box
   end
   box:ClearAllPoints(); box:SetPoint("TOPLEFT", mp, "TOPLEFT", 0, y); box:SetSize(w, h)
+  -- a heading with nothing under it says so; a page that is one lone heading is an empty page
+  local out = {}
+  for i, e in ipairs(rows) do
+    local nx = rows[i + 1]
+    -- a long heading with nothing of its own under it is a remark ("Last scan 13 days ago"): it is written as one
+    if e.head and not e.embed and #rows > 1 and (nx == nil or nx.head) and #tostring(e.a or "") > 28 then e = { a = (tostring(e.a):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), dim = true } end
+    out[#out + 1] = e
+    if e.head and not e.embed and (nx == nil or nx.head) then if #rows == 1 then out[1] = { empty = true, a = e.a, b = e.hint } else out[#out + 1] = { a = "Nothing here right now", dim = true, none = true } end end
+  end
+  out.first = rows.first; rows = out
+  local short = true; for _, e in ipairs(rows) do if e.b and not e.head and not e.card and not e.empty and #(tostring(e.b):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) > 26 then short = false end end
+  box.short, box.rgb, box.icon = short, mp.rgb, mp.icon      -- short values stand in one line at the right edge
   box.w, box.hh, box.list, box.off = w, h, rows, math.max(0, (rows.first or 1) - 1); box:Show(); PL.Paint(box)
 end
 function PL.Hide(mp) if mp.plist then mp.plist:Hide() end end

@@ -172,4 +172,4 @@ function Recap.MeterRead(f)
 end
 
 AzerothMentor5NS.Mark("Lab/Compat")
-AzerothMentor5NS.disk = "5.0.750"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.752"      -- the version of these files (Core/Lazy.lua: Disk)

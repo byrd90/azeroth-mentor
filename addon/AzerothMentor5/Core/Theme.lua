@@ -1,4 +1,4 @@
--- Core/Theme: colours for every 5.0 window. Nine themes (Obsidian is the default) and an accent colour (your class colour by default).
+-- Core/Theme: colours for every 5.0 window. Nine themes (Obsidian is the default), four class-colour styles (Aurora, Banner, Edge, Onyx) and an accent colour (your class colour by default).
 -- Prism (beta455) is the design mock-up made into a theme: its exact colours, one colour per area, rounded quiet cards (T.Radius), Nunito Sans and Outfit
 -- (Core/Fonts). T.Prism() is the Prism spec while that theme is on (nil otherwise), so a page can draw the mock-up's own shapes only then.
 -- Nothing paints a colour by hand: pieces call T.Fill(texture, "token") / T.Text(fontstring, "token") / T.Watch(fn), and T.Refresh() repaints all of them,
@@ -42,9 +42,26 @@ local PRISM = {
     dev = { fg = px(230, 102, 199), chip = px(57, 35, 58), tile = px(36, 27, 41), edge = px(61, 36, 62) },
   },
   -- corner radius per kind of shape (CSS border-radius)
-  radius = { window = 10, card = 12, tile = 10, big = 12, btn = 8, small = 7, chip = 7, chipL = 9, mini = 6, nav = 8, tip = 10, pill = 5, dock = 9, field = 8, bar = 3, track = 7, knob = 5 },
+  radius = { window = 10, card = 12, tile = 10, big = 12, btn = 8, small = 7, chip = 7, chipL = 9, mini = 6, nav = 8, tip = 10, pill = 5, round = 99, dock = 9, field = 8, bar = 3, track = 7, knob = 5 },
 }
 THEMES[#THEMES + 1] = PRISM
+-- ---------- the four class-colour styles (5.0.752, from the "1. Final" design): the window takes your class colour (or the accent you picked) and a second colour beside it ----------
+-- style = how the window itself is painted (Core/Window: W.Style): a glow in two corners, a coloured top, a coloured edge, or nearly black. mix = how much of the accent a colour takes on.
+local STYLEBASE = { panel = px(24, 25, 33), inset = px(13, 14, 20), btn = px(37, 39, 50), btnHot = px(54, 57, 72), field = px(31, 33, 43), line = px(43, 45, 56), rule = px(50, 52, 64), headC = px(12, 13, 19), canvas = px(8, 9, 13),
+  text = px(238, 240, 248), soft = px(214, 218, 232), muted = px(190, 195, 211), dim = px(158, 164, 186), good = px(63, 214, 189), warn = px(255, 165, 82), bad = px(255, 122, 107), onAccent = px(8, 9, 12) }
+local SAREAS = { pinned = px(255, 207, 74), features = px(52, 198, 232), combat = px(255, 122, 107), world = px(63, 214, 189), gear = px(255, 165, 82), profs = px(185, 155, 255), me = px(111, 177, 255), learn = px(150, 214, 120), tools = px(157, 184, 232), settings = px(191, 197, 214), dev = px(230, 102, 199) }
+local function style(key, label, note, bg, over)
+  local t = { key = key, label = label, note = note, prism = true, fonts = true, style = key, bg = bg, radius = PRISM.radius, headH = 34, mix = { panel = .05, btn = .06, field = .05, line = .12, rule = .16 } }
+  for k, v in pairs(STYLEBASE) do t[k] = v end; for k, v in pairs(over or {}) do t[k] = v end
+  local ink, areas = px(16, 17, 26), {}
+  local function m(c, k) return { ink[1] + (c[1] - ink[1]) * k, ink[2] + (c[2] - ink[2]) * k, ink[3] + (c[3] - ink[3]) * k } end
+  for a, c in pairs(SAREAS) do areas[a] = { fg = c, chip = m(c, .24), tile = m(c, .13), edge = m(c, .34) } end      -- home follows the accent, so it is worked out when it is drawn
+  t.areas = areas; THEMES[#THEMES + 1] = t
+end
+style("aurora", "Aurora", "Your class colour glows in two corners of the window.", px(11, 12, 18))
+style("banner", "Banner", "The top of the window in your class colour.", px(13, 14, 20))
+style("edge", "Edge", "A border and a bar in your class colour.", px(14, 15, 21))
+style("onyx", "Onyx", "Nearly black. Only the small parts take your class colour.", px(5, 5, 7), { panel = px(13, 14, 19), field = px(20, 21, 28), btn = px(26, 28, 37), headC = px(5, 5, 7), mix = { line = .08, rule = .12 } })
 local ACCENTS = {
   { key = "class", label = "Class colour" },
   { key = "pink", label = "Pink", c = { 1, .6, .8 } }, { key = "gold", label = "Gold", c = { 1, .82, .2 } }, { key = "orange", label = "Orange", c = { 1, .55, .2 } },
@@ -81,11 +98,22 @@ function T.AccentRGB(key)
   return (accByKey[key] and accByKey[key].c) or classColor()
 end
 
+-- the second colour of the class styles: every class has its own; any other accent gets a deeper shade of itself
+local SECOND = { WARRIOR = px(140, 74, 47), PALADIN = px(233, 185, 73), HUNTER = px(47, 143, 107), ROGUE = px(201, 138, 30), PRIEST = px(143, 168, 216), SHAMAN = px(31, 201, 176), MAGE = px(90, 92, 240), WARLOCK = px(176, 74, 216), DRUID = px(194, 59, 59) }
+function T.Second()
+  local k, th = T.AccentKey(), T.Theme()
+  if k == "class" or (k == "theme" and not th.accent) then local tok = _G.UnitClass and select(2, UnitClass("player")); local c = tok and SECOND[tok]; if c then return c[1], c[2], c[3] end end
+  local c = T.AccentRGB(); return c[1] * .62, c[2] * .55, c[3] * .72
+end
+function T.Style() local th = T.Theme(); return th and th.style or nil end
+
 -- the colour of a token for a theme (default: the current theme and accent)
 function T.C(token, theme, accentKey)
   local th = theme and byKey[theme] or T.Theme()
   local acc = T.AccentRGB(accentKey)
   if token == "accent" then return acc[1], acc[2], acc[3] end
+  if token == "head" and th.style == "banner" then local c = mix(th.bg, acc, .5); return c[1], c[2], c[3] end
+  if th.mix and th.mix[token] and th[token] then local c = mix(th[token], acc, th.mix[token]); return c[1], c[2], c[3] end
   if token == "head" then if th.headC then return th.headC[1], th.headC[2], th.headC[3] end local c = mix(th.panel, acc, th.light and .4 or .1); return c[1], c[2], c[3] end
   if token == "sel" then local c = th.prism and mix(th.bg, acc, .2) or mix(th.btn, acc, .22); return c[1], c[2], c[3] end
   if token == "onAccent" then if th.onAccent then return th.onAccent[1], th.onAccent[2], th.onAccent[3] end return .1, .06, .08 end
@@ -114,6 +142,7 @@ function T.SetTheme(key)
   db().theme = key
   if byKey[key].accent and (db().accent == nil or db().accent == "class") then db().accent = "theme" end
   T.Refresh()
+  for _, w in ipairs(ns.Window and ns.Window.all or {}) do if w.Apply and w:IsShown() and not w.dragging then pcall(w.Apply, w) end end      -- the title bar and the insets differ per theme
 end
 
 -- ---------- area colours ----------

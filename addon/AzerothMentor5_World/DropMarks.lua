@@ -31,7 +31,7 @@ local function newIcon()
     GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:AddLine(LABEL[e.kind], c[1], c[2], c[3])
     if e.name then local q = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[e.q or 1]; GameTooltip:AddLine(e.name, q and q.r or 1, q and q.g or 1, q and q.b or 1) end
     if e.pc then GameTooltip:AddLine((e.pc < 1 and "%.1f%%" or "%d%%"):format(e.pc < 1 and e.pc or math.floor(e.pc + .5)) .. " of kills", .8, .8, .85) end
-    GameTooltip:AddLine("Azeroth Mentor drop icon. Turn this tooltip off in Settings > Nameplates.", .6, .6, .65, true); GameTooltip:Show()
+    GameTooltip:AddLine("Azeroth Mentor drop icon. Turn this tooltip off in Settings > Screen > Nameplates.", .6, .6, .65, true); GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function() if _G.GameTooltip then GameTooltip:Hide() end end)
   return f
@@ -119,7 +119,7 @@ function M.Sample(p, x, y)
   local s = tonumber(get("d_size")) or 20
   for _, kind in ipairs(ORDER) do
     if wanted(kind) then local c = COL[kind]; p:Box(x, y, s, s, c[1], c[2], c[3], 1); p:Icon(x + 2, y + 2, s - 4, SAMPLE[kind])
-      if p.Hover then p:Hover(x, y, s, s, { { LABEL[kind], c[1], c[2], c[3] }, { "Sample item", .9, .9, .9 }, { "12% of kills", .8, .8, .85 }, { "Azeroth Mentor drop icon. Turn this tooltip off in Settings > Nameplates.", .6, .6, .65 } }) end
+      if p.Hover then p:Hover(x, y, s, s, { { LABEL[kind], c[1], c[2], c[3] }, { "Sample item", .9, .9, .9 }, { "12% of kills", .8, .8, .85 }, { "Azeroth Mentor drop icon. Turn this tooltip off in Settings > Screen > Nameplates.", .6, .6, .65 } }) end
       x = x + s + 4 end
   end
 end

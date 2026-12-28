@@ -183,7 +183,7 @@ local function newIcon()
   f.tex = f:CreateTexture(nil, "OVERLAY"); f.tex:SetAllPoints(f)
   f:SetScript("OnEnter", function(s)
     if not (s.info and get("tips") and _G.GameTooltip) then return end
-    GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:AddLine(s.info[2] or "NPC", 1, 1, 1); GameTooltip:AddLine("Azeroth Mentor NPC icon. Turn this tooltip off in Settings > Nameplates.", .7, .7, .7, true); GameTooltip:Show()
+    GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:AddLine(s.info[2] or "NPC", 1, 1, 1); GameTooltip:AddLine("Azeroth Mentor NPC icon. Turn this tooltip off in Settings > Screen > Nameplates.", .7, .7, .7, true); GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function() if _G.GameTooltip then GameTooltip:Hide() end end)
   return f
@@ -480,7 +480,7 @@ function I.Preview()
     p:Text(8, 6, "Icons over a friendly NPC's plate:", .7, .7, .8, 210)
     local x = 8
     local NAMES = { repair = "Repairs gear", vendor = "Vendor", flight = "Flight master", guard = "City guard: ask for directions", inn = "Innkeeper" }
-    local note = "Azeroth Mentor NPC icon. Turn this tooltip off in Settings > Nameplates."
+    local note = "Azeroth Mentor NPC icon. Turn this tooltip off in Settings > Screen > Nameplates."
     for _, key in ipairs({ "repair", "vendor", "flight", "guard", "inn" }) do p:Icon(x, 26, s, ART[key]); if p.Hover then p:Hover(x, 26, s, s, { { NAMES[key], 1, 1, 1 }, { note, .7, .7, .7 } }) end x = x + s + 4 end
     p:Text(8, 30 + s, "Brimstone the Innkeeper", 1, 1, 1, 210)
     if get("boss") ~= false then local bs = tonumber(get("bossSize")) or 26; p:Icon(176, 26 + s, bs, "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"); if p.Hover then p:Hover(176, 26 + s, bs, bs, { { "Boss", 1, .3, .3 }, { "A dungeon boss. Azeroth Mentor boss icon.", .7, .7, .7 } }) end end

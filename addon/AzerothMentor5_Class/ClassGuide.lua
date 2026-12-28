@@ -204,9 +204,9 @@ local function demonText()
   local rows, pick, grouped = G.DemonRows()
   local L = { ("|cffffcc33Right now|r (%s): %s"):format(grouped and "in a group" or "solo", pick), "" }
   for _, r in ipairs(rows) do
-    L[#L + 1] = ("%s|cffffffff%s|r  %s%s|r"):format(r.icon and ("|T" .. r.icon .. ":16|t ") or "", r.name, r.col, r.state)
-    L[#L + 1] = "   " .. r.does
-    L[#L + 1] = "   |cff9fd8ffWhen:|r " .. r.use
+    L[#L + 1] = ("|T%s:18|t |cffffffff%s|r  %s%s|r"):format(tostring(r.icon or "Interface\\Icons\\INV_Misc_QuestionMark"), r.name, r.col, r.state)
+    L[#L + 1] = r.does
+    L[#L + 1] = "|cff9fd8ffWhen:|r " .. r.use
     L[#L + 1] = ""
   end
   return table.concat(L, "\n")
@@ -308,8 +308,7 @@ function G.Paint()
   if not okT then ns.Err("classguide text", txt); txt = "Mentor could not build this page. The error was saved (Dev tools)." end
   -- fixed widths: a scroll frame has no size until the game lays it out, and a text given a zero or negative width wraps one letter per line (that froze the game)
   local tw = 460; if f.am5tab then local bw2 = tonumber(f.body:GetWidth()) or 0; if bw2 > 200 then tw = bw2 - 24 end end      -- as a tab: the width of the page
-  f.text:SetWidth(tw); f.text:SetText(txt); f.child:SetWidth(tw + 8)
-  local h = tonumber(f.text:GetStringHeight()) or 100
+  f.child:SetWidth(tw + 8); local h = W.TextCards(f.child, txt, tw)      -- 5.0.751: a card for every part instead of one long text
   f.child:SetHeight(math.min(h, 20000) + 10)
   local need = math.max(150, math.min(480, math.floor(h + 56 + top + rows * 20))); if f.fullH ~= need and not f.dragging then f.fullH = need; f:Apply() end      -- as tall as its text
   f.scroll:SetVerticalScroll(0)
@@ -319,7 +318,6 @@ function G.Open()
     local f = W.New({ key = "classguide", title = "My class", w = 520, h = 440 }); win = f; f.tabs, f.pick = {}, {}; f.TabPaint = function() G.Paint() end
     for i = 1, 6 do local b = W.Button(f.body, "", function(s) view = s.key; G.Paint() end, 78, 20); b:SetPoint("TOPLEFT", (i - 1) * 82, 0); f.tabs[i] = b end
     f.scroll = CreateFrame("ScrollFrame", nil, f.body); f.child = CreateFrame("Frame", nil, f.scroll); f.child:SetSize(480, 100); f.scroll:SetScrollChild(f.child)
-    f.text = f.child:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.text:SetPoint("TOPLEFT", 4, 0); f.text:SetJustifyH("LEFT"); f.text:SetJustifyV("TOP"); f.text:SetSpacing(2)
     f.scroll:EnableMouseWheel(true)
     f.scroll:SetScript("OnMouseWheel", function(s, d) local max = math.max(0, (tonumber(f.child:GetHeight()) or 0) - (tonumber(s:GetHeight()) or 0)); s:SetVerticalScroll(math.max(0, math.min(max, s:GetVerticalScroll() - d * 40))) end)
   end

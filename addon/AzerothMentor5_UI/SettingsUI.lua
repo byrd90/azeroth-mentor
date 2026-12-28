@@ -31,7 +31,7 @@ function UI.Draw(parent, module, w, redraw, cards, all)
   if #strip > 1 then
     local tb = {}
     for i, t in ipairs(strip) do
-      local b = st.tabs[i]; if not b then b = W.Button(parent, "", nil, 96, 22); b.flat = true; b.ul = b:CreateTexture(nil, "OVERLAY"); b.ul:SetPoint("BOTTOMLEFT"); b.ul:SetPoint("BOTTOMRIGHT"); b.ul:SetHeight(2); st.tabs[i] = b end
+      local b = st.tabs[i]; if not b then b = W.Button(parent, "", nil, 96, 22); b.flat = true; b.noIcon = true; b.ul = b:CreateTexture(nil, "OVERLAY"); b.ul:SetPoint("BOTTOMLEFT"); b.ul:SetPoint("BOTTOMRIGHT"); b.ul:SetHeight(2); st.tabs[i] = b end
       b:SetLabel(t); b:SetSelected(st.tab[module] == t); b.ul:SetColorTexture(ns.Theme.C("accent")); b.ul:SetShown(st.tab[module] == t); b:SetScript("OnClick", function() st.tab[module] = t; again() end); b:Show(); tb[#tb + 1] = b
     end
     local flowBottom = W.Flow(tb, 0, 0, w, 4, 20, 70)
@@ -87,11 +87,12 @@ function UI.Draw(parent, module, w, redraw, cards, all)
       v:Button(sure and "Sure? " .. label or label, function() if sure then st.sure = nil; fn() else st.sure = id; again() end end, tipText .. " Click twice.")
     end
     v:Columns(1); if w >= 300 then v.cols, v.cw = 3, math.floor((w - 16) / 3) end      -- the three on one line
+    v.plain = true      -- words only: with a picture on one and not on the next they looked uneven
     two("Reset this tab", "Puts the settings on this tab back to their defaults. A right-click on a single row resets just that one.", "tab:" .. tostring(cur), function()
       for _, sp in ipairs(tabSpecs(cur)) do S.Set(module, sp.key, sp.default) end again()
     end)
     two("Reset all", "Puts every setting of this page back to its defaults. What the feature has learned stays.", "all:" .. module, function() S.Reset(module); again() end)
-    v:Button("Window options", function() ns.WinMgr.Show(module) end, "Size, opacity, title bar and reset for this feature's windows and cards. Works even when a title bar is off.")
+    v:Button("Options", function() ns.WinMgr.Show(module) end, "Size, opacity, title bar and reset for this feature's windows and cards. Works even when a title bar is off."); v.plain = nil
   end
   return v:End()
 end

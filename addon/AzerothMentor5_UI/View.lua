@@ -49,7 +49,7 @@ function V:Begin(w)
   self.cw = self.cols == 2 and math.floor((self.w - 8) / 2) or self.w
   return self
 end
-local function RS() local c = W.cfg("shell"); return c.compact and 18 or 22 end   -- one row; Compact spacing (Settings > Looks) tightens it on every page
+local function RS() local c = W.cfg("shell"); return c.compact and 18 or 22 end   -- one row; Compact spacing (Settings > Look) tightens it on every page
 function V:End() if self.cardO then self:EndCard() end if self.colY then for _, y in ipairs(self.colY) do if y > self.y then self.y = y end end self.colN, self.colY = 1, nil end if self.col ~= 0 then self.y = self.y + RS(); self.col = 0 end return self.y end
 -- V:OnReset(fn): a right-click on the row just drawn runs fn (a setting back to its default); fn = nil clears it. The tooltip says so.
 function V:OnReset(fn)
@@ -259,18 +259,20 @@ function V:Dropdown(label, value, choices, onChange, tip)
     local b = W.Button(self.parent, "", nil, 100, 20)
     return { t = t, b = b, parts = { t, b } }
   end)
-  at(o.t, 0, self.y); o.t:SetText(label); o.t:Show()
+  -- 5.0.751: name at the left, the picked one at the right, on one line like every other setting (under each other only when it is narrow)
+  local one = self.w >= 210; local bw = one and math.min(190, math.floor(self.w * .55)) or (self.w - 4)
+  at(o.t, 6, self.y + (one and 5 or 0)); o.t:SetText(label); o.t:SetTextColor(ns.Theme.C(one and "text" or "dim")); o.t:Show()
   local cur = tostring(value); for _, ch in ipairs(choices) do if ch[1] == value then cur = tostring(ch[2] or ch[1]); if ch[3] then cur = "|T" .. ch[3] .. ":14|t " .. cur end end end
-  o.b:SetWidth(self.w - 4); at(o.b, 0, self.y + 16); o.b:SetLabel(cur .. "  |cff9a9ab0v|r")
+  o.b:SetWidth(bw); at(o.b, one and (self.w - bw - 4) or 0, self.y + (one and 1 or 16)); o.b:SetLabel(cur .. "  |cff9a9ab0v|r")
   o.b:SetScript("OnClick", function(s) if DD and DD.pop:IsShown() then ddClose() else ddOpen(s, label, value, choices, onChange) end end)
   if tip then W.Tip(o.b, label, tip) end
   o.b:Show()
-  self.y = self.y + 42
+  self.y = self.y + (one and RS() + 2 or 42)
 end
 function V:Button(label, fn, tip, w)
   local x, y = cell(self)
   local o = take(self, "button", function() local b = W.Button(self.parent, "", nil, self.cw, 20); return { b = b, parts = { b } } end)
-  o.b:SetWidth(w or self.cw); at(o.b, x, y); o.b:SetLabel(label); o.b:SetScript("OnClick", fn)
+  o.b:SetWidth(w or self.cw); at(o.b, x, y); o.b.noIcon = self.plain; o.b:SetLabel(label); o.b:SetScript("OnClick", fn)
   o.b:SetScript("OnEnter", function(s) s.hot = true; s.paint(s, true); if tip and GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(label); GameTooltip:AddLine(tip, 1, 1, 1, true); GameTooltip:Show() end end)
   o.b:SetScript("OnLeave", function(s) s.hot = nil; s.paint(s, false); if GameTooltip then GameTooltip:Hide() end end)
   o.b:Show()
@@ -352,7 +354,7 @@ function V:Card(title)
   end
   self.y = self.y + 4
   local o = take(self, "card", function()
-    local edge = self.parent:CreateTexture(nil, "BACKGROUND", nil, -3); local fill = self.parent:CreateTexture(nil, "BACKGROUND", nil, -2)
+    local edge = W.RTex(self.parent, "BACKGROUND", -3, "card", { plus = 1 }); local fill = W.RTex(self.parent, "BACKGROUND", -2, "card")      -- 5.0.751: rounded, like every other card
     local chip = self.parent:CreateTexture(nil, "ARTWORK"); local ln = self.parent:CreateTexture(nil, "ARTWORK")
     local fs = W.text(self.parent, "GameFontNormal", "text")
     return { edge = edge, fill = fill, chip = chip, ln = ln, fs = fs, parts = { edge, fill, chip, ln, fs } }
@@ -360,8 +362,8 @@ function V:Card(title)
   local ar, ag, ab = ns.Theme.C("accent")
   self.cardO, self.cardY, self.cardW, self.cardX = o, self.y, colW, cx
   o.chip:ClearAllPoints(); o.chip:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 10, -(self.y + 9)); o.chip:SetSize(3, 12); o.chip:SetColorTexture(ar, ag, ab, 1); o.chip:Show()
-  o.fs:ClearAllPoints(); o.fs:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 20, -(self.y + 8)); o.fs:SetText(tostring(title or ""):upper()); o.fs:SetTextColor(ar, ag, ab); o.fs:Show()
-  o.ln:ClearAllPoints(); o.ln:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 10, -(self.y + 28)); o.ln:SetSize(self.cardW - 20, 1); o.ln:SetColorTexture(ar, ag, ab, .45); o.ln:Show()
+  o.fs:ClearAllPoints(); o.fs:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 20, -(self.y + 8)); o.fs:SetText(tostring(title or "")); o.fs:SetTextColor(ar, ag, ab); o.fs:Show()
+  o.ln:ClearAllPoints(); o.ln:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 10, -(self.y + 28)); o.ln:SetSize(self.cardW - 20, 2); o.ln:SetColorTexture(ar, ag, ab, .45); o.ln:Show()
   self.y = self.y + 32
   PX, self.nostripe = cx + 10, true
   self.w = self.cardW - 20

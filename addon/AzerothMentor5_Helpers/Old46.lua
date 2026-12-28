@@ -16,7 +16,7 @@ end
 function O.Card(force)
   if not (ns.Modules.IsOn("old46") and S.Get("old46", "card") ~= false) then ns.Dock.Hide("old46"); return end
   if not force and not O.Running() then ns.Dock.Hide("old46"); return end
-  if not force and not O.said and _G.DEFAULT_CHAT_FRAME then O.said = true; DEFAULT_CHAT_FRAME:AddMessage("|cff9ad0ffAzeroth Mentor 5:|r |cffffd060Azeroth Mentor 4.6 is still on|r next to Azeroth Mentor 5. first move your data (Settings > General > Move over from 4.6), then Esc > AddOns, untick Azeroth Mentor (the 4.6 one) and reload. Details are on the card by the dock.") end
+  if not force and not O.said and _G.DEFAULT_CHAT_FRAME then O.said = true; DEFAULT_CHAT_FRAME:AddMessage("|cff9ad0ffAzeroth Mentor 5:|r |cffffd060Azeroth Mentor 4.6 is still on|r next to Azeroth Mentor 5. first move your data (Settings > Look > Move over from 4.6), then Esc > AddOns, untick Azeroth Mentor (the 4.6 one) and reload. Details are on the card by the dock.") end
   local rows, btns = { { type = "state", text = "|cffffd060Azeroth Mentor 4.6 is still on.|r Azeroth Mentor 5 does the same jobs, so both would show the same things." } }, {}
   if ns.Load and ns.Load("tools") and ns.Migrate and ns.Migrate.StepText then
     local txt, nxt = ns.Migrate.StepText()

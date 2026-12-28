@@ -119,6 +119,59 @@ local function fill(parent, layer, token, a, kind, opts)
   return t
 end
 W.fill = fill
+-- a texture that fades from one colour to another. dir "H": left to right, "V": bottom to top
+function W.Grad(t, dir, r, g, b, a, r2, g2, b2, a2)
+  t:SetColorTexture(1, 1, 1, 1); t.am5g = true; local o = dir == "V" and "VERTICAL" or "HORIZONTAL"
+  if t.SetGradient and _G.CreateColor and pcall(t.SetGradient, t, o, _G.CreateColor(r, g, b, a), _G.CreateColor(r2, g2, b2, a2)) then return end
+  if t.SetGradientAlpha and pcall(t.SetGradientAlpha, t, o, r, g, b, a, r2, g2, b2, a2) then return end
+  t:SetColorTexture((r + r2) / 2, (g + g2) / 2, (b + b2) / 2, (a + a2) / 2)
+end
+-- 5.0.752 the class-colour styles on every window: a two-colour line under the title, and a soft wash or a bar at the left. Plain textures, painted once per theme change
+function W.Deco(f)
+  local st = ns.Theme.Style(); local d = f.am5deco
+  if not st then if d then d.l1:Hide(); d.l2:Hide(); d.wash:Hide(); d.bar:Hide() end return end
+  if not d then
+    d = { l1 = f.head:CreateTexture(nil, "ARTWORK"), l2 = f.head:CreateTexture(nil, "ARTWORK"), wash = f:CreateTexture(nil, "BORDER"), bar = f:CreateTexture(nil, "ARTWORK") }; f.am5deco = d
+    d.l1:SetHeight(2); d.l1:SetPoint("BOTTOMLEFT", 1, 0); d.l1:SetPoint("BOTTOMRIGHT", f.head, "BOTTOM", 0, 0); d.l2:SetHeight(2); d.l2:SetPoint("BOTTOMLEFT", f.head, "BOTTOM", 0, 0); d.l2:SetPoint("BOTTOMRIGHT", -1, 0)
+    d.wash:SetPoint("TOPLEFT", f.head, "BOTTOMLEFT", 1, 0); d.wash:SetPoint("TOPRIGHT", f.head, "BOTTOMRIGHT", -1, 0); d.wash:SetHeight(46)
+    d.bar:SetWidth(4); d.bar:SetPoint("TOPLEFT", 0, -9); d.bar:SetPoint("BOTTOMLEFT", 0, 9)
+  end
+  local r, g, b = ns.Theme.C("accent"); local r2, g2, b2 = ns.Theme.Second()
+  W.Grad(d.l1, "H", r, g, b, 1, r2, g2, b2, 1); W.Grad(d.l2, "H", r2, g2, b2, 1, r2, g2, b2, 0); d.l1:Show(); d.l2:Show()
+  local small = f.key ~= "shell"; d.wash:SetShown(small and (st == "aurora" or st == "banner")); if small then W.Grad(d.wash, "V", r, g, b, 0, r, g, b, st == "aurora" and .16 or .12) end
+  d.bar:SetColorTexture(r, g, b, 1); d.bar:SetShown(st == "edge")
+end
+-- 5.0.751 W.TextCards(parent, text, width): a long text as rounded cards, one per part. Parts are separated by an empty line; the first line of a part is its name (over a rule). Returns the height.
+function W.TextCards(p, text, w)
+  p.am5tc = p.am5tc or {}; local n, y, part = 0, 0, {}
+  local function flush()
+    if #part == 0 then return end
+    n = n + 1; local c = p.am5tc[n]
+    if not c then
+      c = { bg = W.RTex(p, "BACKGROUND", nil, "card"), ln = p:CreateTexture(nil, "ARTWORK"), h = p:CreateFontString(nil, "OVERLAY", "GameFontNormal"), t = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") }
+      for _, x in ipairs({ c.h, c.t }) do x:SetJustifyH("LEFT"); x:SetJustifyV("TOP") end; c.t:SetSpacing(3); p.am5tc[n] = c
+    end
+    if ns.Fonts and ns.Fonts.Skin then pcall(ns.Fonts.Skin, c.h); pcall(ns.Fonts.Skin, c.t) end
+    local r, g, b = ns.Theme.C("accent")
+    local head = part[1]; local whole = head:match("^|cff%x%x%x%x%x%x([^|]+)|r$"); if whole then head = whole end      -- a plain coloured name takes the theme's colour; one with an icon or a state keeps its own
+    local first = 1
+    if #part > 1 and (whole or head:find("^|T")) then first = 2; c.h:SetTextColor(r, g, b); c.h:SetWidth(w - 20); c.h:SetText(head); c.h:ClearAllPoints(); c.h:SetPoint("TOPLEFT", 10, -y - 8); c.h:Show() else c.h:Hide() end
+    local top = y + 8
+    if first == 2 then
+      top = top + (tonumber(c.h:GetStringHeight()) or 12) + 5
+      c.ln:ClearAllPoints(); c.ln:SetPoint("TOPLEFT", 10, -top); c.ln:SetSize(w - 20, 2); c.ln:SetColorTexture(r, g, b, .4); c.ln:Show(); top = top + 8
+    else c.ln:Hide() end
+    local body = table.concat(part, "\n", first)
+    c.t:SetTextColor(ns.Theme.C("text")); c.t:SetWidth(w - 20); c.t:SetText(body); c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", 10, -top); c.t:SetShown(body ~= "")
+    local bottom = top + (body ~= "" and (tonumber(c.t:GetStringHeight()) or 12) or 0) + 9
+    c.bg:ClearAllPoints(); c.bg:SetPoint("TOPLEFT", 0, -y); c.bg:SetSize(w, bottom - y); c.bg:SetColorTexture(ns.Theme.C("panel")); c.bg:Show()
+    y = bottom + 8; part = {}
+  end
+  for line in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do if line:find("^%s*$") then flush() else part[#part + 1] = line end end
+  flush()
+  for i = n + 1, #p.am5tc do local c = p.am5tc[i]; c.bg:Hide(); c.ln:Hide(); c.h:Hide(); c.t:Hide() end
+  return math.max(0, y - 8)
+end
 -- the title bar height: 34 in Prism (the mock-up), 26 in the other themes
 function W.HeadH() local p = ns.Theme.Prism(); return p and p.headH or 26 end
 local function lk() local d = AzerothMentor5DB; return d and d.look or {} end
@@ -205,7 +258,7 @@ function W.Button(parent, label, onClick, w, h)
     local L, T = tonumber((s:GetLeft())), tonumber((s:GetTop()))          -- where the button really sits on screen (it may itself be on a half pixel)
     local x, y = (w - tw) / 2, (h - th) / 2
     if L and T then x = px(L + x) - L; y = T - px(T - y) else x = px(x); y = px(y) end
-    local tx = t:GetText(); local ic = w >= 64 and type(tx) == "string" and #tx > 2 and not s.noIcon and not tx:find("^%[[x ]%]") and icoFor(tx)
+    local tx = t:GetText(); local ic = w >= 64 and type(tx) == "string" and #tx > 2 and not s.noIcon and not tx:find("^%[[x ]%]") and tw + 30 <= w and icoFor(tx)      -- 5.0.751: 15 for the icon, and air at both ends
     if ic then x = x + 7 end
     if s.alignLeft then x = s.alignLeft end      -- a list row (Prism settings sections): the label starts after its chip
     t:SetJustifyH("LEFT"); t:SetWidth(math.max(math.ceil(tw) + 1, w - (ic and 24 or 8)))   -- room to spare: the game draws some fonts wider than it measures, so the label was cut to "..." (Bug repo..., Errors and log t...)
@@ -515,6 +568,8 @@ function W.New(o)
   f.head = CreateFrame("Frame", nil, f); f.head:SetPoint("TOPLEFT"); f.head:SetPoint("TOPRIGHT"); f.head:SetHeight(W.HeadH())
   f.headBg = fill(f.head, "BACKGROUND", "head", nil, "window", { corners = { TOPLEFT = true, TOPRIGHT = true } }); f.headBg:SetAllPoints()
   f.headLn = fill(f.head, "BORDER", "accent"); f.headLn:SetPoint("BOTTOMLEFT"); f.headLn:SetPoint("BOTTOMRIGHT"); f.headLn:SetHeight(2); f.headLn:SetAlpha(.6)   -- a thicker accent underline
+  ns.Theme.Watch(f.edge, function(t) local e = ns.Theme.Style() == "edge"; t:SetColorTexture(ns.Theme.C(e and "accent" or "line")) end)
+  ns.Theme.Watch(f.head, function() W.Deco(f) end)
   ns.Theme.Watch(f.headLn, function(t) local r, g, b = ns.Theme.C("accent"); t:SetColorTexture(r, g, b, 1); t:SetAlpha(ns.Theme.Prism() and 0 or .6) end)   -- Prism title bars have no underline (3A)
   f.title = text(f.head, "GameFontNormal", "text", "title"); f.title:SetPoint("LEFT", ns.Theme.Prism() and 10 or 8, 0); f.title:SetText(o.title or o.key)
   f.head:EnableMouse(true); f.head:RegisterForDrag("LeftButton")

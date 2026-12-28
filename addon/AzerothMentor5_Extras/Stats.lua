@@ -25,6 +25,7 @@ end
 local function fresh() return { v = 1, kills = 0, xp = 0, swings = 0, crits = 0, since = _G.time and _G.time() or 0, spells = {}, killers = {}, zones = {}, mobs = {}, fights = 0, deaths = 0, dur = 0, done = 0, taken = 0, heal = 0, kicks = 0, streak = 0, bestStreak = 0 } end
 local function st() local k = charKey(); if not k then return nil end local d = db(); if not d[k] then d[k] = fresh() end return d[k] end
 local function num(x) x = tonumber(x); return x and x == x and x or nil end
+function St.Raw() return st() end      -- the numbers themselves (Home > Combat)
 
 -- ---------- what the game's damage meter cannot give: casts per spell, critical hits, kills and experience per fight ----------
 -- Listened to only while a fight is on: the Combat recap calls FightStart when it begins and Record when it ends (which stops the listening).

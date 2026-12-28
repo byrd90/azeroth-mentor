@@ -79,6 +79,7 @@ F.STYLE = STYLE
 F.ROLES = {
   title = { "head", 14 }, cardTitle = { "head", 15 }, hello = { "head", 16 }, heroTitle = { "head", 18 }, big = { "head", 18 }, bigNum = { "headBold", 18 },
   btn = { "bold", 12 }, nav = { "semi", 12 }, tileName = { "bold", 12 }, value = { "bold", 13 }, label = { "semi", 13 }, sub = { "body", 12 }, small = { "bold", 11 },
+  navTab = { "semi", 11 }, heroName = { "headBold", 24 }, ringNum = { "headBold", 22 }, statL = { "body", 11 }, statV = { "headBold", 16 },
   pill = { "bold", 11 }, count = { "bold", 12 }, body = { "body", 13 }, edit = { "body", 13 },
 }
 -- the Prism style of a text: (role, size); nil = leave it (fs.am5keep = the code picked its own font)
