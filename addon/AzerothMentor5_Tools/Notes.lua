@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.756", lines = { { "f", "Added: Revive shows when you lack the mana. The button turns blue and says what the spell costs, also in a fight, and turns back by itself when you have enough. New switch: Mana." } } },
   { v = "5.0.755", lines = { { "f", "Fixed: Map icons show again without OpenMap. They were drawn under the explored parts of a zone, so the flight master, trainers, repair and the rest could not be seen; the herb and ore marks too. Added: Nighthaven's flight for druids on the Moonglade map, for druids only." } } },
   { v = "5.0.754", lines = { { "f", "Fixed: Buy stack works. Hold Alt and click an item at a vendor to buy a full stack; the tooltip says how many and for how much. It asked the game in an old way that Forever no longer answers, and wrote down an error each time. Many other places asked the same old way and now get their answers: Sell junk, item prices, names and pictures of items, and spell lookups." } } },
   { v = "5.0.753", lines = { { "f", "Fixed: The Party buffs and target buff cards no longer cause blocked errors in a fight when they are already closed. Closing a window the game protects in a fight now waits until the fight ends." } } },
@@ -3475,4 +3476,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.755"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.756"      -- the version of these files (Core/Lazy.lua: Disk)

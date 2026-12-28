@@ -250,8 +250,20 @@ do
     if A.IsSecret(v) or v == nil then return nil end
     return v == true or v == 1
   end
+  -- 5.0.756: true = not enough mana for the revive you would cast now, false = enough, nil = cannot tell; then what it costs. The game hides how much mana you have, but says whether a spell lacks it, in a fight too.
+  function R.NoMana(b)
+    local sp = A.InCombat() and b.fight or b.spell; if not sp or b.item then return nil end
+    local C = _G.C_Spell; local f = C and C.IsSpellUsable or _G.IsUsableSpell; if not f then return nil end
+    local ok, usable, short = pcall(f, sp); if not ok or A.IsSecret(usable) or A.IsSecret(short) or type(short) ~= "boolean" then return nil end
+    local cost
+    if short and C and C.GetSpellPowerCost then
+      local t = A.Safe(C.GetSpellPowerCost, sp)
+      if type(t) == "table" and not A.IsSecret(t) then for _, e in ipairs(t) do if type(e) == "table" and A.Num(e.type) == 0 then local c = A.Num(e.cost); if c and c > 0 then cost = c end end end end
+    end
+    return short, cost
+  end
   local function paint(b)
-    local green = false
+    local green, dry = false, false
     local u = b.unit; local nm, cl = sampleOn and "Tamsin" or nameOf(u), sampleOn and "PRIEST" or classOf(u)
     b.name:SetText(A.ClassText(nm, cl))
     local sub = "Click to revive"
@@ -261,8 +273,16 @@ do
       if near then green = true; sub = "|cff7dff8ain range, click to revive|r"
       elseif A.Yes(_G.UnitIsGhost, u) then sub = yd and ("|cffe9b949released, body %d yd away|r"):format(yd) or "|cffe9b949released, go to the body|r"
       elseif near == false then sub = "|cffff7766too far away|r" end
+      if rg("mana") ~= false then
+        local no, cost = R.NoMana(b)
+        if no then dry, green = true, false; sub = "|cff9fd0ff" .. (near and "in range, " or near == false and "too far, " or "") .. (cost and ("needs %d mana|r"):format(cost) or "not enough mana|r") end
+      end
     end
-    if sampleOn then green = b.sampleGreen == true; sub = green and "|cff7dff8ain range, click to revive|r" or "|cffe9b949released, body 64 yd away|r" end
+    if sampleOn then
+      green, dry = b.look == 1, b.look == 2
+      sub = green and "|cff7dff8ain range, click to revive|r" or dry and "|cff9fd0ffin range, needs 611 mana|r" or "|cffe9b949released, body 64 yd away|r"
+    end
+    b.dry:SetShown(dry); b.ic:SetDesaturated(dry)
     if green and rg("green") ~= false then b.ok:Show() else b.ok:Hide() end
     b.sub:SetText(sub)
   end
@@ -276,6 +296,7 @@ do
       b:SetSize(190, 36); b:SetPoint("TOPLEFT", 0, -(i - 1) * 40); b:RegisterForClicks("AnyUp", "AnyDown"); b:RegisterForDrag("LeftButton")
       b.bg = ns.Window.fill(b, "BACKGROUND", "panel", nil, "panel"); b.bg:SetAllPoints()
       b.ok = ns.Window.fill(b, "BORDER", { .09, .40, .19 }, 1, "panel"); b.ok:SetAllPoints(); b.ok:Hide()      -- green: you can reach them
+      b.dry = ns.Window.fill(b, "BORDER", { .10, .22, .46 }, 1, "panel"); b.dry:SetAllPoints(); b.dry:Hide()      -- blue: not enough mana for it
       b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetSize(28, 28); b.ic:SetPoint("LEFT", 5, 0); b.ic:SetTexCoord(.08, .92, .08, .92)
       b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal"); b.name:SetPoint("TOPLEFT", 40, -5)
       b.sub = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.sub:SetPoint("BOTTOMLEFT", 40, 5)
@@ -287,7 +308,7 @@ do
         if s.spell and _G.C_Spell and C_Spell.GetSpellCooldownDuration == nil and ns.Api.Old.GetSpellCooldown then local st, d = A.Safe(ns.Api.Old.GetSpellCooldown, s.spell); if A.Num(st) and A.Num(d) and A.Num(d) > 2 then pcall(s.cd.SetCooldown, s.cd, st, d) else pcall(s.cd.Clear, s.cd) end end
         if not sampleOn and rg("sound") ~= false and _G.PlaySound then pcall(_G.PlaySound, 8959, "Master") end
       end)
-      ns.Window.Tip(b, "Revive", "Green: near enough, click to cast it on them. Drag to move (not in a fight).", "ANCHOR_TOP")
+      ns.Window.Tip(b, "Revive", "Green: near enough, click to cast it on them. Blue: not enough mana for it yet. Drag to move (not in a fight).", "ANCHOR_TOP")
       if b.Hide then b:Hide() end
     end
     place()
@@ -329,7 +350,7 @@ do
         if can.item then b:SetAttribute("type", "item"); b:SetAttribute("item", "item:" .. can.item)
         elseif can.calm and can.fight then b:SetAttribute("type", "macro"); b:SetAttribute("macrotext", ("/cast [combat,@%s] %s; [@%s] %s"):format(u, can.fight, u, can.calm))
         else b:SetAttribute("type", "spell"); b:SetAttribute("spell", can.calm or can.fight) end
-        b.spell, b.item = can.calm or can.fight, can.item
+        b.spell, b.fight, b.item = can.calm or can.fight, can.fight, can.item
         local tex = can.item and (A.ItemInfo(can.item) or {}).icon or (_G.C_Spell and _G.C_Spell.GetSpellTexture and A.Safe(_G.C_Spell.GetSpellTexture, b.spell)) or "Interface\\Icons\\Spell_Holy_Resurrection"
         b.ic:SetTexture(tex or "Interface\\Icons\\Spell_Holy_Resurrection"); reg(b, "visibility", R.Rule(u, can))
         local w = spots[i]; if not w then w = CreateFrame("Frame", nil, _G.UIParent); w:Hide(); spots[i] = w; w:HookScript("OnShow", function() R.Fell(u) end) end      -- empty, shown by the game the moment they die, in a fight too
@@ -349,7 +370,7 @@ do
     build(); local b = btns[1]; if sampleOn then sampleOn = false; b:Hide(); R.Setup(); return end
     if _G.UnregisterStateDriver then _G.UnregisterStateDriver(b, "visibility") end
     sampleOn = true; b:SetAttribute("type", nil); b.ic:SetTexture("Interface\\Icons\\Spell_Holy_Resurrection"); b:Show(); paint(b)
-    b.sampleGreen = false; for t = 3, 18, 3 do ns.Sched.After(t, function() if sampleOn then b.sampleGreen = not b.sampleGreen; paint(b) end end) end      -- shows both looks in turn
+    b.look = 0; paint(b); for t = 3, 18, 3 do ns.Sched.After(t, function() if sampleOn then b.look = ((b.look or 0) + 1) % 3; paint(b) end end) end      -- shows every look in turn
     ns.Sched.After(20, function() if sampleOn and not A.InCombat() then sampleOn = false; b:Hide(); R.Setup() end end)
   end
   function R.ResetPlace() pos().pos = nil; if not A.InCombat() then place() end end
@@ -367,15 +388,17 @@ do
   function R.OnLogin() S.OnChange("revive", "revive", R.Apply); R.Apply() end
   function R.Report()
     local c = R.Mine(); local L = { "Revive check", ("on %s, state rules available %s, in combat %s"):format(tostring(ns.Modules.IsOn("revive")), tostring(_G.RegisterStateDriver ~= nil), tostring(A.InCombat())),
-      "you revive with: " .. (c and ("%s%s%s"):format(c.calm or "", c.fight and ((c.calm and " / " or "") .. c.fight .. " (also in a fight)") or "", c.item and ("item " .. c.item) or "") or "nothing (the card is used)") }
+      "you revive with: " .. (c and ("%s%s%s"):format(c.calm or "", c.fight and ((c.calm and " / " or "") .. c.fight .. " (also in a fight)") or "", c.item and ("item " .. c.item) or "") or "nothing (the card is used)"), "enough mana: " .. (function() local b = btns[1]; if not b then return "?" end local no, c = R.NoMana(b); return no == nil and "the game does not say" or no and ("no, it costs " .. tostring(c or "?")) or "yes" end)() }
     for i = 1, 4 do local u = "party" .. i; if A.Yes(_G.UnitExists, u) then L[#L + 1] = ("  %s %s: dead %s, ghost %s, button shown %s, near %s, body noted %s"):format(u, nameOf(u), tostring(A.Yes(_G.UnitIsDead, u)), tostring(A.Yes(_G.UnitIsGhost, u)), tostring(btns[i] and btns[i]:IsShown() or false), btns[i] and table.concat({ tostring((R.Near(btns[i]))), tostring(select(2, R.Near(btns[i])) or "") }, " ") or "?", tostring(fell[u] ~= nil)) end end
     L[#L + 1] = "can revive in the group: " .. (table.concat(R.Helpers(), ", "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
     return table.concat(L, "\n")
   end
-  function R.Preview() ns.Preview.Show("revive", "Revive preview", function(p) local g = rg("green") ~= false; p:Box(0, 0, 200, 38, g and .1 or .09, g and .5 or .09, g and .22 or .12, .96); p:Text(40, 5, "Tamsin", 1, 1, 1, 150); p:Text(40, 21, "in range, click to revive", .49, 1, .54, 150) end) end
+  function R.Preview() ns.Preview.Show("revive", "Revive preview", function(p) local g = rg("green") ~= false; p:Box(0, 0, 200, 38, g and .1 or .09, g and .5 or .09, g and .22 or .12, .96); p:Text(40, 5, "Tamsin", 1, 1, 1, 150); p:Text(40, 21, "in range, click to revive", .49, 1, .54, 150)
+    if rg("mana") ~= false then p:Box(0, 44, 200, 38, .10, .22, .46, .96); p:Text(40, 49, "Tamsin", 1, 1, 1, 150); p:Text(40, 65, "in range, needs 611 mana", .62, .82, 1, 150) end end) end
   S.Define("revive", {
     { key = "card", default = true, kind = "check", label = "Card", tip = "When you cannot revive: a card says who died and who in the group can help, with a click for an arrow to them and an Ask button.", preview = true },
     { key = "green", default = true, kind = "check", label = "Green", tip = "The button turns green when you are near enough to revive them. After they release it measures to where they fell.", preview = true },
+    { key = "mana", default = true, kind = "check", label = "Mana", tip = "The button turns blue and says so while you do not have the mana to revive. It turns back by itself when you do.", preview = true },
     { key = "sound", default = true, kind = "check", label = "Sound", tip = "A sound when the revive button opens." },
     { key = "lock", default = false, kind = "check", label = "Lock", tip = "The button cannot be dragged." },
     { key = "scale", default = 100, kind = "slider", min = 60, max = 180, step = 5, label = "Size", tip = "How big the revive button is, in percent.", preview = true },
