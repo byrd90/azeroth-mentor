@@ -99,4 +99,4 @@ function St.Update(nw, key)
   end
 end
 ns.Mark("Stack/Stack")
-AzerothMentor5NS.disk = "5.0.749"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.750"      -- the version of these files (Core/Lazy.lua: Disk)

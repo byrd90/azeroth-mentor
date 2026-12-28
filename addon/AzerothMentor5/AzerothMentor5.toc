@@ -2,7 +2,7 @@
 ## Title: Azeroth Mentor 5
 ## Notes: The all-in-one WoW Forever companion: dungeons, gear, professions, combat, class guides and UI options. Type /am5.
 ## Author: byrd90
-## Version: 5.0.749
+## Version: 5.0.750
 ## SavedVariables: AzerothMentor5DB, AzerothMentor5Data, AzerothMentorData
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 

@@ -375,6 +375,76 @@ do
     else btn:SetAttribute("type1", "spell"); btn:SetAttribute("spell1", nameOf(29166, "Innervate")); btn:SetAttribute("unit", who.unit) end
     btn.nm:SetText(A.ClassText(short(who.name), who.class)); btn:Show(); D.InnLight(); innCooldown()
   end
+  -- ---- Shift (5.0.750): a button for every form you know, and one that picks the form ----
+  -- The list comes from the game (GetShapeshiftFormInfo), so new forms appear by themselves. The buttons are the game's own secure ones: one press, one change, also in a fight.
+  local bar, fb = nil, {}
+  local FORMS = { [5487] = "bear", [9634] = "bear", [768] = "cat", [783] = "travel", [1066] = "aqua", [24858] = "moon" }
+  function D.Forms()
+    local out = {}
+    for i = 1, A.Num(A.Safe(_G.GetNumShapeshiftForms)) or 0 do
+      local ic, active, _, id = A.Safe(_G.GetShapeshiftFormInfo, i); id = A.Num(id); local nm = id and nameOf(id)
+      if nm then out[#out + 1] = { i = i, id = id, name = nm, icon = ic or iconOf(id), kind = FORMS[id], active = A.IsSecret(active) == false and active == true } end
+    end
+    return out
+  end
+  -- which form to fight in: your choice, else bear for a tank, moonkin when known, cat, bear
+  local function fightForm(by)
+    local w = g("fight"); if w and w ~= "auto" and by[w] then return by[w] end
+    if by.bear and A.Safe(_G.UnitGroupRolesAssigned, "player") == "TANK" then return by.bear end
+    return by.moon or by.cat or by.bear
+  end
+  function D.AutoMacro(list)
+    local by = {}; for _, f in ipairs(list) do if f.kind then by[f.kind] = f end end
+    local f, t = fightForm(by), {}
+    if by.aqua then t[#t + 1] = "[noform,swimming] " .. by.aqua.name end
+    if f then t[#t + 1] = "[noform,combat] " .. f.name end
+    if by.travel then t[#t + 1] = "[noform,outdoors] " .. by.travel.name end
+    if by.cat or f then t[#t + 1] = "[noform] " .. (by.cat or f).name end
+    return #t > 0 and "/cast " .. table.concat(t, "; ") .. "\n/cancelform [form]" or nil      -- leaving comes last: in a form only that line does anything
+  end
+  local function shiftPlace()
+    if not bar then return end
+    local p = db().shift; bar:ClearAllPoints(); bar:SetScale((tonumber(g("shiftScale")) or 100) / 100)
+    if type(p) == "table" then bar:SetPoint(p[1] or "CENTER", _G.UIParent, p[2] or "CENTER", p[3] or 0, p[4] or 0) else bar:SetPoint("CENTER", _G.UIParent, "CENTER", 0, -180) end
+  end
+  local function shiftButton(n)
+    local b = fb[n]; if b then return b end
+    b = CreateFrame("Button", n == 0 and "AM5ShiftAuto" or "AM5Shift" .. n, bar, "SecureActionButtonTemplate"); fb[n] = b
+    b:SetSize(34, 34); b:RegisterForClicks("AnyUp", "AnyDown"); b:RegisterForDrag("LeftButton")
+    b.on = b:CreateTexture(nil, "BACKGROUND"); b.on:SetPoint("TOPLEFT", -2, 2); b.on:SetPoint("BOTTOMRIGHT", 2, -2); b.on:SetColorTexture(.45, .85, .45, 1); b.on:Hide()
+    b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetAllPoints(); b.ic:SetTexCoord(.08, .92, .08, .92)
+    b:SetScript("OnDragStart", function() if g("shiftLock") ~= true and not A.InCombat() then bar.drag = true; bar:StartMoving() end end)
+    b:SetScript("OnDragStop", function() if not bar.drag then return end bar.drag = nil; bar:StopMovingOrSizing(); local p, _, r, x, y = bar:GetPoint(); db().shift = { p, r, x, y } end)
+    if n == 0 then b.tx = ns.Window.text(b, "GameFontHighlightSmall", "text"); b.tx:SetPoint("BOTTOM", 0, 2); b.tx:SetText("Auto") end
+    b:HookScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(n == 0 and "Auto" or self.nm or "Form", 1, 1, 1)
+      if n == 0 then GameTooltip:AddLine("Leaves your form. When you are in none: the water form while you swim, your fighting form in a fight, Travel Form outdoors, else Cat Form.", .8, .8, .85, true)
+      else GameTooltip:AddLine("Click: change into it. Already in it: leave it.", .8, .8, .85, true) end
+      GameTooltip:AddLine("Drag to move (not in a fight).", .6, .6, .66, true); GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+  end
+  function D.ShiftLight()
+    if not (bar and bar:IsShown()) then return end
+    local at = {}; for _, f in ipairs(D.Forms()) do at[f.i] = f.active end
+    for n, b in pairs(fb) do if n > 0 then if at[b.form] then b.on:Show() else b.on:Hide() end end end
+  end
+  function D.ShiftSetup()
+    if A.InCombat() then D.later = true; return end
+    local L = ns.Modules.IsOn("druid") and g("shift") ~= false and isDruid() and D.Forms() or {}
+    if #L == 0 then if bar then bar:Hide() end return end
+    if not bar then bar = CreateFrame("Frame", "AM5Shift", _G.UIParent); bar:SetFrameStrata("MEDIUM"); bar:SetMovable(true); bar:SetClampedToScreen(true); shiftPlace() end
+    local x, used = 0, {}
+    local function put(n, macro, icon) local b = shiftButton(n); used[n] = true; b:SetAttribute("type1", "macro"); b:SetAttribute("macrotext1", macro); b.ic:SetTexture(icon); b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0); b:Show(); x = x + 39; return b end
+    local auto = g("autoForm") ~= false and #L > 1 and D.AutoMacro(L)
+    if auto then put(0, auto, "Interface\\Icons\\Spell_Nature_Regeneration") end
+    if g("forms") ~= false or not auto then
+      for n, f in ipairs(L) do local b = put(n, ("/cancelform [noform:%d]\n/cast [noform:%d] %s\n/cancelform [form:%d]"):format(f.i, f.i, f.name, f.i), f.icon); b.form, b.nm = f.i, f.name end
+    end
+    for n, b in pairs(fb) do if not used[n] then b:Hide() end end
+    bar:SetSize(math.max(34, x - 5), 34); bar:Show(); D.ShiftLight()
+  end
   -- ---- on and off ----
   local on
   local EV = { "UPDATE_SHAPESHIFT_FORM", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }
@@ -383,8 +453,9 @@ do
     if want and not on then
       on = true; local E = ns.Ev
       local function soon() E.Coalesce("druid", .08, D.Show) end
-      local function inn() E.Coalesce("druidinn", 1, D.InnSetup) end
-      for _, e in ipairs(EV) do E.On(e, "druid", function() if e == "PLAYER_ENTERING_WORLD" then D.shut = nil end soon(); if e == "PLAYER_ENTERING_WORLD" or (e == "PLAYER_REGEN_ENABLED" and D.later) then inn() end end) end
+      local function inn() E.Coalesce("druidinn", 1, function() D.InnSetup(); D.ShiftSetup() end) end
+      E.On("UPDATE_SHAPESHIFT_FORMS", "druid", inn)
+      for _, e in ipairs(EV) do E.On(e, "druid", function() if e == "UPDATE_SHAPESHIFT_FORM" then D.ShiftLight() end if e == "PLAYER_ENTERING_WORLD" then D.shut = nil end soon(); if e == "PLAYER_ENTERING_WORLD" or (e == "PLAYER_REGEN_ENABLED" and D.later) then inn() end end) end
       E.On("UNIT_POWER_UPDATE", "druid", function(_, u, kind)
         if u == "player" then if kind == "MANA" and win and win:IsShown() and win.wantMana or kind == "MANA" and not A.InCombat() and ptype() ~= 0 then soon() end
         elseif who and u == who.unit and kind == "MANA" then E.Coalesce("druidlight", .3, D.InnLight) end
@@ -400,8 +471,9 @@ do
       on = nil
       for _, e in ipairs({ "UPDATE_SHAPESHIFT_FORM", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "UNIT_POWER_UPDATE", "UNIT_AURA", "SPELL_ACTIVATION_OVERLAY_SHOW", "SPELL_ACTIVATION_OVERLAY_HIDE",
         "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "SPELL_UPDATE_COOLDOWN", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "SPELLS_CHANGED" }) do ns.Ev.Off(e, "druid") end
+      ns.Ev.Off("UPDATE_SHAPESHIFT_FORMS", "druid")
     end
-    D.InnSetup(); if btn and not A.InCombat() then innPlace() end D.Show()
+    D.InnSetup(); D.ShiftSetup(); if not A.InCombat() then innPlace(); shiftPlace() end D.Show()
   end
   function D.OnLogin() S.OnChange("druid", "druid", D.Apply); D.Apply() end
   function D.Sample()
@@ -409,7 +481,7 @@ do
     sample = not sample; D.InnSetup(); D.Show()
     if sample then local id = (D.sid or 0) + 1; D.sid = id; ns.Sched.After(20, function() if sample and D.sid == id and not A.InCombat() then sample = false; D.InnSetup(); D.Show() end end) end
   end
-  function D.ResetPlace() db().inn, db().friend = nil, nil; if not A.InCombat() then innPlace(); D.InnSetup() end end
+  function D.ResetPlace() db().inn, db().friend, db().shift = nil, nil, nil; if not A.InCombat() then innPlace(); shiftPlace(); D.InnSetup() end end
   function D.Report()
     local L = { "Druid check", ("on %s, druid %s, listening %s, in combat %s, power type %d, game curves %s"):format(tostring(ns.Modules.IsOn("druid")), tostring(isDruid()), tostring(on == true), tostring(A.InCombat()), ptype(), tostring(curves())) }
     local c, m = A.Num(A.Safe(_G.UnitPower, "player", 0)), A.Num(A.Safe(_G.UnitPowerMax, "player", 0))
@@ -417,6 +489,9 @@ do
     local fr = D.Free(); L[#L + 1] = ("free cast: %s (noticed by %s)"):format(tostring(fr), tostring(how or "nothing"))
     hotNames(); local t = {}; for _, h in ipairs(HOT) do t[#t + 1] = ("%s %d sec"):format(h.name, h.dur) end; L[#L + 1] = "heals timed: " .. table.concat(t, ", ")
     for _, e in ipairs(D.List()) do L[#L + 1] = ("  %s: rejuvenation %s, regrowth %s, wild growth %s"):format(e.who, tostring(e.rejuv and math.ceil(e.rejuv) or "-"), tostring(e.regrowth and math.ceil(e.regrowth) or "-"), tostring(e.wild and math.ceil(e.wild) or "-")) end
+    local fo = D.Forms(); L[#L + 1] = ("Shift buttons: shown %s, forms the game lists: %d"):format(tostring(bar and bar:IsShown() or false), #fo)
+    for _, f in ipairs(fo) do L[#L + 1] = ("  %d %s (%d)%s"):format(f.i, f.name, f.id, f.active and ", in it now" or "") end
+    local am = D.AutoMacro(fo); if am then L[#L + 1] = "  Auto: " .. am:gsub("\n", " / ") end
     local fl = {}; for _, e in ipairs(D.Friends()) do fl[#fl + 1] = e.name .. " (" .. e.class .. ")" end
     L[#L + 1] = ("Innervate: known %s, button shown %s, for %s, choices: %s"):format(tostring(knows(29166)), tostring(btn and btn:IsShown() or false), who and who.name or "nobody", #fl > 0 and table.concat(fl, ", ") or "nobody with mana in the group")
     return table.concat(L, "\n")
@@ -436,6 +511,12 @@ do
     { key = "always", default = false, kind = "check", class = C, label = "Always", tip = "Keep the mana bar in every form, also when your mana is full.", tab = "Window" },
     { key = "free", default = true, kind = "check", class = C, label = "Free", tip = "A green line while Clearcasting makes your next spell or ability cost nothing.", tab = "Window", preview = true },
     { key = "hots", default = true, kind = "check", class = C, label = "Heals", tip = "How long your Rejuvenation, Regrowth and Wild Growth still run, per friend. Timed from your own casts.", tab = "Window", preview = true },
+    { key = "shift", default = true, kind = "check", class = C, label = "Shift", tip = "Buttons to change form, one press each, also in a fight. The form you are in is marked green.", tab = "Shift" },
+    { key = "autoForm", default = true, kind = "check", class = C, label = "Auto", tip = "One button that picks the form: water form while you swim, your fighting form in a fight, Travel Form outdoors, else Cat Form. In a form it leaves it. For a key, make a macro with: /click AM5ShiftAuto", tab = "Shift" },
+    { key = "forms", default = true, kind = "check", class = C, label = "Forms", tip = "A button for every form you know. Off: only the Auto button.", tab = "Shift" },
+    { key = "fight", default = "auto", kind = "choice", class = C, label = "Fight", choices = { { "auto", "By role" }, { "cat", "Cat" }, { "bear", "Bear" }, { "moon", "Moonkin" } }, tip = "The form the Auto button takes in a fight. By role: Bear as a tank, else Moonkin when you know it, else Cat.", tab = "Shift" },
+    { key = "shiftScale", default = 100, kind = "slider", min = 60, max = 180, step = 5, class = C, label = "Size", tip = "How big the shift buttons are, in percent.", tab = "Shift" },
+    { key = "shiftLock", default = false, kind = "check", class = C, label = "Lock", tip = "The shift buttons cannot be dragged.", tab = "Shift" },
     { key = "inn", default = true, kind = "check", class = C, label = "Innervate", tip = "A button for the healer in your group (or somebody else with mana, right-click changes it). It lights up when their mana is low. It never casts by itself.", tab = "Innervate" },
     { key = "innAt", default = 30, kind = "slider", min = 10, max = 70, step = 5, class = C, label = "Below", tip = "Light up when their mana is below this percent.", tab = "Innervate" },
     { key = "innScale", default = 100, kind = "slider", min = 60, max = 180, step = 5, class = C, label = "Size", tip = "How big the Innervate button is, in percent.", tab = "Innervate" },

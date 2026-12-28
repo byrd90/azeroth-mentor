@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Suggests the easiest key for each spell. Loads when Keys is opened or the module is on. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.749
+## Version: 5.0.750
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 
