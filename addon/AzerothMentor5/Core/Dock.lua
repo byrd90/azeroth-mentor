@@ -53,7 +53,8 @@ end
 -- 5.0.739: a card with a cast button is protected in a fight; closing it then was refused by the game and written down as an error each time. It closes when the fight ends.
 local function hideWin(key, c)
   if not (c and c.win) then return end
-  if c.win:IsShown() and ns.Api.InCombat() and c.win.IsProtected and select(1, ns.Api.Safe(c.win.IsProtected, c.win)) then combatQ[key] = false; hookQueue(); return end
+  if not c.win:IsShown() then combatQ[key] = nil; return end      -- 5.0.753: already closed: the game refuses Hide() on a protected card in a fight even then, and wrote down every try
+  if ns.Api.InCombat() and c.win.IsProtected and select(1, ns.Api.Safe(c.win.IsProtected, c.win)) then combatQ[key] = false; hookQueue(); return end
   combatQ[key] = nil; c.win:Hide()
 end
 function K.Snooze(key, mins)
@@ -330,7 +331,13 @@ ns.Cards = ns.Cards or { specs = {}, docked = {}, RefreshDock = function() end,
   Close = function(self, key) self.specs[key] = nil; K.Hide(key) end }
 function K.Hide(key) local c = cards[key]; if c then c.dismissed = nil end hideWin(key, c) K.Layout() end
 function K.Remove(key) local c = cards[key]; if c then c.dismissed = nil; c.spec = nil; hideWin(key, c) end K.Layout() end   -- the reason for the card is gone: no window and no dock tile
-function K.Refresh() for _, key in ipairs(order) do local c = cards[key]; if c and c.win and c.win:IsShown() then fill(c) end end end
+function K.Refresh()
+  for _, key in ipairs(order) do local c = cards[key]
+    if c and c.win and c.win:IsShown() then
+      if ns.Api.InCombat() and c.win.IsProtected and select(1, ns.Api.Safe(c.win.IsProtected, c.win)) then if combatQ[key] == nil and c.spec then combatQ[key] = c.spec; hookQueue() end else fill(c) end
+    end
+  end
+end
 function K.Cards() return order end
 function K.Lines(key) local c = cards[key]; return c and c.spec and c.spec.lineTypes or nil end   -- the line types a card can show or hide (each has its own on/off)
 function K.Info(key) local c = cards[key]; if not c then return nil end return (c.spec and c.spec.title) or key, c.spec and c.spec.icon, c.win end

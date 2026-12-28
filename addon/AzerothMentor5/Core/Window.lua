@@ -575,6 +575,15 @@ function W.New(o)
   f.head:EnableMouse(true); f.head:RegisterForDrag("LeftButton")
   -- a window that holds secure buttons (Fishing panel) is protected: the game refuses to start or stop its move in combat and logs "blocked", so that waits until combat ends
   local function guarded() return _G.InCombatLockdown and _G.InCombatLockdown() and f.IsProtected and f:IsProtected() end
+  -- 5.0.753: the game also refuses to close such a window in a fight, even one that is closed already. It closes when the fight ends.
+  local rawHide = f.Hide
+  f.Hide = function(self)
+    if not guarded() then f.hideWait = nil; return rawHide(self) end
+    if not f:IsShown() or f.hideWait then return end
+    f.hideWait = true
+    local id = "hidewait" .. tostring(o.key)
+    ns.Ev.On("PLAYER_REGEN_ENABLED", id, function() ns.Ev.Off("PLAYER_REGEN_ENABLED", id); if f.hideWait then f.hideWait = nil; pcall(rawHide, f) end end)
+  end
   local dragStop
   -- the window follows the cursor itself (not the game's StartMoving, which stuck on one axis for some windows). It also ends the drag as soon as the
   -- mouse button is up, so a missed drag-stop can never leave the window "dragging" and deaf to refreshes.
@@ -615,7 +624,7 @@ function W.New(o)
   f:RegisterForDrag("LeftButton")                      -- with the title bar hidden, the window is moved by its body and its options open with a right-click
   f:SetScript("OnDragStart", function() if c.notitle then dragStart() end end); f:SetScript("OnDragStop", function() if f.dragging then dragStop() end end)
   f:HookScript("OnMouseUp", function(s, btn) if btn == "RightButton" and c.notitle then W.Options(s) end end)
-  f.close = W.Button(f.head, "x", function() f:Hide() end, 22, 18); f.close:SetPoint("RIGHT", -4, 0); f.close.flat = true
+  f.close = W.Button(f.head, "x", function() f:Hide(); if f.hideWait and ns.Say then ns.Say("The game keeps this window open in a fight. It closes when the fight ends.") end end, 22, 18); f.close:SetPoint("RIGHT", -4, 0); f.close.flat = true
   f.opt = W.Button(f.head, "", function() W.Options(f) end, 26, 18); f.opt:SetPoint("RIGHT", f.close, "LEFT", -4, 0); f.opt.flat = true
   f.opt.cog = f.opt:CreateTexture(nil, "OVERLAY"); f.opt.cog:SetSize(14, 14); f.opt.cog:SetPoint("CENTER"); f.opt.cog:SetTexture("Interface\\Buttons\\UI-OptionsButton"); f.opt.cog:SetVertexColor(.75, .77, .85)      -- the same cog as the dock
   f.opt:HookScript("OnEnter", function(s) s.cog:SetVertexColor(1, 1, 1) end); f.opt:HookScript("OnLeave", function(s) s.cog:SetVertexColor(.75, .77, .85) end)
