@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.773", lines = { { "f", "Worth: a banner on top with what everything you looted was worth, how many loots and sources, and what one loot brings on average. Settings: each group's title sits on a wash of your accent colour, and its rule and the section rules fade out to the right" } } },
   { v = "5.0.772", lines = { { "f", "Planner: a banner on top with the profession, your skill as a bar toward 300 and what the rest of the way costs. The picked tab in the main window glows: light in your accent colour rises from its underline" } } },
   { v = "5.0.771", lines = { { "f", "Dock cards: the title bar has a wash of the card's colour that fades out and a soft glow behind its picture, and each row's picture has a glow. The Mail warning card is wider, so its last words are no longer cut off" } } },
   { v = "5.0.770", lines = { { "f", "Home page: a Gold strip under the lists shows what you carry toward your goal, what you hold and what your alts hold, with a bar. Click it to open the Gold guide" } } },
@@ -3492,4 +3493,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.772"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.773"      -- the version of these files (Core/Lazy.lua: Disk)

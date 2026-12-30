@@ -88,7 +88,8 @@ function V:Heading(text)
   local o = take(self, "heading", function() local fs = W.text(self.parent, "GameFontNormal", "text"); local ln = W.fill(self.parent, "ARTWORK", "rule"); return { fs = fs, ln = ln, parts = { fs, ln } } end)
   at(o.fs, 0, self.y); o.fs:SetText(tostring(text):upper()); o.fs:SetTextColor(ns.Theme.C("accent")); o.fs:Show()      -- the section name in the accent colour
   local tw = tonumber(o.fs:GetStringWidth()) or (#tostring(text) * 7)
-  o.ln:ClearAllPoints(); o.ln:SetPoint("LEFT", o.fs, "RIGHT", 8, 0); o.ln:SetSize(math.max(10, self.w - tw - 8), 3); o.ln:Show()   -- the section name, then a 2px rule to the edge
+  o.ln:ClearAllPoints(); o.ln:SetPoint("LEFT", o.fs, "RIGHT", 8, 0); o.ln:SetSize(math.max(10, self.w - tw - 8), 3); o.ln:Show()
+  do local ar, ag, ab = ns.Theme.C("accent"); W.Grad(o.ln, "H", ar, ag, ab, .85, ar, ag, ab, 0) end      -- 5.0.773: the rule starts in the accent colour and fades out   -- the section name, then a 2px rule to the edge
   self.y = self.y + RS()
 end
 function V:Divider() newRow(self); local o = take(self, "divider", function() local ln = W.fill(self.parent, "ARTWORK", "line"); return { ln = ln, parts = { ln } } end); o.ln:ClearAllPoints(); o.ln:SetPoint("TOPLEFT", 0, -(self.y + 3)); o.ln:SetSize(self.w, 1); o.ln:Show(); self.y = self.y + 8 end
@@ -357,13 +358,15 @@ function V:Card(title)
     local edge = W.RTex(self.parent, "BACKGROUND", -3, "card", { plus = 1 }); local fill = W.RTex(self.parent, "BACKGROUND", -2, "card")      -- 5.0.751: rounded, like every other card
     local chip = self.parent:CreateTexture(nil, "ARTWORK"); local ln = self.parent:CreateTexture(nil, "ARTWORK")
     local fs = W.text(self.parent, "GameFontNormal", "text")
-    return { edge = edge, fill = fill, chip = chip, ln = ln, fs = fs, parts = { edge, fill, chip, ln, fs } }
+    local wash = self.parent:CreateTexture(nil, "BACKGROUND", nil, -1)      -- 5.0.773: light in the accent colour behind the card's title
+    return { edge = edge, fill = fill, chip = chip, ln = ln, fs = fs, wash = wash, parts = { edge, fill, chip, ln, fs, wash } }
   end)
   local ar, ag, ab = ns.Theme.C("accent")
   self.cardO, self.cardY, self.cardW, self.cardX = o, self.y, colW, cx
   o.chip:ClearAllPoints(); o.chip:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 10, -(self.y + 9)); o.chip:SetSize(3, 12); o.chip:SetColorTexture(ar, ag, ab, 1); o.chip:Show()
   o.fs:ClearAllPoints(); o.fs:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 20, -(self.y + 8)); o.fs:SetText(tostring(title or "")); o.fs:SetTextColor(ar, ag, ab); o.fs:Show()
-  o.ln:ClearAllPoints(); o.ln:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 10, -(self.y + 28)); o.ln:SetSize(self.cardW - 20, 2); o.ln:SetColorTexture(ar, ag, ab, .45); o.ln:Show()
+  o.ln:ClearAllPoints(); o.ln:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 10, -(self.y + 28)); o.ln:SetSize(self.cardW - 20, 2); W.Grad(o.ln, "H", ar, ag, ab, .8, ar, ag, ab, 0); o.ln:Show()
+  if o.wash then o.wash:ClearAllPoints(); o.wash:SetPoint("TOPLEFT", self.parent, "TOPLEFT", cx + 4, -(self.y + 3)); o.wash:SetSize(self.cardW - 8, 25); W.Grad(o.wash, "H", ar, ag, ab, .20, ar, ag, ab, 0); o.wash:Show() end
   self.y = self.y + 32
   PX, self.nostripe = cx + 10, true
   self.w = self.cardW - 20

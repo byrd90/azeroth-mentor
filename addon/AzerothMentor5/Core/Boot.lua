@@ -1,6 +1,6 @@
 -- Core/Boot: the namespace, the version, one error funnel, and the lazy loader for modules. Nothing here talks to the game's UI.
 local _, ns = ...
-ns.version = "5.0.772"
+ns.version = "5.0.773"
 _G.AzerothMentor5NS = ns       -- load-on-demand companion folders read the shared table from here
 ns.mods = ns.mods or {}      -- module bodies registered by name; loaded on first ns.Need(name)
 ns.loaded = ns.loaded or {}
@@ -15,7 +15,7 @@ function ns.MarkBase(name)
 end
 local mcCache, mcN
 function ns.MarkCosts()
-  if mcCache and mcN == #ns.marks then return mcCache end      -- 5.0.772: the report asked for this list several times in one go; the answer only changes when a mark is added
+  if mcCache and mcN == #ns.marks then return mcCache end      -- 5.0.773: the report asked for this list several times in one go; the answer only changes when a mark is added
   local out, prev = {}, nil
   for _, m in ipairs(ns.marks) do
     if not m.base then
@@ -54,7 +54,7 @@ function ns.Err(label, e)
   ns.errors[n] = ns.errBase
   ns.Log("ERROR " .. tostring(label) .. ": " .. tostring(e))
   if tostring(e):find("ran too long", 1, true) and ns.Ev and ns.Ev.Note then ns.Ev.Note("script ran too long in " .. tostring(label) .. ": " .. tostring(e):sub(1, 160)) end      -- kept, with the feature's name
-  local x = rawget(ns, "Sender"); if x then pcall(x.OnError, "AzerothMentor5") end      -- 5.0.772 Share: may ask once whether reports may be sent
+  local x = rawget(ns, "Sender"); if x then pcall(x.OnError, "AzerothMentor5") end      -- 5.0.773 Share: may ask once whether reports may be sent
 end
 
 -- run f and funnel its error; returns ok, result

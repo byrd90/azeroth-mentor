@@ -317,11 +317,29 @@ function Wt.HereReport()
   return ("Here check\nForeverDB: %s | drop index: %s\nZone map: %s (%s)\nCreatures with a spawn here: %d | objects: %d\nRows built: %d | key %s"):format(tostring(F and F.Installed()), tostring(F and F.Ready()), tostring(map), map and mapName(map) or "?", t and #t.c or 0, t and #t.o or 0, here.rows and #here.rows or 0, tostring(here.key))
 end
 local win
-function Wt.Paint() if win then win:Set((rows[win.tab] or rows.mob)(), 0) end end
+-- 5.0.773: a banner on top of the window: how much was written down, and what all of it was worth
+local function banner()
+  if not ns.PageList and ns.Load then pcall(ns.Load, "ui") end
+  local PLs = ns.PageList; if not (PLs and PLs.Hero and win.body) then return end
+  local hh = win.whero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.whero = hh end
+  local w = math.max(300, (tonumber(win:GetWidth()) or 660) - 16)
+  hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); hh:SetSize(w, 94); hh:Show()
+  local n, loots, copper, best, bestC = 0, 0, 0, nil, 0
+  for name, e in pairs(db().src or {}) do
+    local c = (tonumber(e.c) or 0) + (tonumber(e.v) or 0); n = n + 1; loots = loots + (tonumber(e.n) or 0); copper = copper + c
+    if c > bestC then best, bestC = e.name or name, c end
+  end
+  PLs.Hero(hh, { icon = "Interface\\Icons\\INV_Misc_Coin_02", a = A.Money(copper), b = n == 0 and "Loot something and it is counted here" or ("looted from " .. n .. (n == 1 and " source" or " sources")),
+    chips = { { "Loots", tostring(loots), { .45, .8, 1 }, { "Loots", "How many times you looted something that was written down." } },
+      { "Sources", tostring(n), { .6, .9, .5 }, { "Sources", "Mobs, nodes and chests Mentor has a worth for." } },
+      { "Each", loots > 0 and A.Money(math.floor(copper / loots)) or "-", { 1, .82, .3 }, { "Each", "What one loot was worth on average." } } },
+    tint = { 1, .82, .3 } }, w)
+end
+function Wt.Paint() if win then pcall(banner); win:Set((rows[win.tab] or rows.mob)(), 0) end end
 function Wt.Open(tab)
   if not on() then return end
   if not win then
-    win = ns.LineWin.New({ key = "worth", compact = true, title = "Worth", w = 660, rows = 14, aw = 430, empty = "Nothing looted yet. Loot something and it shows up here.",
+    win = ns.LineWin.New({ key = "worth", compact = true, title = "Worth", w = 660, rows = 14, aw = 430, headH = 100, empty = "Nothing looted yet. Loot something and it shows up here.",
       -- 5.0.640: seven tabs fit one row (they wrapped to two), each with an icon and a one-word name
       tabs = { { "here", "Here", "Interface\\Icons\\INV_Misc_Map_01" }, { "route", "Route", "Interface\\Icons\\Ability_Hunter_Pathfinding" }, { "mob", "Mobs", "Interface\\Icons\\Ability_Creature_Cursed_02" },
         { "gather", "Gather", "Interface\\Icons\\Trade_Herbalism" }, { "nodes", "Nodes", "Interface\\Icons\\Trade_Mining" }, { "finds", "Finds", "Interface\\Icons\\INV_Box_01" }, { "zones", "Zones", "Interface\\Icons\\INV_Misc_Spyglass_02" } }, onTab = function(k) win.tab = k; Wt.Paint() end, foot = { { "Refresh", function() here.key = nil; here.rows = nil; Wt.Paint() end } } })
