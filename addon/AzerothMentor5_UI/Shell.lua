@@ -1023,16 +1023,38 @@ local function charInfo(f, a, w, y)
   local function str(v) return type(v) == "string" and v ~= "" and v or nil end
   local cells = {}
   local race = str(g("UnitRace", "player")); local fac = str(g("UnitFactionGroup", "player"))
-  cells[#cells + 1] = { "Name", (P.name or "?") .. "  (level " .. (P.level or 0) .. ")" }
-  cells[#cells + 1] = { "Class", (race or "?") .. " " .. (P.class or "") }
+  -- 5.0.767: a banner on top: your name, level, race and class, where you are, an experience bar, and chips for money, item level and rested.
+  -- What the banner shows is no longer repeated in the card under it.
+  local banner = ns.PageList and ns.PageList.Hero
+  if banner then
+    local m0 = tonumber(g("GetMoney")); local _, il0 = g("GetAverageItemLevel")
+    local hh = f.chero; if not hh then hh = CreateFrame("Frame", nil, f.page); f.chero = hh end
+    hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", f.page, "TOPLEFT", 0, -y); hh:SetSize(w, 96); hh:Show()
+    local key = type(P.classKey) == "string" and P.classKey:upper() or nil; local cc = key and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[key]
+    local xp0, mx0 = tonumber(g("UnitXP", "player")), tonumber(g("UnitXPMax", "player")); local rest0 = tonumber(g("GetXPExhaustion"))
+    local has = xp0 and mx0 and mx0 > 0
+    local chips = {}
+    if m0 then chips[#chips + 1] = { "Money", (m0 >= 10000 and (math.floor(m0 / 10000) .. "g ") or "") .. (math.floor(m0 / 100) % 100) .. "s", { 1, .82, .3 }, { "Money", ("%dg %ds %dc"):format(math.floor(m0 / 10000), math.floor(m0 / 100) % 100, m0 % 100) } } end
+    if tonumber(il0) and tonumber(il0) > 0 then chips[#chips + 1] = { "Item level", tostring(math.floor(tonumber(il0) + .5)), { .45, .72, 1 }, { "Item level", "The average of what you wear." } } end
+    if has then chips[#chips + 1] = { "Rested", rest0 and rest0 > 0 and (math.floor(rest0 / mx0 * 100 + .5) .. "%") or "none", rest0 and rest0 > 0 and { .38, .85, .42 } or { .5, .5, .5 }, { "Rested", rest0 and rest0 > 0 and (rest0 .. " experience at double speed.") or "Rest in an inn or a city to build it up." } } end
+    local tintc = cc and { cc.r or .6, cc.g or .6, cc.b or .7 } or nil
+    banner(hh, { icon = key and ("Interface\\Icons\\ClassIcon_" .. key:sub(1, 1) .. key:sub(2):lower()) or nil, tint = tintc,
+      a = P.name or "?", b = ("Level %s %s %s   %s%s"):format(tostring(P.level or 0), race or "", P.class or "", P.zone ~= "" and P.zone or "", (g("IsResting") == true) and " (resting)" or ""), chips = chips,
+      bar = has and xp0 / mx0 or nil, barl = has and (math.floor(xp0 / mx0 * 100 + .5) .. "% to level " .. ((tonumber(P.level) or 0) + 1)) or nil, barr = has and ((mx0 - xp0) .. " experience to go") or nil }, w, tintc)
+    y = y + 104
+  else
+    if f.chero then f.chero:Hide() end
+    cells[#cells + 1] = { "Name", (P.name or "?") .. "  (level " .. (P.level or 0) .. ")" }
+    cells[#cells + 1] = { "Class", (race or "?") .. " " .. (P.class or "") }
+    cells[#cells + 1] = { "Zone", (P.zone ~= "" and P.zone or "?") .. ((g("IsResting") == true) and "  (resting)" or ""), wide = w < 520 }
+  end
   if fac then cells[#cells + 1] = { "Faction", fac } end
   cells[#cells + 1] = { "Guild", str(g("GetGuildInfo", "player")) or "None" }
-  cells[#cells + 1] = { "Zone", (P.zone ~= "" and P.zone or "?") .. ((g("IsResting") == true) and "  (resting)" or ""), wide = w < 520 }
   cells[#cells + 1] = { "Hearth", str(g("GetBindLocation")) or "Not set", wide = w < 520 }
   local xp, mx = tonumber(g("UnitXP", "player")), tonumber(g("UnitXPMax", "player"))
-  if xp and mx and mx > 0 then local rest = tonumber(g("GetXPExhaustion")); cells[#cells + 1] = { "Experience", ("%d / %d (%d%%)"):format(xp, mx, math.floor(xp / mx * 100 + .5)) .. (rest and rest > 0 and ("  rested " .. rest) or ""), wide = true } end
-  local m = tonumber(g("GetMoney")); if m then cells[#cells + 1] = { "Money", ("%dg %ds %dc"):format(math.floor(m / 10000), math.floor(m / 100) % 100, m % 100) } end
-  local _, ilEq = g("GetAverageItemLevel"); if tonumber(ilEq) and tonumber(ilEq) > 0 then cells[#cells + 1] = { "Item level", ("%d worn"):format(math.floor(tonumber(ilEq) + .5)) } end
+  if xp and mx and mx > 0 and not banner then local rest = tonumber(g("GetXPExhaustion")); cells[#cells + 1] = { "Experience", ("%d / %d (%d%%)"):format(xp, mx, math.floor(xp / mx * 100 + .5)) .. (rest and rest > 0 and ("  rested " .. rest) or ""), wide = true } end
+  local m = tonumber(g("GetMoney")); if m and not banner then cells[#cells + 1] = { "Money", ("%dg %ds %dc"):format(math.floor(m / 10000), math.floor(m / 100) % 100, m % 100) } end
+  local _, ilEq = g("GetAverageItemLevel"); if tonumber(ilEq) and tonumber(ilEq) > 0 and not banner then cells[#cells + 1] = { "Item level", ("%d worn"):format(math.floor(tonumber(ilEq) + .5)) } end
   -- professions and other characters: from the same sources the Alts page uses (the skill-line scan found none on this build)
   do
     local prl = {}
@@ -2047,6 +2069,7 @@ function S.Layout()
   hpush()
   if f.gback then f.gback:Hide() end      -- the Back button of a combined tile's page; the page that needs it shows it again
   if f.cinfo then f.cinfo:Hide() end      -- the Character card belongs to the Me page only
+  if f.chero then f.chero:Hide() end
   if f.cdoll then f.cdoll:Hide() end      -- and so does the paperdoll
   local c = cfg()
   local icons = ns.Window.cfg("shell").icons and true or false
