@@ -70,7 +70,7 @@ function LW.New(opt)
     r.bg = W.fill(r, "BACKGROUND", "btn", 0); r.bg:SetAllPoints()
     r.sel = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.sel:SetAllPoints(); r.sel:Hide()                       -- e.sel (picked) and e.btn (an action row): an accent tint
     r.bar = r:CreateTexture(nil, "ARTWORK"); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetPoint("BOTTOMLEFT", 0, 0); r.bar:SetWidth(3); r.bar:Hide()   -- the picked row's accent edge
-    r.hl = r:CreateTexture(nil, "BACKGROUND", nil, 3); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, .07); r.hl:Hide()   -- hover, on rows you can click
+    r.hl = r:CreateTexture(nil, "BACKGROUND", nil, 3); r.hl:SetAllPoints(); do local ar, ag, ab = ns.Theme.C("accent"); W.Grad(r.hl, "H", ar, ag, ab, .26, ar, ag, ab, .03) end; r.hl:Hide()      -- 5.0.778: the row under the mouse is washed in the accent colour   -- hover, on rows you can click
     r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(RH > 22 and RH - 6 or 16, RH > 22 and RH - 6 or 16); r.icon:SetPoint("LEFT", 4, 0)
     r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
     r.b = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.b:SetJustifyH("LEFT"); r.b:SetWordWrap(false)

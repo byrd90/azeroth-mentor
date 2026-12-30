@@ -548,6 +548,14 @@ function K.Layout()
         s.bg:SetColorTexture(pr + (r - pr) * k, pg + (g - pg) * k, pb + (bl - pb) * k, 1); s.edge:SetColorTexture(pr + (r - pr) * k * 3, pg + (g - pg) * k * 3, pb + (bl - pb) * k * 3, 1) end
     end
     b.paintBg(b)
+    -- 5.0.778: a tile with something to tell (a count, or a card that needs you) is lit from below in its colour
+    do
+      local lc = it.alert or ((it.badge ~= nil and not it.dim) and { ns.Theme.C("accent") }) or nil
+      if lc and not b.lift then b.lift = b:CreateTexture(nil, "OVERLAY", nil, -1); b.lift:SetBlendMode("ADD"); b.lift:SetPoint("BOTTOMLEFT", 2, 2); b.lift:SetPoint("BOTTOMRIGHT", -2, 2) end
+      if b.lift then
+        if lc then b.lift:SetHeight(math.max(6, math.floor((tonumber(b:GetHeight()) or 28) * .6))); ns.Window.Grad(b.lift, "V", lc[1], lc[2], lc[3], it.alert and .5 or .32, lc[1], lc[2], lc[3], 0); b.lift:Show() else b.lift:Hide() end
+      end
+    end
     local bd = it.badge and tostring(it.badge) or nil
     b.bd:SetShown(bd ~= nil); b.bt:SetShown(bd ~= nil)
     if bd then   -- the badge is a small tag inside the bottom edge of the tile, as wide as its text, so a word like REC or PvP never spills over the icon
