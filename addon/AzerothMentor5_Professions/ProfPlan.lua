@@ -366,14 +366,17 @@ function PP.All(key)
   for _, st in ipairs(g.steps or {}) do
     if st.train then
       local done = max > st.at
-      rows[#rows + 1] = { a = (done and "|cff808590" or "|cffffd24d") .. st.train .. "|r", b = done and "|cff808590done|r" or ("|cffffd24dat " .. st.at .. "|r"), tip = { st.train, ("Skill %d, character level %d, %s"):format(st.need or st.at, st.lvl or 0, tostring(st.cost or "?")) } }
+      rows[#rows + 1] = { a = (done and "|cff808590" or "|cffffd24d") .. st.train .. "|r", b = done and "|cff808590done|r" or ("|cffffd24dat " .. st.at .. "|r"), right = true, accent = (not done) and { 1, .82, .3 } or nil, tip = { st.train, ("Skill %d, character level %d, %s"):format(st.need or st.at, st.lvl or 0, tostring(st.cost or "?")) } }
     else
       local done, now = st.t <= skill and st ~= cur, st == cur; local from = now and math.max(skill, st.f) or st.f; local n = done and st.n or P.Remaining(st, skill); local c = R.Craft(st); if not done then if c then sum = sum + c * n else none = true end end
       local tip = { st.r, ("Skill %d to %d: about %d crafts"):format(from, st.t, n), st.y and ("Orange to %d, yellow to %d, green to %d, then grey."):format(st.y, st.gn, st.gr) or nil }
       for _, r in ipairs(st.re or {}) do local u, src = unit(r[3], r[1]); tip[#tip + 1] = ("  %d x %s%s"):format(r[2], r[1], u and ("   " .. money(u) .. " each, " .. src) or "") end
       if st.learn == "pattern" and st.note ~= "" and not P.RecipeDone(st) then tip[#tip + 1] = st.note end
       local col = done and "|cff808590" or now and "|cff60d060" or "|cffffffff"
-      rows[#rows + 1] = { a = ("%s%d-%d  %s x%d|r"):format(col, from, st.t, st.r, n), b = done and "|cff808590done|r" or c and money(math.floor(c * n)) or "|cffa0a0a0no price|r", icon = st.it and ns.ProfOverlays and ns.ProfOverlays.IconOf(st.it) or nil, tip = tip }
+      rows[#rows + 1] = { a = ("%s%d-%d  %s x%d|r"):format(col, from, st.t, st.r, n), b = done and "|cff808590done|r" or c and money(math.floor(c * n)) or "|cffa0a0a0no price|r", icon = st.it and ns.ProfOverlays and ns.ProfOverlays.IconOf(st.it) or nil, tip = tip, right = true,
+        -- 5.0.774: the route reads as a trail: done steps are a full dim bar, yours is lit green with a bar as long as the part you have done
+        accent = (now or (not done and skill >= st.f and skill < st.t)) and { .38, .82, .38 } or nil, tint = (now or (not done and skill >= st.f and skill < st.t)) and { .38, .82, .38, .10 } or nil,
+        meter = (done and { 1, { .45, .5, .58 } }) or ((now or (skill >= st.f and skill < st.t)) and { math.max(.03, (skill - st.f) / math.max(1, st.t - st.f)), { .38, .82, .38 } }) or nil }
     end
   end
   rows[#rows + 1] = { head = true, a = "To 300", b = money(math.floor(sum)) .. (none and "  + unpriced" or ""), tip = { "To 300", "What the materials of every step ahead of you cost, if you bought them all today." } }

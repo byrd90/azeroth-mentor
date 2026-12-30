@@ -293,6 +293,24 @@ function W.Button(parent, label, onClick, w, h)
     s.edge:SetColorTexture(ns.Theme.C(s.sel and not s.custom and "accent" or "btnHot")); s.edge:SetAlpha(a)
     if s.primary then s.text:SetTextColor(.1, .06, .08) elseif s.sel and not s.custom then s.text:SetTextColor(ns.Theme.C("accent")) else s.text:SetTextColor(ns.Theme.C("text")) end
   end
+  -- 5.0.774: a button lights up under the mouse: a soft sheen from its top edge and a line of the accent colour along its foot.
+  -- Made only when a button is first pointed at (or is a primary one), so the thousands of buttons nobody touches cost nothing.
+  local paint0 = paint
+  paint = function(s, hot)
+    paint0(s, hot)
+    local lit = hot or s.primary
+    if lit and not s.sheen then
+      s.sheen = s:CreateTexture(nil, "ARTWORK", nil, -1); s.sheen:SetPoint("TOPLEFT", 3, -2); s.sheen:SetPoint("TOPRIGHT", -3, -2)
+      s.foot = s:CreateTexture(nil, "ARTWORK", nil, -1); s.foot:SetPoint("BOTTOMLEFT", 5, 1); s.foot:SetPoint("BOTTOMRIGHT", -5, 1); s.foot:SetHeight(1)
+    end
+    if s.sheen then
+      local h0 = tonumber((s:GetHeight())) or 20
+      if lit and h0 >= 14 then
+        s.sheen:SetHeight(math.max(4, math.floor(h0 * .5))); W.Grad(s.sheen, "V", 1, 1, 1, 0, 1, 1, 1, s.down and .04 or (hot and .13 or .08)); s.sheen:Show()
+        local ar, ag, ab = ns.Theme.C("accent"); s.foot:SetColorTexture(ar, ag, ab, (hot and not s.primary) and .85 or 0); s.foot:Show()
+      else s.sheen:Hide(); s.foot:Hide() end
+    end
+  end
   b.paint = paint
   ns.Theme.Watch(b, function(s) paint(s, s.hot); pcall(place, s) end)      -- a theme switch can change the label's font: centre it again
   -- 5.0.383: every button has a tooltip. This one comes from its label and is shown first; a button with its own tooltip (W.Tip or a hook) sets the owner again and replaces it.
