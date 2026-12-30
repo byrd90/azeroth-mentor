@@ -352,15 +352,15 @@ do
     local L, have, goal = {}, G.Money(g), G.Goal(g)
     local list, ahT, venT = G.Sell(g)
     local step = 0
-    local function add(text, b, tip, click, icon) step = step + 1; L[#L + 1] = { a = ("|cffffd24d%d|r  %s"):format(step, text), b = b, tip = tip, click = click, icon = icon } end
-    L[#L + 1] = { a = ("Goal %s"):format(money(goal)) .. grey("   click to change"), icon = IC .. "INV_Misc_Coin_17",
+    local function add(text, b, tip, click, icon, amt) step = step + 1; L[#L + 1] = { a = ("|cffffd24d%d|r  %s"):format(step, text), b = b, tip = tip, click = click, icon = icon, k = "step", n = step, title = text, amt = amt } end
+    L[#L + 1] = { k = "goal", a = ("Goal %s"):format(money(goal)) .. grey("   click to change"), icon = IC .. "INV_Misc_Coin_17",
       tip = { "Goal", "Click: change the goal for this character (" .. table.concat(PRESETS, ", ") .. " gold). The Goal setting is the start value for every character." },
       click = function() local cur, nx = goal / 10000, PRESETS[1]; for _, p in ipairs(PRESETS) do if p > cur then nx = p; break end end db().goal[g] = nx; G.Paint() end }
     if gg("mount") ~= false and (c.level or 0) <= 40 then
       local cm = CLASSMOUNT[c.class or ""]
-      if cm then L[#L + 1] = { a = ("|cff7dff8aMount: free.|r Your class quest %s gives the %s at level 40."):format(cm[2], cm[1]), icon = IC .. "Spell_Nature_Swiftness",
+      if cm then L[#L + 1] = { k = "mount", free = true, a = ("|cff7dff8aMount: free.|r Your class quest %s gives the %s at level 40."):format(cm[2], cm[1]), icon = IC .. "Spell_Nature_Swiftness",
         tip = { "Mount", "Guides for this game say Warlocks and Paladins get their level 40 mount from a class quest and skip the 100 gold other classes pay. See your class trainer at level 40 to be sure.", "So this goal is yours to set: click the Goal line." } }
-      else L[#L + 1] = { a = "Mount: Apprentice Riding is 100g at level 40 and brings your first mount.", icon = IC .. "Ability_Mount_RidingHorse", tip = { "Mount", "It is 90 gold when you are Honored with your own race's faction. Extra colours cost more." } } end
+      else L[#L + 1] = { k = "mount", a = "Mount: Apprentice Riding is 100g at level 40 and brings your first mount.", icon = IC .. "Ability_Mount_RidingHorse", tip = { "Mount", "It is 90 gold when you are Honored with your own race's faction. Extra colours cost more." } } end
     end
     local age = G.Age()
     if not (ns.Prices and ns.Prices.HasOther and ns.Prices.HasOther()) and (not age or age > 3 * 86400) then
@@ -368,16 +368,16 @@ do
     end
     if ahT > 0 then
       local top = {}; for _, e in ipairs(list) do if e.ah and not e.use and #top < 3 then top[#top + 1] = e.it.name end end
-      add("Auction what you hold: " .. table.concat(top, ", ") .. (#top > 0 and " ..." or ""), "|cff60d060+" .. plain(ahT) .. "|r", { "Sell", "Items in your bags, bank and mail that sell for more on the Auction House than at a vendor, after the 5% cut. Click: the list." }, go("sell", g), IC .. "INV_Misc_Coin_02")
+      add("Auction what you hold: " .. table.concat(top, ", ") .. (#top > 0 and " ..." or ""), "|cff60d060+" .. plain(ahT) .. "|r", { "Sell", "Items in your bags, bank and mail that sell for more on the Auction House than at a vendor, after the 5% cut. Click: the list." }, go("sell", g), IC .. "INV_Misc_Coin_02", ahT)
     end
-    if venT > 0 then add("Vendor the rest", "|cff60d060+" .. plain(venT) .. "|r", { "Vendor", "Items that no auction beats. Your profession materials are left out (Keep setting). Click: the list." }, go("sell", g), IC .. "INV_Misc_Bag_10") end
+    if venT > 0 then add("Vendor the rest", "|cff60d060+" .. plain(venT) .. "|r", { "Vendor", "Items that no auction beats. Your profession materials are left out (Keep setting). Click: the list." }, go("sell", g), IC .. "INV_Misc_Bag_10", venT) end
     local crafts, cT, cN = G.Craft(g), 0, nil
     for _, e in ipairs(crafts) do if e.can > 0 and e.add > 0 then cT = cT + e.add * e.can; cN = cN or e.name end end
-    if cT > 0 then add("Craft before you sell: " .. cN, "|cff60d060+" .. plain(cT) .. "|r", { "Craft", "Made from materials you already own, these sell for more than the materials do raw. Click: the list." }, go("craft", g), IC .. "Trade_Tailoring")
+    if cT > 0 then add("Craft before you sell: " .. cN, "|cff60d060+" .. plain(cT) .. "|r", { "Craft", "Made from materials you already own, these sell for more than the materials do raw. Click: the list." }, go("craft", g), IC .. "Trade_Tailoring", cT)
     elseif crafts[1] and crafts[1].profit > 0 then add("Buy and craft: " .. crafts[1].name, "|cff60d060+" .. plain(crafts[1].profit) .. "|r each", { "Craft", "Buying the materials and selling the result leaves this much per craft at your prices. Click: the list." }, go("craft", g), IC .. "Trade_Tailoring") end
     local altT, altN = 0, 0
     if gg("alts") ~= false then for _, o in ipairs(G.Chars()) do if o.g ~= g and (not (o.faction and c.faction) or o.faction == c.faction) then local _, a2, v2 = G.Sell(o.g); if a2 + v2 > 0 then altT = altT + a2 + v2; altN = altN + 1 end end end end
-    if altT > 0 then add(("Your %d other character%s hold items to sell"):format(altN, altN == 1 and "" or "s"), "|cff60d060+" .. plain(altT) .. "|r", { "Alts", "Log in on each, sell there or mail the items here. Click: the list by character." }, go("alts", g), IC .. "INV_Letter_15") end
+    if altT > 0 then add(("Your %d other character%s hold items to sell"):format(altN, altN == 1 and "" or "s"), "|cff60d060+" .. plain(altT) .. "|r", { "Alts", "Log in on each, sell there or mail the items here. Click: the list by character." }, go("alts", g), IC .. "INV_Letter_15", altT) end
     local ga = G.Gather(g)
     if ga[1] then add("Gather: " .. ga[1].it.name .. (ga[1].where[1] and (" in " .. ga[1].where[1]) or ""), money(ga[1].it.ah) .. grey(" each"), { "Gather", "The best seller among what you have gathered yourself. Click: the list." }, go("gather", g), ga[1].it.icon) end
     if g == me() then
@@ -386,10 +386,10 @@ do
       local id = G.Ideas(g)[1]; if id and not id.short and id.price > 0 then add("Idea: " .. id.it.name .. grey("  " .. id.d[6]), money(id.price) .. grey(" each"), { "Ideas", "What gold guides for this game say sells, for your level and professions, at your own prices. Click: the list." }, go("ideas", g), id.it.icon) end
     end
     local sum = ahT + venT + cT + altT
-    L[#L + 1] = { a = ("After these: about %s of %s"):format(money(have + sum), money(goal)) .. (have + sum < goal and grey("   left ") .. money(goal - have - sum) or "  |cff60d060goal reached|r"), head = true }
+    L[#L + 1] = { k = "sum", total = have + sum, goal = goal, a = ("After these: about %s of %s"):format(money(have + sum), money(goal)) .. (have + sum < goal and grey("   left ") .. money(goal - have - sum) or "  |cff60d060goal reached|r"), head = true }
     if g == me() then
       local gain, hour = G.Pace()
-      if gain then L[#L + 1] = { a = ("This session %s%s"):format((gain >= 0 and "+" or "-") .. plain(math.abs(gain)), hour and hour > 0 and (grey("   per hour ") .. money(hour) .. (have < goal and grey(("   goal in about %.1f hours of this"):format((goal - have) / hour)) or "")) or "") } end
+      if gain then L[#L + 1] = { k = "pace", a = ("This session %s%s"):format((gain >= 0 and "+" or "-") .. plain(math.abs(gain)), hour and hour > 0 and (grey("   per hour ") .. money(hour) .. (have < goal and grey(("   goal in about %.1f hours of this"):format((goal - have) / hour)) or "")) or "") } end
     end
     return L
   end
@@ -402,50 +402,154 @@ do
       L[#L + 1] = { a = grey("The game is still loading some items...") } end
     return L
   end
-  -- the panel under the tabs: four numbers and a bar toward the goal
-  local CARDS = { { "Have", "What this character carries.", "INV_Misc_Coin_17" }, { "Hold", "What its bags, bank and mail would sell for: Auction House after the cut, the rest at a vendor. Kept materials are left out.", "INV_Misc_Bag_10" },
-    { "Alts", "What your other characters on this side hold, sold the same way.", "INV_Letter_15" }, { "Left", "The goal minus all three. Green when they cover it.", "INV_Misc_PocketWatch_01" } }
-  local function panel()
+  -- ---------- 5.0.760: the look. A header of its own (coin, your gold in big figures, three chips, a bar toward the goal) and the plan as step cards ----------
+  local GOLD, GREEN, BLUE, RED = { 1, .82, .3 }, { .38, .85, .42 }, { .45, .72, 1 }, { 1, .47, .4 }
+  local function fs(parent, font, size) local t = parent:CreateFontString(nil, "OVERLAY", font); if size and t.GetFont and t.SetFont then local f, _, fl = t:GetFont(); if f then pcall(t.SetFont, t, f, size, fl or "") end end if t.SetWordWrap then t:SetWordWrap(false) end return t end
+  local function glow(tex, c, a) tex:SetTexture("Interface\\Cooldown\\star4"); if tex.SetBlendMode then tex:SetBlendMode("ADD") end if tex.SetVertexColor then tex:SetVertexColor(c[1], c[2], c[3], a or .5) end end
+  local function spin(tex, secs) if not tex.CreateAnimationGroup then return end pcall(function() local ag = tex:CreateAnimationGroup(); local an = ag:CreateAnimation("Rotation"); an:SetDegrees(-360); an:SetDuration(secs); ag:SetLooping("REPEAT"); ag:Play() end) end
+  local function tipOn(f, fn)      -- a tooltip whose words are read when you point
+    f:SetScript("OnEnter", function(sf) local t = fn(sf); if not (t and GameTooltip) then return end GameTooltip:SetOwner(sf, "ANCHOR_RIGHT"); GameTooltip:SetText(tostring(t[1] or ""), 1, .82, .3); for i = 2, #t do if t[i] then GameTooltip:AddLine(tostring(t[i]), .85, .85, .85, true) end end GameTooltip:Show() end)
+    f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  end
+  local function width() return math.max(520, (tonumber(win:GetWidth()) or 600) - 16) end
+  local HEROH = 140
+  local function hero()
     if not (win and win.body) then return end
     local h = win.gold
     if not h then
-      h = CreateFrame("Frame", nil, win.body); win.gold = h; h:SetHeight(82); h:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); h:SetPoint("RIGHT", win.body, "RIGHT", -6, 0)
-      h.cards = {}
-      for i, c in ipairs(CARDS) do
-        local f = CreateFrame("Frame", nil, h); h.cards[i] = f; f:SetHeight(48)
-        f.bg = ns.Window.fill(f, "BACKGROUND", "btn", 1, "panel"); f.bg:SetAllPoints()
-        f.edge = f:CreateTexture(nil, "BORDER"); f.edge:SetPoint("TOPLEFT", 0, 0); f.edge:SetPoint("BOTTOMLEFT", 0, 0); f.edge:SetWidth(3)
-        f.ic = f:CreateTexture(nil, "ARTWORK"); f.ic:SetSize(30, 30); f.ic:SetPoint("LEFT", 10, 0); f.ic:SetTexture(IC .. c[3]); f.ic:SetTexCoord(.08, .92, .08, .92)
-        f.l = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.l:SetPoint("TOPLEFT", 48, -7); f.l:SetText(c[1]:upper())
-        f.v = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.v:SetPoint("BOTTOMLEFT", 48, 7)
-        f:EnableMouse(true); ns.Window.Tip(f, c[1], c[2], "ANCHOR_TOP")
+      h = CreateFrame("Frame", nil, win.body); win.gold = h; h:SetHeight(HEROH - 6); h:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2)
+      h.bg = ns.Window.fill(h, "BACKGROUND", "btn", 1, "panel"); h.bg:SetAllPoints()
+      h.wash = h:CreateTexture(nil, "BORDER"); h.wash:SetPoint("TOPLEFT", 2, -2); h.wash:SetPoint("BOTTOMLEFT", 2, 2); h.wash:SetWidth(300); ns.Window.Grad(h.wash, "H", 1, .72, .2, .16, 1, .72, .2, 0)
+      h.top = h:CreateTexture(nil, "ARTWORK"); h.top:SetPoint("TOPLEFT", 8, -1); h.top:SetPoint("TOPRIGHT", -8, -1); h.top:SetHeight(2); ns.Window.Grad(h.top, "H", 1, .82, .3, .9, 1, .82, .3, 0)
+      -- the coin, with two slow stars turning behind it
+      h.star = h:CreateTexture(nil, "ARTWORK", nil, 1); h.star:SetSize(104, 104); h.star:SetPoint("LEFT", -4, 12); glow(h.star, GOLD, .55); spin(h.star, 40)
+      h.star2 = h:CreateTexture(nil, "ARTWORK", nil, 2); h.star2:SetSize(74, 74); h.star2:SetPoint("CENTER", h.star, "CENTER"); glow(h.star2, { 1, .95, .7 }, .35); spin(h.star2, 26)
+      h.coin = h:CreateTexture(nil, "OVERLAY"); h.coin:SetSize(52, 52); h.coin:SetPoint("CENTER", h.star, "CENTER"); h.coin:SetTexture(IC .. "INV_Misc_Coin_17"); h.coin:SetTexCoord(.08, .92, .08, .92)
+      h.ring = h:CreateTexture(nil, "OVERLAY", nil, 2); h.ring:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if h.ring.SetBlendMode then h.ring:SetBlendMode("ADD") end h.ring:SetSize(96, 96); h.ring:SetPoint("CENTER", h.coin, "CENTER"); if h.ring.SetVertexColor then h.ring:SetVertexColor(1, .82, .3, .8) end
+      h.who = fs(h, "GameFontHighlightSmall"); h.who:SetPoint("TOPLEFT", 104, -10)
+      h.big = fs(h, "GameFontNormalHuge", 28); h.big:SetPoint("TOPLEFT", 102, -24)
+      h.goal = CreateFrame("Button", nil, h); h.goal:SetSize(190, 18); h.goal:SetPoint("TOPLEFT", 102, -58)
+      h.goal.t = fs(h.goal, "GameFontDisable"); h.goal.t:SetPoint("LEFT", 2, 0)
+      h.goal.hl = h.goal:CreateTexture(nil, "HIGHLIGHT"); h.goal.hl:SetAllPoints(); h.goal.hl:SetColorTexture(1, .82, .3, .12)
+      h.goal:SetScript("OnClick", function() local g = who or me(); local cur, nx = G.Goal(g) / 10000, PRESETS[1]; for _, p in ipairs(PRESETS) do if p > cur then nx = p; break end end db().goal[g] = nx; G.Paint() end)
+      tipOn(h.goal, function() return { "Goal", "Click: change this character's goal (" .. table.concat(PRESETS, ", ") .. " gold).", "The Goal setting is where every character starts." } end)
+      h.chips = {}
+      for i, c in ipairs({ { "HOLD", "What this character's bags, bank and mail would sell for: Auction House after the cut, the rest at a vendor. Kept materials are left out." }, { "ALTS", "What your other characters on this side hold, sold the same way." }, { "LEFT", "The goal minus what you have, hold and your alts hold. Green when they cover it." } }) do
+        local f = CreateFrame("Frame", nil, h); h.chips[i] = f; f:SetSize(96, 46)
+        f.bg = ns.Window.fill(f, "BACKGROUND", "inset", 1, "panel"); f.bg:SetAllPoints()
+        f.edge = f:CreateTexture(nil, "ARTWORK"); f.edge:SetPoint("TOPLEFT", 6, -1); f.edge:SetPoint("TOPRIGHT", -6, -1); f.edge:SetHeight(2)
+        f.l = fs(f, "GameFontDisableSmall"); f.l:SetPoint("TOP", 0, -8); f.l:SetText(c[1])
+        f.v = fs(f, "GameFontHighlight"); f.v:SetPoint("BOTTOM", 0, 8)
+        f:EnableMouse(true); ns.Window.Tip(f, c[1]:sub(1, 1) .. c[1]:sub(2):lower(), c[2], "ANCHOR_TOP")
       end
-      h.track = ns.Window.fill(h, "BACKGROUND", "inset", 1, "panel"); h.track:SetPoint("BOTTOMLEFT", 0, 4); h.track:SetPoint("BOTTOMRIGHT", 0, 4); h.track:SetHeight(22)
-      h.fill = h:CreateTexture(nil, "ARTWORK"); h.fill:SetPoint("BOTTOMLEFT", 1, 5); h.fill:SetHeight(20)
-      h.more = h:CreateTexture(nil, "BORDER"); h.more:SetPoint("BOTTOMLEFT", 1, 5); h.more:SetHeight(20)
-      h.pct = h:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); h.pct:SetPoint("BOTTOM", h, "BOTTOM", 0, 9)
+      -- the bar: a dark track, a faint green reach (after selling), the gold you have, a spark at its end, quarter marks
+      h.track = ns.Window.fill(h, "BACKGROUND", "inset", 2, "panel"); h.track:SetHeight(18)
+      h.more = h:CreateTexture(nil, "BORDER", nil, 1); h.more:SetHeight(14)
+      h.fill = h:CreateTexture(nil, "ARTWORK"); h.fill:SetHeight(14)
+      h.gloss = h:CreateTexture(nil, "ARTWORK", nil, 2); h.gloss:SetHeight(6); h.gloss:SetColorTexture(1, 1, 1, .16)
+      h.spark = h:CreateTexture(nil, "OVERLAY"); h.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark"); if h.spark.SetBlendMode then h.spark:SetBlendMode("ADD") end h.spark:SetSize(28, 40)
+      h.ticks = {}; for i = 1, 3 do local t = h:CreateTexture(nil, "OVERLAY"); t:SetSize(1, 14); t:SetColorTexture(0, 0, 0, .45); h.ticks[i] = t end
+      h.l1 = fs(h, "GameFontHighlightSmall"); h.l2 = fs(h, "GameFontHighlightSmall"); h.l3 = fs(h, "GameFontDisableSmall")
     end
-    local g = who or me(); local c = char(g)
+    local g = who or me(); local c = char(g); local w = width(); h:SetWidth(w)
     local have, goal = G.Money(g), G.Goal(g)
     local _, ahT, venT = G.Sell(g); local hold, alts = ahT + venT, 0
     for _, o in ipairs(G.Chars()) do if o.g ~= g and (not (o.faction and c.faction) or o.faction == c.faction) then local _, a2, v2 = G.Sell(o.g); alts = alts + a2 + v2 end end
     local left = goal - have - hold - alts
-    local vals = { money(have), "|cff60d060+" .. plain(hold) .. "|r", "|cff60d060+" .. plain(alts) .. "|r", left > 0 and money(left) or "|cff60d060covered|r" }
-    local cr, cg, cb = 1, .82, .3; local col = { { 1, .82, .3 }, { .38, .82, .38 }, { .45, .7, 1 }, left > 0 and { 1, .47, .4 } or { .38, .82, .38 } }
-    local w = math.max(300, tonumber(h:GetWidth()) or 0); if w < 301 then w = (tonumber(win:GetWidth()) or 600) - 14 end
-    local cw = (w - 3 * 6) / 4
-    for i, f in ipairs(h.cards) do f:ClearAllPoints(); f:SetPoint("TOPLEFT", (i - 1) * (cw + 6), 0); f:SetWidth(cw); f.v:SetText(vals[i]); f.edge:SetColorTexture(col[i][1], col[i][2], col[i][3], .9) end
-    local p1, p2 = math.min(1, have / math.max(1, goal)), math.min(1, (have + hold + alts) / math.max(1, goal))
-    ns.Window.Grad(h.fill, "H", 1, .62, .12, 1, cr, cg, cb, 1); h.fill:SetWidth(math.max(1, (w - 2) * p1))
-    h.more:SetColorTexture(.38, .82, .38, .35); h.more:SetWidth(math.max(1, (w - 2) * p2))
-    h.pct:SetText(("%d%% of %s"):format(math.floor(p1 * 100), plain(goal)) .. (p2 > p1 and ("   |cff60d060%d%% after selling|r"):format(math.floor(p2 * 100)) or ""))
+    h.who:SetText(label(c) .. grey(c.g == me() and "" or "   as last seen")); h.big:SetText(money(have)); h.goal.t:SetText("of " .. plain(goal) .. " goal   |cff6f6f6fchange|r")
+    local vals = { "|cff60d96a+" .. plain(hold) .. "|r", "|cff73b8ff+" .. plain(alts) .. "|r", left > 0 and money(left) or "|cff60d96acovered|r" }
+    local cols = { GREEN, BLUE, left > 0 and RED or GREEN }
+    for i, f in ipairs(h.chips) do f:ClearAllPoints(); f:SetPoint("TOPRIGHT", -10 - (3 - i) * 102, -12); f.v:SetText(vals[i]); f.edge:SetColorTexture(cols[i][1], cols[i][2], cols[i][3], .95) end
+    local bw = w - 24; local p1, p2 = math.min(1, have / math.max(1, goal)), math.min(1, (have + hold + alts) / math.max(1, goal))
+    h.track:ClearAllPoints(); h.track:SetPoint("BOTTOMLEFT", 12, 24); h.track:SetWidth(bw)
+    h.more:ClearAllPoints(); h.more:SetPoint("LEFT", h.track, "LEFT", 2, 0); h.more:SetWidth(math.max(1, (bw - 4) * p2)); ns.Window.Grad(h.more, "H", .2, .55, .28, .55, .38, .85, .42, .75)
+    h.fill:ClearAllPoints(); h.fill:SetPoint("LEFT", h.track, "LEFT", 2, 0); h.fill:SetWidth(math.max(2, (bw - 4) * p1)); ns.Window.Grad(h.fill, "H", 1, .55, .1, 1, 1, .88, .35, 1)
+    h.gloss:ClearAllPoints(); h.gloss:SetPoint("TOPLEFT", h.fill, "TOPLEFT", 0, 0); h.gloss:SetWidth(math.max(2, (bw - 4) * p1))
+    h.spark:ClearAllPoints(); h.spark:SetPoint("CENTER", h.fill, "RIGHT", 0, 0)
+    for i, t in ipairs(h.ticks) do t:ClearAllPoints(); t:SetPoint("LEFT", h.track, "LEFT", 2 + (bw - 4) * i / 4, 0) end
+    h.l1:ClearAllPoints(); h.l1:SetPoint("BOTTOMLEFT", 14, 7); h.l1:SetText(("|cffffd24d%d%%|r now"):format(math.floor(p1 * 100)))
+    h.l2:ClearAllPoints(); h.l2:SetPoint("BOTTOMLEFT", 14 + math.min(bw - 210, math.max(70, (bw - 4) * p2 - 120)), 7); h.l2:SetText(p2 > p1 and ("|cff60d96a%d%% after selling|r"):format(math.floor(p2 * 100)) or "")
+    h.l3:ClearAllPoints(); h.l3:SetPoint("BOTTOMRIGHT", -14, 7); h.l3:SetText("goal " .. plain(goal))
   end
-  G.Panel = panel
-  function G.Paint() if win then win:Set(G.Rows(win.tab or "plan"), 0); panel() end end
+  G.Panel = hero
+  -- the plan as cards: a number, a picture, what to do, why, and the gold it brings in one right-hand column with its share of the goal
+  local CH, GAP = 46, 4
+  local function card(i)
+    local host = win.cardHost
+    if not host then host = CreateFrame("Frame", nil, win.body); win.cardHost = host; host.pool = {}; if host.SetFrameLevel and win.body.GetFrameLevel then host:SetFrameLevel((win.body:GetFrameLevel() or 1) + 8) end end
+    local c = host.pool[i]; if c then return c end
+    c = CreateFrame("Button", nil, host); host.pool[i] = c
+    c.bg = ns.Window.fill(c, "BACKGROUND", "btn", 1, "panel"); c.bg:SetAllPoints()
+    c.tint = c:CreateTexture(nil, "BORDER"); c.tint:SetPoint("TOPLEFT", 2, -2); c.tint:SetPoint("BOTTOMLEFT", 2, 2); c.tint:SetWidth(260)
+    c.edge = c:CreateTexture(nil, "ARTWORK"); c.edge:SetPoint("TOPLEFT", 0, -4); c.edge:SetPoint("BOTTOMLEFT", 0, 4); c.edge:SetWidth(4)
+    c.num = fs(c, "GameFontNormalHuge", 22); c.num:SetPoint("CENTER", c, "LEFT", 24, 0)
+    c.ring = c:CreateTexture(nil, "ARTWORK", nil, 1); c.ring:SetSize(52, 52); c.ring:SetPoint("CENTER", c, "LEFT", 62, 0); glow(c.ring, GOLD, .28)
+    c.ic = c:CreateTexture(nil, "OVERLAY"); c.ic:SetSize(30, 30); c.ic:SetPoint("CENTER", c.ring, "CENTER"); c.ic:SetTexCoord(.08, .92, .08, .92)
+    c.t = fs(c, "GameFontNormal"); c.t:SetPoint("TOPLEFT", 88, -8); c.t:SetJustifyH("LEFT")
+    c.s = fs(c, "GameFontDisableSmall"); c.s:SetPoint("BOTTOMLEFT", 88, 9); c.s:SetJustifyH("LEFT")
+    c.v = fs(c, "GameFontNormalLarge"); c.v:SetJustifyH("RIGHT")
+    c.barBg = c:CreateTexture(nil, "BORDER", nil, 1); c.barBg:SetPoint("BOTTOMRIGHT", -14, 9); c.barBg:SetSize(120, 4); c.barBg:SetColorTexture(1, 1, 1, .09)
+    c.bar = c:CreateTexture(nil, "ARTWORK"); c.bar:SetPoint("BOTTOMLEFT", c.barBg, "BOTTOMLEFT"); c.bar:SetHeight(4)
+    c.hl = c:CreateTexture(nil, "HIGHLIGHT"); c.hl:SetAllPoints(); c.hl:SetColorTexture(1, 1, 1, .07)
+    c:SetScript("OnClick", function(sf) if sf.fn then sf.fn() end end); tipOn(c, function(sf) return sf.tipT end)
+    return c
+  end
+  local function strip(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+  local function cards(L)
+    local w, y, n = width(), 0, 0
+    local goal = 1; for _, e in ipairs(L) do if e.k == "sum" then goal = math.max(1, e.goal or 1) end end
+    local pace
+    for _, e in ipairs(L) do if e.k == "pace" then pace = e.a end end
+    for _, e in ipairs(L) do
+      if e.k == "mount" or e.k == "step" or e.k == "sum" then
+        n = n + 1; local c = card(n); local hgt = e.k == "mount" and 38 or CH
+        c:ClearAllPoints(); c:SetPoint("TOPLEFT", 0, -y); c:SetSize(w, hgt); y = y + hgt + GAP
+        local col = e.k == "mount" and (e.free and GREEN or BLUE) or e.k == "sum" and GOLD or (e.amt and e.amt > 0) and GREEN or (e.b and strip(e.b) == "first") and RED or BLUE
+        ns.Window.Grad(c.tint, "H", col[1], col[2], col[3], e.k == "sum" and .22 or .13, col[1], col[2], col[3], 0); c.edge:SetColorTexture(col[1], col[2], col[3], .95)
+        c.fn, c.tipT = e.click, e.tip
+        local sub = e.tip and e.tip[2] and strip(e.tip[2]):gsub("%s*Click:.*$", "") or ""
+        if e.k == "step" then
+          c.num:SetText(tostring(e.n)); c.num:Show(); c.ring:Show(); c.ic:Show(); c.ic:SetTexture(e.icon or (IC .. "INV_Misc_Coin_02"))
+          c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", 88, -8); c.t:SetText(e.title or ""); c.s:SetText(sub); c.s:Show()
+          c.v:ClearAllPoints(); c.v:SetPoint("RIGHT", -14, (e.amt and e.amt > 0) and 6 or 0); c.v:SetText(e.b or "")
+          local share = e.amt and e.amt > 0 and math.min(1, e.amt / goal) or 0
+          c.barBg:SetShown(share > 0); c.bar:SetShown(share > 0); if share > 0 then c.bar:SetWidth(math.max(2, 120 * share)); ns.Window.Grad(c.bar, "H", .2, .6, .3, 1, .45, .95, .5, 1) end
+        else
+          c.num:Hide(); c.ring:SetShown(e.k == "mount"); c.ic:SetShown(e.k == "mount"); if e.k == "mount" then c.ic:SetTexture(e.icon or (IC .. "Ability_Mount_RidingHorse")) end
+          c.t:ClearAllPoints(); c.t:SetPoint("LEFT", e.k == "mount" and 88 or 16, e.k == "sum" and pace and 7 or 0)
+          c.t:SetText(e.k == "sum" and ("|cffffd24dAfter these|r  " .. money(e.total or 0) .. grey("  of ") .. plain(e.goal or 0)) or e.a)
+          c.s:SetShown(e.k == "sum" and pace ~= nil); if e.k == "sum" and pace then c.s:ClearAllPoints(); c.s:SetPoint("BOTTOMLEFT", 16, 7); c.s:SetText(strip(pace)) end
+          local lf = e.k == "sum" and (e.goal or 0) - (e.total or 0) or nil
+          c.v:ClearAllPoints(); c.v:SetPoint("RIGHT", -14, 0); c.v:SetText(lf and (lf > 0 and (money(lf) .. grey(" to go")) or "|cff60d96agoal reached|r") or "")
+          c.barBg:Hide(); c.bar:Hide()
+        end
+        c.t:SetWidth(e.k == "mount" and (w - 100) or (w - 88 - 160)); c.s:SetWidth(w - 88 - 150)
+        c:Show()
+      end
+    end
+    local host = win.cardHost
+    if host then for i = n + 1, #host.pool do host.pool[i]:Hide() end host:ClearAllPoints(); host:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - HEROH - 2); host:SetSize(w, math.max(1, y)) end
+    return y
+  end
+  function G.Paint()
+    if not win then return end
+    local tab = win.tab or "plan"
+    if tab == "plan" and gg("cards") ~= false then
+      pend = false
+      local g = who or me(); local y = cards(rows.plan(g, char(g)))
+      local blank = {}; for i = 1, math.max(6, math.ceil((y + 4) / 24)) do blank[i] = { a = " " } end
+      win:Set(blank, 0); if win.cardHost then win.cardHost:Show() end
+      if pend and tries < 3 then tries = tries + 1; ns.Sched.After(1.5, function() if win and win:IsShown() then G.Paint() end end) end
+    else
+      if win.cardHost then win.cardHost:Hide() end
+      win:Set(G.Rows(tab), 0)
+    end
+    hero()
+  end
   function G.Open(tab)
     if not ns.Modules.IsOn("gold") then return end
     if not win then
-      win = ns.LineWin.New({ key = "gold", title = "Gold", w = 600, rows = 16, grow = 6, minW = 560, over = 40, rh = 24, aw = 400, empty = "Nothing to show.", headH = 90, tabs = TABS, onTab = function(k) win.tab = k; tries = 0; G.Paint() end,
+      win = ns.LineWin.New({ key = "gold", title = "Gold", w = 600, rows = 22, grow = 6, minW = 560, over = 40, rh = 24, aw = 400, empty = "Nothing to show.", headH = HEROH, tabs = TABS, onTab = function(k) win.tab = k; tries = 0; G.Paint() end,
         foot = { { "Who", function() local L = G.Chars(); local cur = who or me(); for i, c in ipairs(L) do if c.g == cur then who = L[i % #L + 1].g; break end end tries = 0; G.Paint() end },
           { "Refresh", function() tries = 0; G.Paint() end }, { "Scan", function() if ns.Auction and ns.Auction.ScanAH then ns.Auction.ScanAH() end end } } })
     end
@@ -468,6 +572,7 @@ do
     if gg("alts") ~= false then p:Text(0, 54, "3  Your 3 other characters hold items", .9, .9, .9, 190); p:Text(200, 54, "+2g", .38, .82, .38, 70) end end) end
   S.Define("gold", {
     { key = "goal", default = 100, kind = "slider", min = 10, max = 1000, step = 10, label = "Goal", tip = "The gold goal every character starts with. Click the Goal line in the window to change one character's.", preview = true },
+    { key = "cards", default = true, kind = "check", label = "Cards", tip = "Show the plan as step cards. Off: a plain list.", preview = true },
     { key = "keep", default = true, kind = "check", label = "Keep", tip = "Leave materials your own recipes use out of the totals. They are still listed, in grey." },
     { key = "alts", default = true, kind = "check", label = "Alts", tip = "Count what your other characters hold as a step of the plan.", preview = true },
     { key = "mount", default = true, kind = "check", label = "Mount", tip = "Remind Warlocks and Paladins to ask their trainer about the class mount before saving for one." },

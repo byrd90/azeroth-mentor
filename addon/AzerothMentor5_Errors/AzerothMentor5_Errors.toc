@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: The Lua error collector and the Addon problems window. Loads at login (it must be there before an error happens). Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.759
+## Version: 5.0.760
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 
