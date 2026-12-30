@@ -21,4 +21,4 @@ function S.Open(kind)
   return S[kind]
 end
 function S.Get(kind, id) local t = S.Open(kind); return t and t[id] end
-AzerothMentor5NS.disk = "5.0.769"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.770"      -- the version of these files (Core/Lazy.lua: Disk)

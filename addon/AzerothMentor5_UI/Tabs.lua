@@ -473,6 +473,23 @@ function S.PageHome(f, w)
     end
   end
   local yb = math.max(yn, y2 + math.ceil(i / 2) * 53 + 4)
+  -- 5.0.770: a Gold strip under the lists: what you carry, toward your goal, with what you hold and what your alts hold. Click opens the Gold guide.
+  do
+    local G, PLs = ns.Gold, ns.PageList
+    local okG, su = false, nil
+    if G and G.Summary and PLs and PLs.Hero and M.IsOn and M.IsOn("gold") then okG, su = pcall(G.Summary) end
+    if okG and type(su) == "table" then
+      local hh = p.goldH
+      if not hh then hh = CreateFrame("Button", nil, p); p.goldH = hh; hh.hl = hh:CreateTexture(nil, "HIGHLIGHT"); hh.hl:SetAllPoints(); hh.hl:SetColorTexture(1, .82, .3, .05)
+        hh:SetScript("OnClick", function() if ns.Gold and ns.Gold.Open then ns.Gold.Open() end end); tipOn(hh, "Gold", "Your gold plan: what to sell, craft and gather toward your goal. Click to open it."); tipSetup(hh) end
+      hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 0, -yb); hh:SetSize(w, 96); hh:Show()
+      local p1 = su.goal > 0 and math.min(1, su.have / su.goal) or 0; local p2 = su.goal > 0 and math.min(1, (su.have + su.hold + su.alts) / su.goal) or 0
+      PLs.Hero(hh, { icon = "Interface\\Icons\\INV_Misc_Coin_17", tint = { 1, .82, .3 }, a = su.haveText, b = "of " .. su.goalText .. " goal",
+        chips = { { "Hold", "|cff60d96a+" .. su.holdText .. "|r", { .38, .85, .42 } }, { "Alts", "|cff73b8ff+" .. su.altsText .. "|r", { .45, .72, 1 } }, { "Left", su.left > 0 and su.leftText or "|cff60d96acovered|r", su.left > 0 and { 1, .47, .4 } or { .38, .85, .42 } } },
+        bar = p1, barl = math.floor(p1 * 100) .. "% now", barr = math.floor(p2 * 100) .. "% after selling" }, w, { 1, .82, .3 })
+      yb = yb + 104
+    elseif p.goldH then p.goldH:Hide() end
+  end
   -- a tip, one line
   if not p.tip then local t = CreateFrame("Frame", nil, p); p.tip = t; t:SetHeight(28); t.ico = t:CreateTexture(nil, "OVERLAY"); t.ico:SetSize(15, 15); t.ico:SetPoint("LEFT", 4, 0); t.t = fs(t, "GameFontDisableSmall", "sub"); t.t:SetPoint("LEFT", 26, 0); t.nx = W.Button(t, ">", nil, 22, 18); t.nx:SetPoint("RIGHT", 0, 0); t.pv = W.Button(t, "<", nil, 22, 18); t.pv:SetPoint("RIGHT", t.nx, "LEFT", -4, 0) end
   local t = p.tip; f.tipN = f.tipN or ((tonumber(date and date("%j")) or 1) % #TIPS + 1); t:ClearAllPoints(); t:SetPoint("TOPLEFT", 0, -yb); t:SetWidth(w); S.SetIcon(t.ico, nil, "bulb", r, g, b3); txt(t.t, TIPS[f.tipN], w - 80); t.t:SetTextColor(C("dim"))

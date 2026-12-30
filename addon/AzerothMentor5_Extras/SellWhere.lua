@@ -562,6 +562,20 @@ do
     end
     hero()
   end
+  -- the numbers of the header, for other pages (the Home strip): worked out at most every 15 seconds
+  local sumAt, sumVal
+  function G.Summary()
+    local t = A.Now and A.Now() or 0
+    local g = me()
+    if not (sumVal and sumVal.g == g and t - (sumAt or 0) < 15) then
+      local c = char(g); local _, a1, v1 = G.Sell(g); local hold, alts = a1 + v1, 0
+      for _, o in ipairs(G.Chars()) do if o.g ~= g and (not (o.faction and c.faction) or o.faction == c.faction) then local _, a2, v2 = G.Sell(o.g); alts = alts + a2 + v2 end end
+      sumAt, sumVal = t, { g = g, hold = hold, alts = alts, holdText = plain(hold), altsText = plain(alts) }
+    end
+    local v = sumVal; v.have, v.goal = G.Money(g), G.Goal(g); v.left = v.goal - v.have - v.hold - v.alts
+    v.haveText, v.goalText, v.leftText = "|cffffffff" .. plain(v.have) .. "|r", plain(v.goal), plain(math.max(0, v.left))
+    return v
+  end
   function G.Open(tab)
     if not ns.Modules.IsOn("gold") then return end
     if not win then
