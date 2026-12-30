@@ -45,19 +45,24 @@ function H.Stats(have, pick)
   }
 end
 function H.Top(f, w, y, have, picked, pick)      -- returns the height it used
-  f.pstat = f.pstat or {}
-  if #have == 0 or not H.On("pageStats") then for _, b in ipairs(f.pstat) do b:Hide() end return 0 end
-  local x = 2      -- 5.0.698: one line of words, each part with its own tooltip and click
-  local WORDS = { Skills = { "skill", "skills" }, Points = { "point to go", "points to go" }, Recipes = { "recipe", "recipes" }, Ready = { "ready", "ready" } }
-  for i, e in ipairs(H.Stats(have, pick)) do
-    local b = f.pstat[i]
-    if not b then b = CreateFrame("Button", nil, f.page); f.pstat[i] = b; b:SetHeight(18); b.l = W.text(b, "GameFontHighlightSmall", "dim"); b.l:SetPoint("LEFT"); b.hot = b:CreateTexture(nil, "ARTWORK"); b.hot:SetPoint("BOTTOMLEFT", 0, 1); b.hot:SetPoint("BOTTOMRIGHT", -12, 1); b.hot:SetHeight(1); ns.Theme.Fill(b.hot, "accent", .8); b.hot:Hide() end
-    local r, g, bl = C(e[1] == "Ready" and (tonumber(e[2]) or 0) > 0 and "accent" or "text")
-    b.l:SetText(("|cff%02x%02x%02x%s|r %s"):format(r * 255, g * 255, bl * 255, e[2], WORDS[e[1]][e[2] == "1" and 1 or 2])); local tw = (tonumber(b.l:GetStringWidth()) or 70) + 14
-    b:SetShown(e[2] ~= "-" and x + tw - 12 <= w); b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, y + 2); b:SetWidth(tw); if e[2] ~= "-" then x = x + tw end
-    b:SetScript("OnClick", e[4]); tipOn(b, e[1], e[3])
+  -- 5.0.765: the one line of numbers became a banner: all your skill points as one figure with a bar, and Skills, Recipes and Ready as chips you can click
+  f.pstat = f.pstat or {}; for _, b in ipairs(f.pstat) do b:Hide() end
+  if #have == 0 or not H.On("pageStats") or not (ns.PageList and ns.PageList.Hero) then if f.phero then f.phero:Hide() end return 0 end
+  local hh = f.phero; if not hh then hh = CreateFrame("Frame", nil, f.page); f.phero = hh end
+  hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 0, y + 2); hh:SetSize(w, 96); hh:Show()
+  local st = H.Stats(have, pick); local rank, max, toGo = 0, 0, 0
+  for _, h in ipairs(have) do rank = rank + (tonumber(h.rank) or 0); max = max + (tonumber(h.max) or 0); toGo = toGo + math.max(0, (tonumber(h.max) or 0) - (tonumber(h.rank) or 0)) end
+  local chips = {}
+  for _, e in ipairs(st) do
+    if e[1] ~= "Points" and e[2] ~= "-" then
+      local tip = { e[1] }; for _, l in ipairs(type(e[3]) == "table" and e[3] or {}) do tip[#tip + 1] = type(l) == "table" and (tostring(l[1]) .. "  " .. tostring(l[2])) or tostring(l) end
+      chips[#chips + 1] = { e[1], e[2], e[1] == "Ready" and (tonumber(e[2]) or 0) > 0 and { .38, .85, .42 } or nil, tip, e[4] }
+    end
   end
-  return 20
+  local p = max > 0 and rank / max or 0
+  ns.PageList.Hero(hh, { icon = "Interface\\Icons\\Trade_BlackSmithing", a = ("%d / %d"):format(rank, max), b = "skill points across your " .. #have .. " professions", chips = chips,
+    bar = p, barl = math.floor(p * 100) .. "% of the current caps", barr = toGo .. (toGo == 1 and " point to go" or " points to go") }, w, { ns.Theme.C("accent") })
+  return 104
 end
 -- what to do or get now: { icon, text, right, frac (nil = no bar), tip lines, key }
 function H.NextRows(have, max)

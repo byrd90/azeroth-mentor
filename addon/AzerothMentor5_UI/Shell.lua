@@ -363,6 +363,7 @@ local function newTile(parent)
   return t
 end
 local function paintTile(t, a, titleText, subText, hero, icons, badge, showSub, ico, side)
+  if t.pwash then t.pwash:Hide(); t.pglow:Hide() end      -- the Professions page dresses its tiles (5.0.765); a tile used elsewhere starts plain
   if t.tog then t.tog:Hide() end
   if t.findBtn then t.findBtn:Hide() end      -- a tile reused from the Professions page must not keep its Find trainer button
   t:SetAlpha(1)   -- tiles are reused between pages: a dimmed profession tile must not stay dimmed on a module page
@@ -629,7 +630,7 @@ local function pageProfs(f, a, w, icons)
   end
   local cols = (w >= 620) and 2 or 1      -- 5.0.603: two columns only when each tile is wide enough for its line of text; a narrow window gets one column
   local tw = math.floor((w - (cols - 1) * 8) / cols)
-  local th, tg = 46, 4      -- a profession tile and the gap between tiles (was 60 and 8: the page ran very tall)
+  local th, tg = 54, 6      -- a profession tile and the gap between tiles (5.0.765: a little taller, for the bigger picture with its glow)
   f.pbar = f.pbar or {}
   if list[1] and list[1].slots and P and P.Learnable then local ok, _, used = pcall(P.Learnable); if ok and tonumber(used) then list[1].sub = ("%d of 2 primary slots used"):format(used) end end      -- the mock-up line on the overview tile
   for i, e in ipairs(list) do
@@ -638,7 +639,14 @@ local function pageProfs(f, a, w, icons)
     paintTile(t, a, e.name, e.sub, false, false, e.rank and (e.rank .. "/" .. e.max) or nil, true, e.icon, true)
   homeStyle(t, a, (f.profPick == e.key) and .16 or .045, "prof")      -- flat quiet card like the mock-up: faint area tint, hairline outline, no coloured edge bar (the picked profession is tinted stronger)
     t.title:ClearAllPoints(); t.title:SetPoint("TOPLEFT", t.chip, "TOPRIGHT", 10, e.rank and 3 or -2); t.title:SetWidth(tw - 70 - (e.rank and 54 or 0))
-    t.chip:SetSize(30, 30); t.ico:SetSize(22, 22)
+    t.chip:SetSize(36, 36); t.ico:SetSize(28, 28)
+    do      -- 5.0.765: a wash of the page's colour from the left and a soft glow behind the picture
+      local cr, cg, cb = chip(a)
+      if not t.pwash then t.pwash = t:CreateTexture(nil, "BACKGROUND", nil, 3); t.pwash:SetPoint("TOPLEFT", 2, -2); t.pwash:SetPoint("BOTTOMLEFT", 2, 2)
+        t.pglow = t:CreateTexture(nil, "ARTWORK", nil, -1); t.pglow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if t.pglow.SetBlendMode then t.pglow:SetBlendMode("ADD") end t.pglow:SetSize(66, 66) end
+      t.pwash:SetWidth(math.min(300, tw * .6)); ns.Window.Grad(t.pwash, "H", cr, cg, cb, (f.profPick == e.key) and .30 or .16, cr, cg, cb, 0); t.pwash:Show()
+      t.pglow:ClearAllPoints(); t.pglow:SetPoint("CENTER", t.chip, "CENTER"); if t.pglow.SetVertexColor then t.pglow:SetVertexColor(cr, cg, cb, .75) end t.pglow:Show()
+    end
     t.badge:ClearAllPoints(); t.badge:SetPoint("TOPRIGHT", -10, -7)          -- the rank sits on the title line, never over the line below it
     t.sub:ClearAllPoints(); t.sub:SetPoint("TOPLEFT", t.chip, "TOPRIGHT", 10, e.rank and -13 or -16)
     t.sub:SetWidth(tw - (e.ov and 54 or 126)); t.sub:SetHeight(12); if t.sub.SetWordWrap then t.sub:SetWordWrap(false) end      -- 5.0.440: one line (the button sits below it); 5.0.436 narrowed it and the line became two dots
@@ -653,9 +661,9 @@ local function pageProfs(f, a, w, icons)
     if bar.bg.parent ~= t then bar.bg:Hide(); bar.fg:Hide(); bar.bg = RT(t, "ARTWORK", nil, "bar"); bar.fg = RT(t, "OVERLAY", nil, "bar") end   -- a shape stays on its own tile
     if e.rank then
       local bwid = tw - 126
-      bar.bg:ClearAllPoints(); bar.bg:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 48, 5); bar.bg:SetSize(bwid, 4); bar.bg:SetColorTexture(ns.Theme.C("btn")); bar.bg:Show()
+      bar.bg:ClearAllPoints(); bar.bg:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 56, 6); bar.bg:SetSize(bwid - 8, 5); bar.bg:SetColorTexture(ns.Theme.C("btn")); bar.bg:Show()
       local r, g, bl = chip(a)
-      bar.fg:ClearAllPoints(); bar.fg:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 48, 5); bar.fg:SetSize(math.max(1, bwid * math.min(1, e.rank / math.max(e.max, 1))), 4); bar.fg:SetColorTexture(r, g, bl, 1); bar.fg:Show()
+      bar.fg:ClearAllPoints(); bar.fg:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 56, 6); bar.fg:SetSize(math.max(1, (bwid - 8) * math.min(1, e.rank / math.max(e.max, 1))), 5); bar.fg:SetColorTexture(r, g, bl, 1); bar.fg:Show()
     else bar.bg:Hide(); bar.fg:Hide() end
     t.tipTitle = e.name
     t.tip = e.ov and "The overview: one line per profession." or ((e.sub and e.sub ~= "" and (e.sub .. "\n") or "") .. "Click to open this profession: what to craft now, the colours, the materials and the next trainer step.")

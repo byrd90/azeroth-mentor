@@ -74,8 +74,9 @@ local function paintHero(r, e, W, rgb)
       f:EnableMouse(true)
       f:SetScript("OnEnter", function(sf) if sf.tipT and GameTooltip then GameTooltip:SetOwner(sf, "ANCHOR_TOP"); GameTooltip:SetText(tostring(sf.tipT[1] or ""), 1, .82, .3); for j = 2, #sf.tipT do GameTooltip:AddLine(tostring(sf.tipT[j]), .85, .85, .85, true) end GameTooltip:Show() end end)
       f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+      f:SetScript("OnMouseUp", function(sf) if sf.fn then sf.fn() end end)      -- a chip can be clicked: chips[i][5]
     end
-    local cc = chips[i][3] or c
+    local cc = chips[i][3] or c; f.fn = chips[i][5]
     f:ClearAllPoints(); f:SetPoint("TOPRIGHT", -10 - (n - i) * cw, hasBar and -10 or -26); f.l:SetText(tostring(chips[i][1] or ""):upper()); f.v:SetText(tostring(chips[i][2] or "")); f.edge:SetColorTexture(cc[1], cc[2], cc[3], .95); f.tipT = chips[i][4]; f:Show()
   end
   for i = n + 1, #h.chips do h.chips[i]:Hide() end
@@ -89,6 +90,9 @@ local function paintHero(r, e, W, rgb)
     h.bl:ClearAllPoints(); h.bl:SetPoint("BOTTOMLEFT", tx + 2, 6); h.bl:SetText(e.barl or (math.floor(p * 100) .. "%")); h.br:ClearAllPoints(); h.br:SetPoint("BOTTOMRIGHT", -14, 6); h.br:SetText(e.barr or "")
   end
 end
+
+-- any page can show the banner in a frame of its own: PL.Hero(holder frame, { icon, a, b, chips, bar, barl, barr, tint }, width, {r,g,b})
+function PL.Hero(holder, e, w, rgb) paintHero(holder, e, w, rgb or { ns.Theme.C("accent") }) end
 
 local function newRow(p)
   local r = CreateFrame("Frame", nil, p); r:SetHeight(RH); r:EnableMouse(true)
