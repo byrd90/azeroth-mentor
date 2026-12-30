@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Dev report, Debug tools, Defaults, Move windows, test windows, What's new. Loads when you open one. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.775
+## Version: 5.0.776
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

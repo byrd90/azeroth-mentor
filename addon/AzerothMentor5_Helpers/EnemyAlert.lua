@@ -164,4 +164,4 @@ S.Define("alerts", {
   { key = "every", default = 60, kind = "choice", label = "Repeat", tip = "Alert again for the same player after (seconds). How long before the same player can set off another card.", choices = { { 30, "30" }, { 60, "60" }, { 180, "180" } }, tab = "Alert" },
 })
 ns.Mark("Helpers/EnemyAlert")
-AzerothMentor5NS.disk = "5.0.775"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.776"      -- the version of these files (Core/Lazy.lua: Disk)

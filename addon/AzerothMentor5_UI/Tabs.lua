@@ -539,6 +539,24 @@ function S.PageArea(f, a, w, h)
   if not sel then U.End(p, 1); S.EmptyCard(f, a, w, "Nothing here for your character", "Features that fit your class and game appear on this page.", 8); return end
   if f.empty then f.empty:Hide() end
   if #subs > 1 then y = U.Subs(p, subs, sel[1], function(k) cfg().sub[a.key] = k; S.Layout() end, 2, w) end
+  -- 5.0.776: a banner under the tabs of a feature page: the page's picture and colour, how many of its features are on, and what this tab holds
+  if p.areaH then p.areaH:Hide() end
+  do
+    local PLs = ns.PageList
+    if PLs and PLs.Hero and a.key ~= "me" and a.key ~= "profs" and not (a.key == "gear" and sel[1] == "up") and #sel.keys > 0 then
+      local on, off, tot = 0, 0, 0
+      for _, k in ipairs(mods) do tot = tot + 1; if ns.Modules.Enabled(k) then on = on + 1 else off = off + 1 end end
+      local hh = p.areaH; if not hh then hh = CreateFrame("Frame", nil, p); p.areaH = hh end
+      hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 0, -(y + 2)); hh:SetSize(w, 96); hh:Show()
+      local c = a.c or { .6, .7, 1 }
+      PLs.Hero(hh, { icon = a.ic, tint = c, a = a.label, b = a.hint or "",
+        chips = { { "On", tostring(on), { .38, .85, .42 }, { "On", "Features of this page that are switched on." } },
+          { "Off", tostring(off), { .62, .66, .74 }, { "Off", "Features of this page that are switched off. Each row has its own switch." } },
+          { sel[2] or "Here", tostring(#sel.keys), c, { sel[2] or "Here", "Features on this tab." } } },
+        bar = tot > 0 and on / tot or 0, barl = on .. " of " .. tot .. " on", barr = "" }, w, c)
+      y = y + 104
+    end
+  end
   if a.key == "gear" and sel[1] == "up" then
     local rows = slotRows(); y = U.Sec(p, "Slots", 0, y, w); local n = 0; for _, o in ipairs(rows) do if o.up then n = n + 1 end end
     y = U.Grid(p, rows, y, w, 30, 6, w >= 760 and 3 or nil)
