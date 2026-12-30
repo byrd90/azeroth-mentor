@@ -2,7 +2,7 @@
 ## Title: Azeroth Mentor data: Map
 ## Notes: Game data Azeroth Mentor loads only when a feature needs it (spm). Derived from ForeverDB by Fatedfr, GPL-3.0: see LICENSE-DATA.txt.
 ## Author: byrd90 (data: Fatedfr)
-## Version: 5.0.776
+## Version: 5.0.777
 ## LoadOnDemand: 1
 ## X-License: GPL-3.0
 

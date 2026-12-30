@@ -213,12 +213,15 @@ local function drawNotes(f)
   end
   f.bars = f.bars or {}
   for _, t in ipairs(f.bars) do t:Hide() end
+  for _, t in ipairs(f.edges or {}) do t:Hide() end
   local nb = 0
   local function heading(k, indent)   -- a coloured bar so New features, Changes and Bug fixes are clearly separate blocks
     nb = nb + 1
     local t = f.bars[nb]; if not t then t = f.content:CreateTexture(nil, "BACKGROUND"); f.bars[nb] = t end
     local c = TONE[k]
-    t:ClearAllPoints(); t:SetPoint("TOPLEFT", indent, -y); t:SetSize(W0 - indent, 20); t:SetColorTexture(c[1], c[2], c[3], .7); t:Show()
+    t:ClearAllPoints(); t:SetPoint("TOPLEFT", indent, -y); t:SetSize(W0 - indent, 20); ns.Window.Grad(t, "H", c[1], c[2], c[3], .75, c[1], c[2], c[3], .04); t:Show()      -- 5.0.777: the bar fades out to the right, behind a bright edge
+    f.edges = f.edges or {}; local ed = f.edges[nb]; if not ed then ed = f.content:CreateTexture(nil, "ARTWORK"); f.edges[nb] = ed end
+    ed:ClearAllPoints(); ed:SetPoint("TOPLEFT", indent, -y); ed:SetSize(3, 20); ed:SetColorTexture(math.min(1, c[1] + .35), math.min(1, c[2] + .35), math.min(1, c[3] + .35), 1); ed:Show()
     local s = nextFS(); s:ClearAllPoints(); s:SetPoint("TOPLEFT", indent + 6, -(y + 3)); s:SetWidth(W0 - indent - 12)
     if s.SetFontObject then s:SetFontObject("GameFontNormal") end
     s:SetText(COL[k] .. TITLE[k] .. COL.off); y = y + 26
@@ -227,7 +230,7 @@ local function drawNotes(f)
     f.texN = f.texN + 1
     local t = f.tex[f.texN]
     if not t then t = ns.Window.fill(f.content, "ARTWORK", "line"); f.tex[f.texN] = t end
-    t:ClearAllPoints(); t:SetPoint("TOPLEFT", 0, -(y + 4)); t:SetSize(W0, 1); t:Show(); y = y + 12
+    t:ClearAllPoints(); t:SetPoint("TOPLEFT", 0, -(y + 4)); t:SetSize(W0, 1); do local ar, ag, ab = ns.Theme.C("accent"); ns.Window.Grad(t, "H", ar, ag, ab, .7, ar, ag, ab, 0) end; t:Show(); y = y + 12
   end
   local list = picked(v.range, f.had); f.fell = v.range == "since" and #list == 0; if f.fell then list = picked("ten") end      -- nothing new since your version: the last ten instead of an empty window
   local shown = 0
@@ -236,11 +239,11 @@ local function drawNotes(f)
       local o = sorted(e)
       if (v.n and #o.n > 0) or (v.c and #o.c > 0) or (v.f and #o.f > 0) then
         shown = shown + 1
-        put(COL.v .. e.v .. COL.off, 0, "GameFontNormal")
+        put(COL.v .. e.v .. COL.off, 0, "GameFontNormalLarge"); y = y + 2
         for _, k in ipairs({ "n", "c", "f" }) do
           if v[k] and #o[k] > 0 then
             heading(k, 4)
-            for _, s in ipairs(o[k]) do put("\226\128\162  " .. s, 14); y = y + 2 end
+            for _, s in ipairs(o[k]) do put(COL[k] .. "\226\128\162|r  " .. s, 14); y = y + 2 end
           end
         end
         y = y + 6; rule(); y = y + 4
@@ -254,7 +257,7 @@ local function drawNotes(f)
         for i, e in ipairs(list) do
           for _, s in ipairs(by[i][k]) do
             if not head then heading(k, 0); head = true end
-            put("\226\128\162  " .. s .. "  " .. COL.dim .. e.v .. COL.off, 10); y = y + 2; shown = shown + 1
+            put(COL[k] .. "\226\128\162|r  " .. s .. "  " .. COL.dim .. e.v .. COL.off, 10); y = y + 2; shown = shown + 1
           end
         end
         if head then rule() end
