@@ -77,7 +77,7 @@ function M.Read()
   local list, by = {}, {}
   for i = 1, n do
     local ok2, a, b, c, d, e = call("GetAddOnInfo", "GetAddOnInfo", i)
-    local an = type(a) == "table" and a.name or a; if type(an) == "string" and an:find("^AM5ChatSlot%d") then ok2 = false end      -- the chat's 200 empty reply slots are not add-ons to manage
+    local an = type(a) == "table" and a.name or a; if type(an) == "string" and an:find("^AM5ChatSlot%d") then ok2 = false end      -- the chat's empty reply slots are not add-ons to manage
     local name, title, reason
     if ok2 and type(a) == "table" then name, title, reason = a.name, a.title, a.reason elseif ok2 and type(a) == "string" then name, title, reason = a, b, e end
     if name then
@@ -646,4 +646,4 @@ function M.Status() return ("addons %d, enable-state call %s, on %d, need a relo
 S.Define("addons", {
   { key = "autoApply", default = false, kind = "check", label = "Match set", tip = "Apply the matching set at login and on spec change. Off by default. On: Mentor switches your addons to the set tied to your spec (Sets per spec) at login and when you change spec. You still press Reload, and nothing happens in a fight. Takes effect from the next login.", tab = "Sets" }, { key = "warn", default = true, kind = "check", label = "Addon warning", tip = "Warn before turning off an addon others need. Asks for a second click and names the addons that need it, because turning it off turns them off too.", tab = "Addons" } })
 ns.Mark("Helpers/AddonMgr")
-AzerothMentor5NS.disk = "5.0.762"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.763"      -- the version of these files (Core/Lazy.lua: Disk)

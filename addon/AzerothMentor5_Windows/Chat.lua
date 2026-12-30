@@ -84,7 +84,7 @@ function C.Send(text)
   C.state = "wait"            -- the strip is drawn either way; if the helper is not there, the wait times out below
   C.outbox[#C.outbox] = nil
   C.Draw(n > 0 and 7 or 2, text, 2.2); C.snips = nil; if C.SnipLabel then C.SnipLabel() end
-  C.waitSince = _G.time and _G.time() or 0
+  C.waitSince = _G.time and _G.time() or 0; C.polls = 0
   C.sent = true; C.due = (C.due or 0) + 1      -- answers still to come: with two messages out it keeps looking after the first answer
   C.StartPoll(); C.Fold(true)
   ns.Sched.After(180, function()
@@ -115,7 +115,7 @@ function C.Record(note)
     rec.t = rec:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); rec.t:SetPoint("LEFT", 21, 0)
   end
   add("me", "Record " .. secs .. " seconds" .. (note ~= "" and (": " .. note) or ""))
-  C.state = "wait"; C.waitSince = _G.time and _G.time() or 0; C.sent = true; C.due = (C.due or 0) + 1
+  C.state = "wait"; C.waitSince = _G.time and _G.time() or 0; C.polls = 0; C.sent = true; C.due = (C.due or 0) + 1
   C.Draw(5, secs .. "|" .. note, 2.2)
   rec.on = true; rec.secs = secs; rec.stop = _G.GetTime() + 3 + secs; rec:Show(); recTick()
   C.StartPoll(); C.Fold(true)
@@ -243,7 +243,10 @@ function C.Draw(kind, text, secs)
   ns.Sched.After(secs or 1.6, function() if drawSeq == mine and strip then strip:Hide() end end, "chat strip off")
 end
 -- ---------- the way in: pre-made slot addons (AM5ChatSlot0001 ...). The game loads the next one; the helper has written what to say into it first ----------
-local POOL = 60          -- the helper's setup makes this many; a reload starts again at the first
+-- 5.0.763, fewer folders: 20, not 60 (199 on an old setup). Looking for an answer costs a folder each time, so Mentor now looks only a few times, further and further apart
+-- (after 4, 12, 27, 57, 117, 237 and 477 seconds), then waits for you: the helper on your PC beeps when the answer is ready and Get fetches it. Everything waiting comes in ONE folder.
+local POOL = 20          -- the helper's setup makes this many; a reload starts again at the first
+local STEPS = { 4, 8, 15, 30, 60, 120, 240 }
 local pollOn = false
 local function poll()
   pollOn = false
@@ -257,28 +260,38 @@ local function poll()
   if C.slot > POOL or not fn or (C.slot == 1 and there and A.Safe(there, name) == false) then
     if not C.warned then
       C.warned = true; C.state = "off"; C.sent = nil
-      add("note", C.slot > POOL and "This chat used up its reply folders for now. Type /reload and carry on; the chat stays." or "The game does not see the helper's reply folders. Run 1-SETUP.bat, then fully close the game and start it again."); C.Paint()
+      add("note", C.slot > POOL and "This chat used its reply folders for this session. Type /reload: answers that are waiting arrive with it, and the chat stays." or "The game does not see the helper's reply folders. Run 1-SETUP.bat, then fully close the game and start it again."); C.Paint()
     end
     return
   end
   local ok, loaded = pcall(fn, name)
-  C.slot = C.slot + 1
+  C.slot = C.slot + 1; C.polls = (C.polls or 0) + 1
   if not (ok and loaded) then C.missed = (C.missed or 0) + 1 end
   C.Draw(3, "", 1.6)        -- tell the helper which slot is next
   C.StartPoll()
 end
 -- "helper, are you there?": a short wait for a pong (a slot with kind pong); no note if nobody answers
 function C.Hello()
-  C.state = "wait"; C.waitSince = _G.time and _G.time() or 0
+  C.state = "wait"; C.waitSince = _G.time and _G.time() or 0; C.polls = 0
   C.Draw(1, "hello", 2)
   C.StartPoll(); C.Paint()
   ns.Sched.After(20, function() if C.state == "wait" and (_G.time and _G.time() or 0) - (C.waitSince or 0) >= 19 and not C.sent then C.state = "off"; C.Paint() end end, "chat hello limit")
 end
 -- every look uses up one slot, so the longer an answer takes the less often it looks: 3 seconds at first, a minute at most
 function C.StartPoll()
-  if pollOn then return end pollOn = true
-  local w = (_G.time and _G.time() or 0) - (C.waitSince or 0)
-  ns.Sched.After(w < 2 and 3 or w > 300 and 60 or w > 120 and 30 or math.max(4, math.min(15, w / 4)), poll, "chat poll")
+  if pollOn then return end
+  local wait = STEPS[(C.polls or 0) + 1]
+  if not wait then      -- looked often enough: the rest is yours (Get), so a long job does not eat the folders
+    if C.state == "wait" and C.sent and not C.toldGet then C.toldGet = true; add("note", "Still being worked on. The helper on your PC beeps when the answer is ready: press Get then."); C.Paint() end
+    return
+  end
+  pollOn = true
+  ns.Sched.After(wait, poll, "chat poll")
+end
+-- Get: look for the answer now (one folder), without starting the automatic looks again
+function C.Get()
+  if C.state == "off" and not C.sent then C.Hello(); return end
+  C.state = "wait"; C.polls = #STEPS; C.toldGet = nil; pollOn = false; poll()
 end
 -- called by a slot addon's file when it loads: what the helper wants to say
 function C.Slot(kind, text, ver)
@@ -316,6 +329,8 @@ function C.Open()
     W.Tip(f.rec, "Record", "Shows Claude a problem. Type what is wrong below first, then click: after a 3 second countdown the helper takes pictures of the game and Claude looks at them. Also: /am5 record what is wrong. Other players' names and chat on your screen are included.", "ANCHOR_TOP")
     f.snip = W.Button(f.body, "Snip", function() C.Snip() end, 54, 18); f.snip:SetPoint("RIGHT", f.rec, "LEFT", -4, 0)
     f.snip:HookScript("OnMouseUp", function(_, btn) if btn == "RightButton" and C.snips then C.snips = nil; C.SnipLabel() end end)
+    f.get = W.Button(f.body, "Get", function() C.Get() end, 44, 18); f.get:SetPoint("RIGHT", f.snip, "LEFT", -4, 0)
+    W.Tip(f.get, "Get", "Fetches the answer now. The helper on your PC beeps when one is ready. Each look uses one of the chat's 20 reply folders; a /reload gives them all back.", "ANCHOR_TOP")
     W.Tip(f.snip, "Snip", "Drag over a part of the screen; that picture goes with your next message (up to 4). Right-click: drop the snips. Also: /am5 snip. What closes when the mouse moves away (tooltips) needs Record.", "ANCHOR_TOP")
     f.input = CreateFrame("EditBox", nil, f.body, "InputBoxTemplate"); f.input:SetHeight(22); f.input:SetAutoFocus(false); f.input:SetMaxLetters(1500)
     f.input:SetPoint("BOTTOMLEFT", 10, 8); f.input:SetPoint("BOTTOMRIGHT", -64, 8)

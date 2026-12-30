@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.763", lines = { { "f", "Chat: 20 reply folders, not 60. Mentor looks for an answer a few times, then waits for you: the helper on your PC beeps when the answer is ready and the new Get button fetches it. Answers that are waiting arrive together, and a reload brings them too" } } },
   { v = "5.0.762", lines = { { "f", "Gold: the coin is round now and its glow is a soft round one that stays inside the header (the square glow spilled over the edge and the bar)" } } },
   { v = "5.0.761", lines = { { "f", "Gold: the coin now glows and twinkles (the first glow did not draw in the game); Sell, Craft, Gather, Ideas and Alts rows have a soft bar as long as their share, the value on the right edge and Auction, Vendor or Keep tags; Farm and the rules have pictures; your name is no longer repeated above the lists" } } },
   { v = "5.0.760", lines = { { "f", "Gold has a new look: a header with a glowing coin, your gold in big figures, Hold, Alts and Left chips and a real bar toward the goal; the plan is now step cards with what each step brings in one right-hand column. The Cards setting switches back to the plain list" } } },
@@ -3482,4 +3483,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.762"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.763"      -- the version of these files (Core/Lazy.lua: Disk)
