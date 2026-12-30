@@ -737,7 +737,7 @@ do
       rows[#rows + 1] = { type = "mail", icon = "Interface\\Icons\\INV_Letter_15", text = text }
       ns.Say("Mail: " .. text)
     end
-    ns.Dock.Show("mailexpire", { title = "Mail", icon = "Interface\\Icons\\INV_Letter_15", w = 320, rows = rows, fit = true, lineTypes = { { key = "mail", label = "Character" } },
+    ns.Dock.Show("mailexpire", { title = "Mail", icon = "Interface\\Icons\\INV_Letter_15", w = 390, rows = rows, lineTypes = { { key = "mail", label = "Character" } },
       tip = "Letters holding items or coin that are about to run out, on any of your characters. Mentor learns this when you open that character's mailbox. Right-click to snooze." })
   end
   function M.Report()

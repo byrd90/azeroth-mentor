@@ -75,6 +75,7 @@ local function fill(c)
   local tn = spec.tint
   if f.icon then if tn then f.icon:SetVertexColor(tn[1], tn[2], tn[3]) else f.icon:SetVertexColor(1, 1, 1) end end
   if f.chip then if tn then f.chip:SetColorTexture(tn[1], tn[2], tn[3], .35) else local r, g, b = ns.Theme.C("accent"); f.chip:SetColorTexture(r, g, b, .22) end end
+  if f.hwash then local hc = tn or { ns.Theme.C("accent") }; ns.Window.Grad(f.hwash, "H", hc[1], hc[2], hc[3], .38, hc[1], hc[2], hc[3], 0); if f.hglow.SetVertexColor then f.hglow:SetVertexColor(hc[1], hc[2], hc[3], .75) end end
   if f.badgeTxt then if spec.badge then f.badgeTxt:SetText(tostring(spec.badge)); if tn then f.badgeTxt:SetTextColor(tn[1], tn[2], tn[3]) else f.badgeTxt:SetTextColor(1, .82, .3) end f.badgeTxt:Show() else f.badgeTxt:Hide() end end
   if f.badgeTxt and f.badgeBg then      -- Prism (3C): the count sits on a small tinted pill in the accent colour
     local on = spec.badge ~= nil and ns.Theme.Prism() ~= nil
@@ -138,6 +139,10 @@ local function fill(c)
       f.rowIco = f.rowIco or {}
       local ic = f.rowIco[n]; if not ic then ic = f.body:CreateTexture(nil, "ARTWORK"); ic:SetSize(18, 18); f.rowIco[n] = ic end
       if r.icon then ic:ClearAllPoints(); ic:SetPoint("TOPLEFT", 4, -ty - math.floor((rh - 2 - 18) / 2)); ic:SetTexture(r.icon); ic:SetTexCoord(.07, .93, .07, .93); ic:Show() else ic:Hide() end
+      -- 5.0.771: a soft glow in the accent colour behind a row's picture
+      f.rowGlow = f.rowGlow or {}
+      local gl = f.rowGlow[n]; if not gl then gl = f.body:CreateTexture(nil, "ARTWORK", nil, -1); gl:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if gl.SetBlendMode then gl:SetBlendMode("ADD") end gl:SetSize(36, 36); f.rowGlow[n] = gl end
+      if r.icon then gl:ClearAllPoints(); gl:SetPoint("CENTER", ic, "CENTER"); local gr, gg, gb = ns.Theme.C("accent"); if gl.SetVertexColor then gl:SetVertexColor(gr, gg, gb, .55) end gl:Show() else gl:Hide() end
       -- a row may carry r.use = item id: ns.DockUse (the Boosts companion) puts a Use button and a clickable icon on it (out of combat; a secure button cannot change in a fight)
       if r.use and r.icon and ns.DockUse and not ns.Api.InCombat() then ns.DockUse(f, n, r, ty, rh)
       elseif not ns.Api.InCombat() then for _, pool in ipairs({ f.rowUse or {}, f.rowUse2 or {} }) do if pool[n] then pool[n]:Hide() end end end
@@ -173,6 +178,7 @@ local function fill(c)
   end
   for i = n + 1, #f.rows do local x = f.rows[i]; if x then x:Hide() end end
   for i = n + 1, #(f.rowIco or {}) do local x = f.rowIco[i]; if x then x:Hide() end end
+  for i = n + 1, #(f.rowGlow or {}) do local x = f.rowGlow[i]; if x then x:Hide() end end
   if not ns.Api.InCombat() then for _, pool in ipairs({ f.rowUse or {}, f.rowUse2 or {} }) do for i = n + 1, #pool do local x = pool[i]; if x then x:Hide() end end end end
   for i = n + 1, #(f.rowTip or {}) do local x = f.rowTip[i]; if x then x:Hide() end end
   for i = n + 1, #(f.rowClick or {}) do local x = f.rowClick[i]; if x then x:Hide() end end
@@ -298,6 +304,9 @@ function K.Show(key, spec)
     ns.Theme.Watch(f.headBg, function(t) if ns.Theme.Prism() then t:SetColorTexture(ns.Theme.C("head")); return end local r, g, b = ns.Theme.C("panel"); local ar, ag, ab = ns.Theme.C("accent"); t:SetColorTexture(r + (ar - r) * .2, g + (ag - g) * .2, b + (ab - b) * .2, 1) end)
     f.chip = ns.Window.fill(f.head, "BACKGROUND", "accent", .22); f.chip:SetSize(22, 22); f.chip:SetPoint("LEFT", 5, 0)      -- 5.0.551: one plain square, not the seven-piece rounded shape (its corner pieces showed as green arcs round the icon)
     f.icon = f.head:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(16, 16); f.icon:SetPoint("CENTER", f.chip, "CENTER"); f.title:ClearAllPoints(); f.title:SetPoint("LEFT", 32, 0)
+    -- 5.0.771: the title bar has a wash of the card's colour fading out to the right, and a soft glow behind its picture
+    f.hwash = f.head:CreateTexture(nil, "BORDER"); f.hwash:SetPoint("TOPLEFT", 1, -1); f.hwash:SetPoint("BOTTOMLEFT", 1, 1); f.hwash:SetWidth(180)
+    f.hglow = f.head:CreateTexture(nil, "ARTWORK", nil, -1); f.hglow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if f.hglow.SetBlendMode then f.hglow:SetBlendMode("ADD") end f.hglow:SetSize(44, 44); f.hglow:SetPoint("CENTER", f.chip, "CENTER")
     f.badgeTxt = f.head:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); f.badgeTxt:SetPoint("LEFT", f.title, "RIGHT", 6, 0); f.badgeTxt:Hide()
     f.badgeBg = ns.Window.RTex(f.head, "ARTWORK", nil, "small"); f.badgeBg:SetPoint("CENTER", f.badgeTxt, "CENTER", 0, 0); f.badgeBg:Hide()
     for i = 1, 3 do local b = W.Button(f.body, "", nil, 80, 24); b.noIcon = true; b.fontAdd = 1; b:SetPoint("BOTTOMLEFT", (i - 1) * 84, 0); f.btns[i] = b end      -- roomy, no little icon (it smeared), a label one size bigger
