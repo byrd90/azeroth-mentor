@@ -182,6 +182,11 @@ function LW.New(opt)
           local mc = e.meter[2] or { 1, .82, .3 }
           r.meter:SetWidth(math.max(2, (tonumber(r:GetWidth()) or 400) * math.max(0, math.min(1, tonumber(e.meter[1]) or 0)))); W.Grad(r.meter, "H", mc[1], mc[2], mc[3], .04, mc[1], mc[2], mc[3], .30); r.meter:Show()
         elseif r.meter then r.meter:Hide() end
+        -- 5.0.766: a heading in any list window sits on a rule in the accent colour that fades out to the right
+        if e.head then
+          if not r.hrule then r.hrule = r:CreateTexture(nil, "BORDER"); r.hrule:SetHeight(2); r.hrule:SetPoint("BOTTOMLEFT", 2, 0); r.hrule:SetPoint("BOTTOMRIGHT", -2, 0) end
+          local hr, hg, hb = ns.Theme.C("accent"); W.Grad(r.hrule, "H", hr, hg, hb, .9, hr, hg, hb, 0); r.hrule:Show()
+        elseif r.hrule then r.hrule:Hide() end
         if e.head then
           r.a:SetWidth((e.c or e.b) and ((self.aw or aw) - x + 6) or ((tonumber(r:GetWidth()) or 300) - x - 4)); r.a:SetText("|cffffd24d" .. (e.a or "") .. "|r"); r.bg:SetAlpha(.12)
           if e.c then

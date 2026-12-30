@@ -232,10 +232,36 @@ PR.party = function()
   return #out > 1 and out or nil
 end
 PR.keys = function()
-  local K = ns.Keys; if not (K and K.Lines) then return nil end
-  local lines = K.Lines(); if #lines == 0 then return nil end
-  local out = {}
-  for _, l in ipairs(lines) do out[#out + 1] = { a = tostring(l[1] or ""), b = l[2] and tostring(l[2]) or nil, tip = { (tostring(l[1] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), l[2] and tostring(l[2]) or nil } } end
+  -- 5.0.766: a banner (how many spells have a key, how many have none, how many come later), then the keys in groups by how easy they are to reach:
+  -- the spell's picture, its name, why it sits there, and the key itself on the right in the group's colour
+  local K = ns.Keys; if not (K and K.Build) then return nil end
+  local ok, plan, noKey, later = pcall(K.Build); if not ok or type(plan) ~= "table" then return nil end
+  noKey, later = type(noKey) == "table" and noKey or {}, type(later) == "table" and later or {}
+  if #plan + #noKey + #later == 0 then return nil end
+  local A = ns.Api
+  local GROUP = { { "Next to W", { .38, .85, .42 } }, { "Close to your fingers", { 1, .82, .3 } }, { "Shift", { .45, .72, 1 } }, { "Ctrl", { .78, .55, 1 } } }
+  local out = { { hero = true, h = 100, icon = "Interface\\Icons\\INV_Misc_Key_03", a = #plan .. (#plan == 1 and " key" or " keys"), b = "Your spells on the keys that suit their job. Easy keys go to what you press most.",
+    chips = { { "Planned", tostring(#plan), { .38, .85, .42 }, { "Planned", "Spells that have a key in this plan." } }, { "No key", tostring(#noKey), #noKey > 0 and { 1, .47, .4 } or { .5, .5, .5 }, { "No key", "Spells that found no free key that suits their job." } },
+      { "Later", tostring(#later), { .45, .72, 1 }, { "Later", "Spells you learn at a higher level." } } } } }
+  local by = { {}, {}, {}, {} }
+  for _, e in ipairs(plan) do local t = tonumber(K.Tier and K.Tier(e.key)) or 4; t = math.max(1, math.min(4, t)); by[t][#by[t] + 1] = e end
+  for t = 1, 4 do
+    if #by[t] > 0 then
+      out[#out + 1] = { head = true, a = GROUP[t][1], b = #by[t] .. (#by[t] == 1 and " key" or " keys") }
+      for _, e in ipairs(by[t]) do
+        local why = K.Why and K.Why(e) or ""
+        out[#out + 1] = { a = tostring(e.spell or "?"), b = why, icon = A.SpellIcon and A.SpellIcon(e.id or e.spell) or nil, tag = K.Pretty and K.Pretty(e.key) or tostring(e.key), tagc = GROUP[t][2], tip = { tostring(e.spell or "?"), why } }
+      end
+    end
+  end
+  if #noKey > 0 then
+    out[#out + 1] = { head = true, a = "No key", b = tostring(#noKey) }
+    for _, e in ipairs(noKey) do local why = K.Why and K.Why(e) or ""; out[#out + 1] = { a = tostring(e.spell or "?"), b = why, icon = A.SpellIcon and A.SpellIcon(e.id or e.spell) or nil, tag = "none", tagc = { 1, .47, .4 }, tip = { tostring(e.spell or "?"), why } } end
+  end
+  if #later > 0 then
+    out[#out + 1] = { head = true, a = "Later", b = tostring(#later) }
+    for i, e in ipairs(later) do if i > 12 then break end out[#out + 1] = { a = tostring(e.spell or "?"), b = "No key is held for it yet.", icon = A.SpellIcon and A.SpellIcon(e.id or e.spell) or nil, tag = "level " .. tostring(e.level or "?"), tagc = { .45, .72, 1 } } end
+  end
   return out
 end
 local itemTries = 0

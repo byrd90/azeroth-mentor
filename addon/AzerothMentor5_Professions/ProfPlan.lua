@@ -377,6 +377,7 @@ function PP.All(key)
     end
   end
   rows[#rows + 1] = { head = true, a = "To 300", b = money(math.floor(sum)) .. (none and "  + unpriced" or ""), tip = { "To 300", "What the materials of every step ahead of you cost, if you bought them all today." } }
+  for _, e in ipairs(rows) do if not e.head then e.right = true end end      -- 5.0.766: prices sit on the right edge, in one column
   return rows
 end
 function PP.Rows(key)
@@ -441,6 +442,7 @@ function PP.Rows(key)
     local txt = money(plan.total) .. (plan.unknown > 0 and ("  +" .. plan.unknown .. " unpriced") or "")
     rows[#rows + 1] = { head = true, a = "To buy", b = (plan.total > gold and "|cffff6a5f" or "|cff60d060") .. txt .. "|r", tip = { "Total to buy", "About " .. money(plan.total) .. " for what you still lack, against " .. money(gold) .. " in your bags.", plan.unknown > 0 and (plan.unknown .. " materials have no known price and are not in the total.") or nil } }
   end
+  for _, e in ipairs(rows) do if not e.head then e.right = true end end
   return rows, plan
 end
 
