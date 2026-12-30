@@ -168,6 +168,7 @@ local function onTrainer()
   for i = 1, math.min(n, 150) do
     local sn, rank, cat = P(fInfo, i)
     if type(sn) == "table" then sn, rank, cat = sn.serviceName or sn.name, sn.serviceSubText or sn.rank, sn.serviceType or sn.type end
+    if type(rank) == "string" and (rank == "available" or rank == "unavailable" or rank == "used" or rank == "header") then cat, rank = rank, nil end      -- 5.0.757: this game hands the state second, where the rank used to be
     sn = str(sn)
     if sn and cat ~= "header" then t.s[sn .. (str(rank) and (" " .. rank) or "")] = { num(P(fCost, i)) or 0, num(P(fLvl, i)) or 0 } end
   end

@@ -72,4 +72,4 @@ function D.WeightsFor(class, goal)
   return c[goal] or c.SOLO or c.DPS or select(2, next(c))
 end
 ns.Mark("Items/Weights")
-AzerothMentor5NS.disk = "5.0.756"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.757"      -- the version of these files (Core/Lazy.lua: Disk)
