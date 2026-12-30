@@ -13,6 +13,8 @@ S.Define("account", {
   { key = "tip", default = true, kind = "check", label = "Alt counts", tip = "Show what your other characters own on item tooltips. One short line: \"1 Warlock (bags), 1 Paladin (bank) - total 2\". Hold Shift for the long list. Nothing is shown when the only copy is on the character you are playing.", tab = "Tooltip" },
   { key = "questWhere", default = true, kind = "check", label = "Quest items: where", tip = "A creature that drops a quest item you have none of in your bags says where you already hold one: your bank, mail or another character.", tab = "Tooltips" },
   { key = "track", default = true, kind = "check", label = "Remember bags", tip = "Remember what each character carries. Off: nothing new is written down (what was remembered stays until you forget it in the window).", tab = "Remember" },
+  { key = "mailalts", default = true, kind = "check", label = "Mail alts", tip = "At the mailbox, list the items in your bags that Mentor says to keep for another of your characters. Click a character to address a letter and attach them. You press Send yourself." },
+  { key = "mailwarn", default = 3, kind = "choice", label = "Mail warning", tip = "Warn at login when letters holding items or coin are this many days from running out, on any character. Mentor learns a character's mail when you open its mailbox. Off: no warning.", choices = { { 0, "Off" }, { 1, "1" }, { 3, "3" }, { 7, "7" } } },
 })
 local function store() AzerothMentor5DB.inv = type(AzerothMentor5DB.inv) == "table" and AzerothMentor5DB.inv or {}; return AzerothMentor5DB.inv end
 local function num(v) return type(v) == "number" and not A.IsSecret(v) end
@@ -625,4 +627,126 @@ function N.Report()
   L[#L + 1] = "guide needs of other characters: " .. (needs and c or "no profession data loaded")
   for g, m in pairs(AzerothMentor5DB.canMake or {}) do for p, l in pairs(m) do local n = 0; for _ in pairs(l) do n = n + 1 end L[#L + 1] = ("  %s can make %d things (%s)"):format(who(g), n, p) end end
   return (table.concat(L, "\n"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+-- ================= 5.0.759: mail to alts, and mail that is about to run out =================
+do
+  local M = {}; ns.MailAlts = M
+  local win
+  local function realm() local r = _G.GetNormalizedRealmName and A.Safe(_G.GetNormalizedRealmName); if type(r) == "string" and r ~= "" and not A.IsSecret(r) then return r end end
+  local function alts() return type(AzerothMentor5DB.alts) == "table" and AzerothMentor5DB.alts or {} end
+  local function title(a) return A.ClassText(("%s  %s %s"):format(a.name or "?", a.class or "", tostring(a.level or "")), a.classKey) end
+  -- every character writes down its realm, so a letter can be addressed to it from another one
+  function M.Note() local g, r = myGuid(), realm(); local a = g and alts()[g]; if type(a) == "table" and r then a.realm = r end end
+  -- what to write in the To box for one of your characters; nil and the reason when Mentor cannot tell
+  function M.Address(g)
+    local a = alts()[g]; if type(a) ~= "table" or not a.name then return nil, "Mentor does not know that character's name yet." end
+    local mine, my = realm(), A.Safe(_G.UnitName, "player")
+    if a.realm and a.realm ~= mine then return a.name .. "-" .. a.realm end
+    if a.name == my then return nil, a.realm and "That character has your own name on this realm, so a letter cannot be addressed to it." or "That character has your name, so it is on another realm, and Mentor has not seen which one. Log in on it once, then come back." end
+    return a.name
+  end
+  -- bag items whose verdict is "keep for an alt", by the character named
+  function M.List()
+    local out, by, me = {}, {}, myGuid()
+    if not ns.Items and ns.Load then pcall(ns.Load, "items") end
+    if not (ns.Items and ns.Items.Entries and ns.Verdict) then return out end
+    local of = ns.Verdict.altOf or {}
+    for _, e in ipairs(ns.Items.Entries()) do
+      local rc = e.rec; local g = e.group == "alt" and rc and rc.id and of[rc.id]
+      if g and g ~= me and alts()[g] and rc.bag and rc.slot then
+        local b = by[g]; if not b then b = { g = g, items = {} }; by[g] = b; out[#out + 1] = b end
+        b.items[#b.items + 1] = e
+      end
+    end
+    table.sort(out, function(a, b) return #a.items > #b.items end)
+    return out
+  end
+  -- addresses a letter to that character and puts its items in (12 at most). Sending stays with you.
+  function M.Fill(b)
+    local to, why = M.Address(b.g); if not to then ns.Say(why); return end
+    if A.InCombat() then ns.Say("Not during a fight."); return end
+    if _G.MailFrameTab_OnClick then pcall(_G.MailFrameTab_OnClick, nil, 2) end
+    local eb = _G.SendMailNameEditBox; if eb and eb.SetText then pcall(eb.SetText, eb, to) end
+    local pick = (_G.C_Container and _G.C_Container.PickupContainerItem) or _G.PickupContainerItem
+    local n = 0
+    if pick and _G.ClickSendMailItemButton then
+      for _, e in ipairs(b.items) do
+        if n >= 12 then break end
+        pcall(pick, e.rec.bag, e.rec.slot); pcall(_G.ClickSendMailItemButton)
+        if _G.CursorHasItem and A.Safe(_G.CursorHasItem) then if _G.ClearCursor then pcall(_G.ClearCursor) end else n = n + 1 end
+      end
+    end
+    ns.Say(("Letter to %s: %d item%s put in%s. Look it over, then press Send yourself."):format(to, n, n == 1 and "" or "s", #b.items > n and (", " .. (#b.items - n) .. " left for another letter") or ""))
+  end
+  function M.Rows()
+    local L = {}
+    for _, b in ipairs(M.List()) do
+      local a = alts()[b.g]; local to, why = M.Address(b.g)
+      L[#L + 1] = { a = title(a) .. "  |cff9a9a9a" .. #b.items .. " item" .. (#b.items == 1 and "" or "s") .. "|r", b = to and "|cff60d060Fill|r" or "|cffff7766?|r", icon = "Interface\\Icons\\INV_Letter_15",
+        tip = { "Mail", to and ("Click: start a letter to " .. to .. " and put these items in. Nothing is sent until you press Send.") or why }, click = function() M.Fill(b) end }
+      for i, e in ipairs(b.items) do if i > 8 then L[#L + 1] = { a = "|cff9a9a9a    and " .. (#b.items - 8) .. " more|r" }; break end
+        L[#L + 1] = { a = "    " .. (e.name or "?") .. ((e.rec.count or 1) > 1 and ("  x" .. e.rec.count) or ""), icon = e.rec.icon, link = e.rec.link, short = true }
+      end
+    end
+    return L
+  end
+  function M.Show()
+    if S.Get("account", "mailalts") == false or not V.mailOpen or not ns.Modules.IsOn("account") then return end
+    local L = M.Rows()
+    if #L == 0 then if win then win:Hide() end return end
+    if not win then win = ns.LineWin.New({ key = "mailalts", title = "Alts", w = 360, rows = 12, grow = 2, over = 40, rh = 22, aw = 270, empty = "Nothing in your bags for your other characters." }) end
+    win:Set(L, 0); win:Show()
+  end
+  ns.Ev.On("MAIL_SHOW", "mailalts", function() M.Note(); ns.Sched.After(2, M.Show) end)
+  ns.Ev.On("MAIL_CLOSED", "mailalts", function() if win then win:Hide() end end)
+  ns.State.OnChange("bags", "mailalts", function() if V.mailOpen and win and win:IsShown() then ns.Ev.Coalesce("mailalts", 1, M.Show) end end)
+
+  -- when a character's mail runs out: noted each time its mailbox is read (letters that hold items or coin)
+  local scan = V.ScanMail
+  function V.ScanMail()
+    scan()
+    if not tracking() or not V.mailOpen or not _G.GetInboxHeaderInfo then return end
+    local r = store()[myGuid() or ""]; if type(r) ~= "table" then return end
+    local n = A.Safe(_G.GetInboxNumItems); if not num(n) then return end
+    local soon, cnt = nil, 0
+    for i = 1, math.min(n, 100) do
+      local _, _, _, _, money, _, days, hasItem = A.Safe(_G.GetInboxHeaderInfo, i)
+      if num(days) and ((hasItem and hasItem ~= 0 and not A.IsSecret(hasItem)) or (num(money) and money > 0)) then cnt = cnt + 1; if not soon or days < soon then soon = days end end
+    end
+    r.mailx = soon and { t = now() + math.floor(soon * 86400), n = cnt } or nil
+  end
+  function M.Expiring(all)
+    local out, warn = {}, (tonumber(S.Get("account", "mailwarn")) or 3) * 86400
+    for g, r in pairs(store()) do
+      local x = type(r) == "table" and r.mailx
+      if type(x) == "table" and num(x.t) then local left = x.t - now(); if (all or (warn > 0 and left < warn)) and left > -3 * 86400 then out[#out + 1] = { g = g, r = r, left = left, n = tonumber(x.n) or 0 } end end
+    end
+    table.sort(out, function(a, b) return a.left < b.left end)
+    return out
+  end
+  local function when(left) return left <= 0 and "|cffff3030may have run out|r" or left < 86400 and ("|cffff3030%d hour%s left|r"):format(math.max(1, math.floor(left / 3600)), math.floor(left / 3600) == 1 and "" or "s") or ("|cffffd24d%d day%s left|r"):format(math.floor(left / 86400), math.floor(left / 86400) == 1 and "" or "s") end
+  function M.Alert(force)
+    if not ns.Modules.IsOn("account") then return end
+    local list = M.Expiring()
+    if #list == 0 then if force then ns.Say("No mail is close to running out on any character whose mailbox Mentor has read.") end return end
+    local rows = {}
+    for _, e in ipairs(list) do
+      local c = type(e.r.class) == "string" and (e.r.class:sub(1, 1) .. e.r.class:sub(2):lower()) or ""
+      local text = A.ClassText(("%s  %s %s"):format(e.r.name or "?", c, tostring(e.r.level or "")), e.r.class) .. ("  |cffc8c8c8%d letter%s|r  "):format(e.n, e.n == 1 and "" or "s") .. when(e.left)
+      rows[#rows + 1] = { type = "mail", icon = "Interface\\Icons\\INV_Letter_15", text = text }
+      ns.Say("Mail: " .. text)
+    end
+    ns.Dock.Show("mailexpire", { title = "Mail", icon = "Interface\\Icons\\INV_Letter_15", w = 320, rows = rows, fit = true, lineTypes = { { key = "mail", label = "Character" } },
+      tip = "Letters holding items or coin that are about to run out, on any of your characters. Mentor learns this when you open that character's mailbox. Right-click to snooze." })
+  end
+  function M.Report()
+    local L = { "Mail check", "realm: " .. (realm() or "?"), "mailbox open: " .. tostring(V.mailOpen) }
+    for g, a in pairs(alts()) do local to, why = M.Address(g); L[#L + 1] = ("  %s %s %s: realm %s, address %s"):format(tostring(a.name), tostring(a.class), tostring(a.level), tostring(a.realm), g == myGuid() and "(this character)" or tostring(to or why)) end
+    for _, b in ipairs(M.List()) do L[#L + 1] = ("  for %s: %d items"):format(tostring((alts()[b.g] or {}).name), #b.items) end
+    for _, e in ipairs(M.Expiring(true)) do L[#L + 1] = ("  mail of %s %s: %d letters, %.1f days left"):format(tostring(e.r.name), tostring(e.r.class), e.n, e.left / 86400) end
+    for g, r in pairs(store()) do if type(r) == "table" and not r.mailx then L[#L + 1] = ("  %s %s: no letters with items noted (open its mailbox to refresh)"):format(tostring(r.name), tostring(r.class)) end end
+    return (table.concat(L, "\n"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+  end
+  ns.Sched.After(6, M.Note); ns.Sched.After(12, M.Alert)
 end

@@ -99,6 +99,10 @@ function E.Card(d)
     tip = "Shown when a nameplate has a player you can attack (a PvP realm, or you are flagged). Right-click to snooze. K/D is your kills of them / their kills of you.",
     lineTypes = { { key = "who", label = "Who" }, { key = "fight", label = "Why" }, { key = "seen", label = "Seen before" }, { key = "kd", label = "Kills and deaths" } },
     fit = true, force = force, headBtn = { icon = "Interface\\Icons\\INV_Misc_Book_09", tip = "History", fn = function() if ns.Modules.Load then ns.Modules.Load("combat") end if ns.Combat then ns.Combat.Open("seen") end end } })
+  -- 5.0.759: the card closes by itself (Close setting). It stays while a player is targeting you, and a newer card starts the count again.
+  E.shown = (E.shown or 0) + 1; local mine = E.shown
+  local sec = tonumber(S.Get("alerts", "close")) or 0
+  if sec > 0 then ns.Sched.After(sec, function() if E.shown == mine and not (E.Targeted and E.Targeted()) and ns.Dock and ns.Dock.Hide then pcall(ns.Dock.Hide, "enemyplayer") end end) end
 end
 -- "targeted by a player": the enemy players whose nameplates are on screen are watched, a few times a second, only while there is at least one; when one of them has you as its target
 -- you get a sound (its own choice) and a card line. The same player does not repeat for 10 seconds.
@@ -108,6 +112,7 @@ local function tsound()
   for _, sd in ipairs(SOUNDS) do if sd[1] == pick and sd[3] and _G.PlaySound then pcall(_G.PlaySound, sd[3]) end end
 end
 local tOn = {}      -- guid -> true while that player has you targeted
+function E.Targeted() return next(tOn) ~= nil end
 local function released(unit, guid)
   tOn[guid] = nil
   if S.Get("alerts", "tcard") ~= false then local d = E.Describe(unit); d.released = true; E.Card(d) end      -- the same card changes to "no longer targeting you"
@@ -155,7 +160,8 @@ S.Define("alerts", {
   { key = "tsound", default = "raid", kind = "choice", label = "Targeted sound", test = function(v) E.Hear(v) end, tip = "The sound for 'a player targets me'. Click one to hear it. Separate from the sound when a player first shows up.", choices = (function() local c = {}; for _, sd in ipairs(SOUNDS) do c[#c + 1] = { sd[1], sd[2] } end return c end)(), tab = "Alert" },
   { key = "history", default = true, kind = "check", label = "History", tip = "Track who I have seen. Writes down each enemy player you meet (name, class, how many times, when and where) so the card can say how often you have seen them. The list is in the Combat window under Seen. Off: nothing is written.", tab = "Alert" },
   { key = "tcard", default = true, kind = "check", label = "Card when targeted", tip = "Also pop up the Enemy card (with 'is targeting YOU') when a player targets you.", tab = "Alert" },
+  { key = "close", default = 20, kind = "choice", label = "Close", tip = "Close the Enemy card by itself after this many seconds. It stays open while that player is targeting you. Off: it stays until you close it.", choices = { { 0, "Off" }, { 10, "10" }, { 20, "20" }, { 30, "30" }, { 60, "60" } }, tab = "Alert" },
   { key = "every", default = 60, kind = "choice", label = "Repeat", tip = "Alert again for the same player after (seconds). How long before the same player can set off another card.", choices = { { 30, "30" }, { 60, "60" }, { 180, "180" } }, tab = "Alert" },
 })
 ns.Mark("Helpers/EnemyAlert")
-AzerothMentor5NS.disk = "5.0.758"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.759"      -- the version of these files (Core/Lazy.lua: Disk)

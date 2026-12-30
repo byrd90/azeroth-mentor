@@ -90,7 +90,11 @@ end
 
 -- listeners: St.OnChange("bags" | "spells" | "professions" | "pet" | "player", owner, fn). Only called when something that cares exists; a burst is one call.
 local listeners = {}
-function St.OnChange(kind, owner, fn) listeners[kind] = listeners[kind] or {}; table.insert(listeners[kind], { owner = owner, fn = fn }) end
+function St.OnChange(kind, owner, fn)      -- 5.0.759: one listener per owner and kind; the same owner again replaces its listener, it no longer piles up
+  local L = listeners[kind] or {}; listeners[kind] = L
+  for i = 1, #L do if L[i].owner == owner then L[i] = { owner = owner, fn = fn }; return end end
+  L[#L + 1] = { owner = owner, fn = fn }
+end
 local function fire(kind)
   local l = listeners[kind]; if not l then return end
   ns.Ev.Coalesce("state_" .. kind, 0.3, function() for _, x in ipairs(l) do local ok, e = pcall(x.fn); if not ok then ns.Err("state " .. kind .. " " .. tostring(x.owner), e) end end end)

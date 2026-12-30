@@ -15,6 +15,7 @@ local function money(c) return A.Money(c or 0) end
 V.money = money
 
 -- ---------- Auction House price: Auctionator or TSM when loaded; nil when nothing knows it ----------
+V.altOf = {}      -- 5.0.759: item id -> the character (guid) a "keep for an alt" verdict named, for the mailbox
 function V.AH(link)
   local id = tonumber(tostring(link or ""):match("item:(%d+)")); if not id then return nil end
   local v
@@ -137,6 +138,7 @@ local function altUsers(f, info)
         local need = (info.classID == 7 and USERS[info.subID or -1]) or nil
         for _, n in ipairs(need or {}) do if a.profs[n] then why = "their " .. n .. " can use it"; break end end
       end
+      if why then local iid = tonumber(tostring(info.link or ""):match("item:(%d+)")); if iid and not V.altOf[iid] then V.altOf[iid] = g end end
       if why then out[#out + 1] = ("%s: %s"):format(A.ClassText(("%s (%s %s)"):format(a.name or "?", a.class or "?", tostring(a.level or "?")), a.classKey or a.class), why) end
     end
   end
@@ -171,7 +173,7 @@ function V.Consumable(id, info, f, P)
   local lvl, need = tonumber(P.level) or 1, info.minLevel or 0
   if any and not suits(P.classKey, set) then
     if f.bound == false then for g, a in pairs(AzerothMentor5DB.alts or {}) do
-      if type(a) == "table" and a.name and a.classKey and a.classKey ~= P.classKey and suits(a.classKey, set) and need <= (tonumber(a.level) or 1) + 10 then return "alt", ("No use to your %s, but good for %s."):format(P.class ~= "" and P.class or "class", A.ClassText(("%s (%s)"):format(a.name, a.class or a.classKey), a.classKey)) end
+      if type(a) == "table" and a.name and a.classKey and a.classKey ~= P.classKey and suits(a.classKey, set) and need <= (tonumber(a.level) or 1) + 10 then V.altOf[id] = g; return "alt", ("No use to your %s, but good for %s."):format(P.class ~= "" and P.class or "class", A.ClassText(("%s (%s)"):format(a.name, a.class or a.classKey), a.classKey)) end
     end end
     return nil
   end

@@ -19,12 +19,13 @@ local function later(event, list, from, ...)
   local function go(i)
     C_Timer.After(0, function()
       local t = clock()
-      while i <= #list do
+      local last = #list      -- only the handlers that were waiting: one added meanwhile waits for the next event
+      while i <= last do
         local s = list[i]; i = i + 1; Ev.cur, Ev.who = event, s.owner
         local ok, e = pcall(s.fn, event, unpack(a, 1, n)); if not ok then ns.Err("event " .. event .. " (" .. tostring(s.owner) .. ")", e) end
         if clock() - t > 60 then break end
       end
-      Ev.cur = nil; if i <= #list then go(i) end
+      Ev.cur = nil; if i <= last then go(i) end
     end)
   end
   go(from)
@@ -90,6 +91,9 @@ function Ev.On(event, owner, fn)
   if not frame then frame = CreateFrame("Frame"); frame:SetScript("OnEvent", dispatch) end
   local list = subs[event]
   if not list then list = {}; subs[event] = list; pcall(frame.RegisterEvent, frame, event) end
+  -- 5.0.759: one handler per owner and event. Adding the same owner again REPLACES its handler (in place, so a list being walked keeps its order). It used to add another one each
+  -- time: a feature that re-added its handler from inside that handler (the quest bars did, at every turn-in) doubled its count each event, until one turn-in froze the game for seconds.
+  for i = 1, #list do if list[i].owner == owner then list[i] = { owner = owner, fn = fn }; return end end
   list[#list + 1] = { owner = owner, fn = fn }
 end
 

@@ -122,6 +122,8 @@ do
     { "revive", 748, { "green" }, "Revive: green when you are near enough" },
     { "revive", 756, { "mana" }, "Revive: blue when you lack the mana" },
     { "gold", 758, {}, "Gold: a gold plan for each character" },
+    { "alerts", 759, { "close" }, "Enemy card closes by itself" },
+    { "account", 759, { "mailalts", "mailwarn" }, "Mail: items for alts, and a warning before mail runs out" },
     { "castwatch", 741, { "share" }, "Share: party members' casts by name" },
     { "toasts", 738, { "waitGroup" }, "Wait: finished quest bars stay until your group is done" },
     { "travel", 734, {}, "Travel: when the next boat or zeppelin leaves" },
@@ -253,4 +255,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.758"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.759"      -- the version of these files (Core/Lazy.lua: Disk)

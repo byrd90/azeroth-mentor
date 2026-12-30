@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Service positions (vendors, flight masters, inns, mailboxes...). Loads only when the Places arrow first needs a position. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.758
+## Version: 5.0.759
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 
