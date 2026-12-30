@@ -266,6 +266,13 @@ function U.Row(p, o, x, y, w)
   local h = o.h or 38; b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -y); b.can = o.click and true or false; b.fill = "panel"
   local lr, lg, lb = C("line"); b.edge:SetColorTexture(lr, lg, lb, 1); b.bg:SetColorTexture(C("panel"))
   local r, g, bl; if o.c then r, g, bl = o.c[1], o.c[2], o.c[3] elseif o.area then r, g, bl = S.Chip(o.area) else r, g, bl = C("accent") end; r, g, bl = ink(r, g, bl)
+  -- 5.0.768: every feature row has a wash of its page's colour fading out to the right and a soft glow behind its picture
+  if not b.wash then
+    b.wash = b:CreateTexture(nil, "ARTWORK", nil, -8); b.wash:SetPoint("TOPLEFT", 2, -2); b.wash:SetPoint("BOTTOMLEFT", 2, 2)
+    b.glow = b:CreateTexture(nil, "ARTWORK", nil, -7); b.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if b.glow.SetBlendMode then b.glow:SetBlendMode("ADD") end b.glow:SetSize(54, 54); b.glow:SetPoint("CENTER", b.chip, "CENTER")
+  end
+  b.wash:SetWidth(math.max(40, math.min(280, w * .6))); W.Grad(b.wash, "H", r, g, bl, .17, r, g, bl, 0); b.wash:Show()
+  b.glow:SetShown((o.icon or o.glyph) and true or false); if b.glow.SetVertexColor then b.glow:SetVertexColor(r, g, bl, .7) end
   local left = 11
   if o.icon or o.glyph then
     local cs = math.min(26, h - 8); b.chip:SetSize(cs, cs); b.chip:ClearAllPoints(); b.chip:SetPoint("LEFT", 7, 0); local pr, pg, pb = C("panel"); b.chip:SetColorTexture(mix(pr, pg, pb, r, g, bl, .2)); b.chip:Show()

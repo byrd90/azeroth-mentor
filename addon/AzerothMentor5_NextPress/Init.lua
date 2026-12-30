@@ -64,4 +64,4 @@ function NP.copy(v)
 end
 function NP.now() return GetTime() end
 ns.Mark("NextPress/Init")
-AzerothMentor5NS.disk = "5.0.767"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.768"      -- the version of these files (Core/Lazy.lua: Disk)

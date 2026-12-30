@@ -363,7 +363,7 @@ local function newTile(parent)
   return t
 end
 local function paintTile(t, a, titleText, subText, hero, icons, badge, showSub, ico, side)
-  if t.pwash then t.pwash:Hide(); t.pglow:Hide() end      -- the Professions page dresses its tiles (5.0.765); a tile used elsewhere starts plain
+
   if t.tog then t.tog:Hide() end
   if t.findBtn then t.findBtn:Hide() end      -- a tile reused from the Professions page must not keep its Find trainer button
   t:SetAlpha(1)   -- tiles are reused between pages: a dimmed profession tile must not stay dimmed on a module page
@@ -412,6 +412,19 @@ local function paintTile(t, a, titleText, subText, hero, icons, badge, showSub, 
   t.title:SetJustifyH("LEFT"); t.sub:SetJustifyH("LEFT")
   t.sub:SetWidth(tw - 18); if t.sub.SetWordWrap then t.sub:SetWordWrap(hero and true or false) end; if t.sub.SetMaxLines then t.sub:SetMaxLines(hero and 3 or 1) end
   t.tipTitle, t.tip = titleText, subText
+  -- 5.0.768: every tile, on every page, has a wash of its page's colour fading out to the right and a soft glow behind its picture
+  do
+    local cr, cg, cb = chip(a)
+    if not t.pwash then
+      t.pwash = t:CreateTexture(nil, "ARTWORK", nil, -8); t.pwash:SetPoint("TOPLEFT", 2, -2); t.pwash:SetPoint("BOTTOMLEFT", 2, 2)
+      t.pglow = t:CreateTexture(nil, "ARTWORK", nil, -7); t.pglow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if t.pglow.SetBlendMode then t.pglow:SetBlendMode("ADD") end
+    end
+    local tw0 = tonumber(t:GetWidth()) or 200
+    t.pwash:SetWidth(math.max(40, math.min(300, tw0 * .6))); ns.Window.Grad(t.pwash, "H", cr, cg, cb, .15, cr, cg, cb, 0); t.pwash:Show()
+    local shown = t.chip and t.chip:IsShown()
+    t.pglow:SetShown(shown and true or false)
+    if shown then local cs = tonumber(t.chip:GetWidth()) or 28; t.pglow:SetSize(cs + 30, cs + 30); t.pglow:ClearAllPoints(); t.pglow:SetPoint("CENTER", t.chip, "CENTER"); if t.pglow.SetVertexColor then t.pglow:SetVertexColor(cr, cg, cb, .7) end end
+  end
 end
 
 -- 5.0.655 Website: the support site and its copy box. The game has no clipboard call, so the link sits selected in a box and Ctrl+C copies it.
@@ -600,6 +613,18 @@ local function head(f, a, w, title, sub, ico)      -- ico: a feature page shows 
     f.aico = f.page:CreateTexture(nil, "OVERLAY"); f.aico:SetSize(20, 20); f.aico:SetPoint("CENTER", f.achip)
   end
   f.achip:SetColorTexture(tint(a, .45)); f.achip:Show(); if ico then local r, g, b = chip(a); local ir, ig, ib = icoRGB(r, g, b); unmask(f.aico); f.aico.isClass = nil; setIconTex(f.aico, ico, title and TITLEKEY[title], ir, ig, ib, title and ("i:" .. title) or nil) else setIco(f.aico, a) end; f.aico:Show()
+  -- 5.0.768: the head of every page has a soft glow behind its picture, a wash of the page's colour that fades out, and a rule under it
+  do
+    local cr, cg, cb = chip(a)
+    if not f.aglow then
+      f.aglow = f.page:CreateTexture(nil, "ARTWORK", nil, -1); f.aglow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if f.aglow.SetBlendMode then f.aglow:SetBlendMode("ADD") end f.aglow:SetSize(58, 58); f.aglow:SetPoint("CENTER", f.achip, "CENTER")
+      f.awash = f.page:CreateTexture(nil, "BACKGROUND", nil, 1); f.awash:SetPoint("TOPLEFT", -6, 4); f.awash:SetHeight(42)
+      f.arule = f.page:CreateTexture(nil, "ARTWORK"); f.arule:SetPoint("TOPLEFT", 0, -40); f.arule:SetHeight(2)
+    end
+    if f.aglow.SetVertexColor then f.aglow:SetVertexColor(cr, cg, cb, .8) end f.aglow:Show()
+    f.awash:SetWidth(math.min(420, w * .6)); ns.Window.Grad(f.awash, "H", cr, cg, cb, .20, cr, cg, cb, 0); f.awash:Show()
+    f.arule:SetWidth(math.max(60, w)); ns.Window.Grad(f.arule, "H", cr, cg, cb, .85, cr, cg, cb, 0); f.arule:Show()
+  end
   f.hello:SetText(title or a.label); f.hello:Show(); f.helloSub:SetText(sub or a.hint); f.helloSub:Show()
   f.hello:ClearAllPoints(); f.hello:SetPoint("TOPLEFT", 38, -1); f.helloSub:ClearAllPoints(); f.helloSub:SetPoint("TOPLEFT", 38, -22); f.helloSub:SetWidth(w - 38)
 end
@@ -640,13 +665,7 @@ local function pageProfs(f, a, w, icons)
   homeStyle(t, a, (f.profPick == e.key) and .16 or .045, "prof")      -- flat quiet card like the mock-up: faint area tint, hairline outline, no coloured edge bar (the picked profession is tinted stronger)
     t.title:ClearAllPoints(); t.title:SetPoint("TOPLEFT", t.chip, "TOPRIGHT", 10, e.rank and 3 or -2); t.title:SetWidth(tw - 70 - (e.rank and 54 or 0))
     t.chip:SetSize(36, 36); t.ico:SetSize(28, 28)
-    do      -- 5.0.765: a wash of the page's colour from the left and a soft glow behind the picture
-      local cr, cg, cb = chip(a)
-      if not t.pwash then t.pwash = t:CreateTexture(nil, "BACKGROUND", nil, 3); t.pwash:SetPoint("TOPLEFT", 2, -2); t.pwash:SetPoint("BOTTOMLEFT", 2, 2)
-        t.pglow = t:CreateTexture(nil, "ARTWORK", nil, -1); t.pglow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if t.pglow.SetBlendMode then t.pglow:SetBlendMode("ADD") end t.pglow:SetSize(66, 66) end
-      t.pwash:SetWidth(math.min(300, tw * .6)); ns.Window.Grad(t.pwash, "H", cr, cg, cb, (f.profPick == e.key) and .30 or .16, cr, cg, cb, 0); t.pwash:Show()
-      t.pglow:ClearAllPoints(); t.pglow:SetPoint("CENTER", t.chip, "CENTER"); if t.pglow.SetVertexColor then t.pglow:SetVertexColor(cr, cg, cb, .75) end t.pglow:Show()
-    end
+    if t.pwash then local cr, cg, cb = chip(a); ns.Window.Grad(t.pwash, "H", cr, cg, cb, (f.profPick == e.key) and .30 or .16, cr, cg, cb, 0); if t.pglow then t.pglow:SetSize(66, 66); t.pglow:Show() end end      -- the picked profession is washed stronger
     t.badge:ClearAllPoints(); t.badge:SetPoint("TOPRIGHT", -10, -7)          -- the rank sits on the title line, never over the line below it
     t.sub:ClearAllPoints(); t.sub:SetPoint("TOPLEFT", t.chip, "TOPRIGHT", 10, e.rank and -13 or -16)
     t.sub:SetWidth(tw - (e.ov and 54 or 126)); t.sub:SetHeight(12); if t.sub.SetWordWrap then t.sub:SetWordWrap(false) end      -- 5.0.440: one line (the button sits below it); 5.0.436 narrowed it and the line became two dots
@@ -2178,6 +2197,7 @@ function S.Layout()
   if f.hchip then f.hchip:Hide(); f.hglyph:Hide(); if f.hico then f.hico:Hide() end; f.xpBg:Hide(); f.xpFg:Hide(); f.xpTxt:Hide(); f.xpLbl:Hide(); f.hcard:Hide(); f.hedge:Hide() end
   if f.tipUI then for _, x in ipairs(f.tipUI) do x:Hide() end end
   if f.achip then f.achip:Hide(); f.aico:Hide() end
+  if f.aglow then f.aglow:Hide(); f.awash:Hide(); f.arule:Hide() end
   for _, b in ipairs(f.pbtn or {}) do b:Hide() end
   if f.moreLbl then f.moreLbl:Hide() end
   for _, k in ipairs({ "pstat", "pnext" }) do for _, b in ipairs(f[k] or {}) do b:Hide() end end; if f.pnextH then f.pnextH:Hide(); f.pnextL:Hide() end      -- 5.0.692: the Professions numbers and Next list stayed on every page opened after it
