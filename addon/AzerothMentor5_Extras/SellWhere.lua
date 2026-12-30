@@ -261,9 +261,10 @@ do
   end
   local function go(tab, g) return function() if g then who = g end if win then win.tab = tab; if win.SetTab then pcall(win.SetTab, win, tab) end G.Paint() end end end
   local function search(name) return function() if not (name and ns.Auction and ns.Auction.Search and ns.Auction.Search(name)) then if ns.Say then ns.Say("Open the Auction House first, then click again.") end end end end
-  local function sellRow(e, c)
-    local col = e.use and "|cff9a9a9a" or e.ah and "|cffffd24d" or "|cffd9d9a0"
-    return { a = (e.use and grey(e.it.name) or qn(e.it)) .. (e.n > 1 and grey("  x" .. e.n) or ""), b = col .. (e.use and ("keep, " .. e.use) or e.ah and "Auction" or "Vendor") .. "|r  " .. money(e.total), icon = e.it.icon, link = "item:" .. e.id, short = true,
+  local function sellRow(e, c, top)
+    return { a = (e.use and grey(e.it.name) or qn(e.it)) .. (e.n > 1 and grey("  x" .. e.n) or ""), b = e.use and grey(plain(e.total)) or money(e.total), right = true,
+      chip = { e.use and "Keep" or e.ah and "Auction" or "Vendor", e.use and { .5, .5, .5 } or e.ah and { 1, .78, .25 } or { .62, .58, .45 } },
+      meter = (not e.use) and top and top > 0 and { e.total / top, e.ah and { 1, .78, .25 } or { .7, .66, .5 } } or nil, icon = e.it.icon, link = "item:" .. e.id, short = true,
       tip = { e.it.name, ("%s holds %d (%s)."):format(c.name or "?", e.n, e.where), e.ah and ("Auction House: about %s each after the 5%% cut. A vendor pays %s."):format(plain(e.each), plain(e.it.sell)) or ("A vendor pays %s each."):format(plain(e.each)) .. (e.it.bop and " It cannot be auctioned." or (e.it.ah and "" or " No Auction House price is known.")),
         e.use and (e.use == "supplies" and "Supplies you carry to use, left out of the totals (Keep setting)." or ("Your " .. e.use .. " recipes use it, so it is left out of the totals (Keep setting).")) or nil, e.it.gear and "Gear you have worn is soulbound and cannot be auctioned." or nil, e.ah and "Click: search the Auction House for it." or nil },
       click = e.ah and search(e.it.name) or nil }
@@ -272,13 +273,14 @@ do
   function rows.sell(g, c)
     local L, list, ahT, venT = {}, G.Sell(g)
     L[#L + 1] = { a = ("Auction House %s   Vendor %s"):format(money(ahT), money(venT)), head = true }
-    for i, e in ipairs(list) do if i > 60 then break end L[#L + 1] = sellRow(e, c) end
+    local top = 0; for _, e in ipairs(list) do if not e.use and e.total > top then top = e.total end end
+    for i, e in ipairs(list) do if i > 60 then break end L[#L + 1] = sellRow(e, c, top) end
     if #list == 0 then L[#L + 1] = { a = "Nothing known yet. Log in on this character and open its bank and mail once." } end
     return L
   end
   function rows.craft(g)
     local L, list = {}, G.Craft(g)
-    local any = false
+    local any, top = false, 1; for _, e in ipairs(list) do if e.profit > top then top = e.profit end end
     for _, e in ipairs(list) do
       if e.profit > 0 or e.add > 0 then
         if not any then any = true; L[#L + 1] = { a = "Per craft, after the Auction House cut", head = true } end
@@ -286,7 +288,7 @@ do
         for _, p in ipairs(e.parts) do tip[#tip + 1] = p end
         tip[#tip + 1] = e.add > 0 and ("From materials you own it adds %s over selling them raw."):format(plain(e.add)) or "Your materials sell for more raw than crafted."
         tip[#tip + 1] = "Prices move: check the Auction House before you make many. Click: search for it."
-        L[#L + 1] = { a = "|cff" .. (QC[e.p.q or 1] or "ffffff") .. e.name .. "|r  " .. grey(e.prof) .. (e.can > 0 and ("  |cff60d060make " .. e.can .. " now|r") or ""), b = (e.profit > 0 and "|cff60d060+" or "|cffff7766") .. plain(e.profit) .. "|r", icon = e.p.icon, link = "item:" .. e.p.id, short = true, tip = tip, click = search(e.p.name) }
+        L[#L + 1] = { a = "|cff" .. (QC[e.p.q or 1] or "ffffff") .. e.name .. "|r  " .. grey(e.prof) .. "", b = (e.profit > 0 and "|cff60d060+" or "|cffff7766") .. plain(e.profit) .. "|r", right = true, chip = e.can > 0 and { "Make " .. e.can, { .38, .85, .42 } } or nil, meter = e.profit > 0 and { e.profit / top, { .38, .85, .42 } } or nil, icon = e.p.icon, link = "item:" .. e.p.id, short = true, tip = tip, click = search(e.p.name) }
       end
     end
     if not any then L[#L + 1] = { a = #list == 0 and "No recipes read yet. Open each profession window once on this character, then come back." or "None of your recipes earn more than their materials at your prices." } end
@@ -297,7 +299,7 @@ do
     local L, list = {}, G.Gather(g)
     if #list > 0 then L[#L + 1] = { a = "What you have gathered yourself, by price each", head = true } end
     for i, e in ipairs(list) do if i > 40 then break end
-      L[#L + 1] = { a = qn(e.it) .. "  " .. grey(e.kind .. (e.where[1] and (", " .. table.concat(e.where, ", ", 1, math.min(2, #e.where))) or "")), b = money(e.it.ah), icon = e.it.icon, link = "item:" .. e.id, short = true,
+      L[#L + 1] = { a = qn(e.it) .. "  " .. grey(e.kind .. (e.where[1] and (", " .. table.concat(e.where, ", ", 1, math.min(2, #e.where))) or "")), b = money(e.it.ah), right = true, meter = { e.it.ah / math.max(1, list[1].it.ah), { .45, .72, 1 } }, icon = e.it.icon, link = "item:" .. e.id, short = true,
         tip = { e.it.name, ("About %s each on the Auction House. You have gathered %d."):format(plain(e.it.ah), e.n), e.where[1] and ("Where: " .. table.concat(e.where, ", ")) or nil, "Click: search the Auction House for it." }, click = search(e.it.name) }
     end
     if #list == 0 then L[#L + 1] = { a = next(G.Profs(g)) and "Nothing gathered with an Auction House price yet. Fish, mine or pick herbs and it fills in." or "This character has no gathering profession Mentor knows of." } end
@@ -308,7 +310,7 @@ do
     if g ~= me() then return { { a = "Farm shows the loot of the character you are playing. Log in on this one to see its list." } } end
     local list = ns.Worth and ns.Worth.TabRows and ns.Worth.TabRows("mob") or {}
     if #list > 0 then L[#L + 1] = { a = "Creatures you killed, worth per kill (kills)", head = true } end
-    for i, e in ipairs(list) do if i > 30 then break end L[#L + 1] = e end
+    for i, e in ipairs(list) do if i > 30 then break end e.icon = e.icon or (IC .. "INV_Misc_Bone_HumanSkull_01"); e.right = true; L[#L + 1] = e end
     if #list == 0 then L[#L + 1] = { a = "No loot written down yet. Kill and loot a few creatures and this fills in." } end
     return L
   end
@@ -331,19 +333,20 @@ do
     for _, e in ipairs(list) do
       local d = e.d
       L[#L + 1] = { a = qn(e.it) .. "  " .. grey(HOW[d[2]] .. (d[3] and d[2] ~= "craft" and (", " .. d[3] .. " " .. d[4]) or "")) .. (e.short and ("  |cffff7766needs " .. d[3] .. " " .. e.short .. "|r") or ""),
-        b = (e.it.ah and money(e.it.ah) or grey("no price yet")) .. (d[8] and grey("  realms " ) .. plain(d[8]) or ""), icon = e.it.icon, link = "item:" .. d[1], short = true,
+        b = (d[8] and grey("realms ") .. plain(d[8]) .. "    " or "") .. (e.it.ah and money(e.it.ah) or grey("no price yet")), right = true, meter = e.it.ah and not e.short and { e.it.ah / math.max(1, (list[1].it.ah or 1)), { 1, .78, .25 } } or nil, icon = e.it.icon, link = "item:" .. d[1], short = true,
         tip = { e.it.name, HOW[d[2]] .. ": " .. d[6] .. ".", e.it.ah and ("Your scan: about " .. plain(e.it.ah) .. " each.") or "Not in your last scan.", d[8] and ("Across realms it was about " .. plain(d[8]) .. " on Dec 29 2026 (a public price list). Your own server can differ.") or nil, "Click: search the Auction House for it." }, click = search(e.it.name) }
     end
     L[#L + 1] = { a = "Rules the guides agree on", head = true }
-    for _, ru in ipairs(RULES) do L[#L + 1] = { a = ru[1], tip = { "Rule", ru[2] } } end
+    for _, ru in ipairs(RULES) do L[#L + 1] = { a = ru[1], icon = IC .. "INV_Misc_Book_09", tip = { "Rule", ru[2] } } end
     return L
   end
   function rows.alts(g)
-    local L, mine = {}, char(g)
+    local L, mine, top = {}, char(g), 1
+    for _, c in ipairs(G.Chars()) do local _, a1, v1 = G.Sell(c.g); if a1 + v1 > top then top = a1 + v1 end end
     for _, c in ipairs(G.Chars()) do
       local _, ahT, venT = G.Sell(c.g)
       local same = not (c.faction and mine.faction) or c.faction == mine.faction
-      L[#L + 1] = { a = label(c) .. (c.me and grey("  (playing)") or ""), b = money(G.Money(c.g)) .. grey("  + items ") .. money(ahT + venT), tip = { c.name or "?", ("Carries %s. Holds items worth about %s on the Auction House and %s at a vendor."):format(plain(G.Money(c.g)), plain(ahT), plain(venT)), same and "Click: this character's Sell list." or "The other faction: it cannot mail to this character." }, click = go("sell", c.g) }
+      L[#L + 1] = { a = label(c) .. (c.me and grey("  (playing)") or ""), b = money(G.Money(c.g)) .. grey("  + items ") .. "|cff73b8ff" .. plain(ahT + venT) .. "|r", right = true, meter = { (ahT + venT) / top, { .45, .72, 1 } }, icon = c.class and ("Interface\\Icons\\ClassIcon_" .. c.class:sub(1, 1) .. c.class:sub(2):lower()) or nil, tip = { c.name or "?", ("Carries %s. Holds items worth about %s on the Auction House and %s at a vendor."):format(plain(G.Money(c.g)), plain(ahT), plain(venT)), same and "Click: this character's Sell list." or "The other faction: it cannot mail to this character." }, click = go("sell", c.g) }
     end
     if #L == 0 then L[#L + 1] = { a = "No characters known yet." } end
     return L
@@ -358,7 +361,7 @@ do
       click = function() local cur, nx = goal / 10000, PRESETS[1]; for _, p in ipairs(PRESETS) do if p > cur then nx = p; break end end db().goal[g] = nx; G.Paint() end }
     if gg("mount") ~= false and (c.level or 0) <= 40 then
       local cm = CLASSMOUNT[c.class or ""]
-      if cm then L[#L + 1] = { k = "mount", free = true, a = ("|cff7dff8aMount: free.|r Your class quest %s gives the %s at level 40."):format(cm[2], cm[1]), icon = IC .. "Spell_Nature_Swiftness",
+      if cm then L[#L + 1] = { k = "mount", free = true, a = ("|cff7dff8aMount: free.|r  Class quest %s at level 40."):format(cm[2]), icon = IC .. "Spell_Nature_Swiftness",
         tip = { "Mount", "Guides for this game say Warlocks and Paladins get their level 40 mount from a class quest and skip the 100 gold other classes pay. See your class trainer at level 40 to be sure.", "So this goal is yours to set: click the Goal line." } }
       else L[#L + 1] = { k = "mount", a = "Mount: Apprentice Riding is 100g at level 40 and brings your first mount.", icon = IC .. "Ability_Mount_RidingHorse", tip = { "Mount", "It is 90 gold when you are Honored with your own race's faction. Extra colours cost more." } } end
     end
@@ -396,7 +399,7 @@ do
   function G.Rows(tab)
     pend = false
     local g = who or me(); local c = char(g)
-    local L = { { a = label(c) .. grey(c.g == me() and "" or "   as last seen"), head = true, tip = { "Who", "Press Who to see another of your characters." } } }
+    local L = {}
     for _, r in ipairs((rows[tab] or rows.plan)(g, c)) do L[#L + 1] = r end
     if pend and tries < 3 then tries = tries + 1; ns.Sched.After(1.5, function() if win and win:IsShown() then G.Paint() end end)
       L[#L + 1] = { a = grey("The game is still loading some items...") } end
@@ -405,8 +408,9 @@ do
   -- ---------- 5.0.760: the look. A header of its own (coin, your gold in big figures, three chips, a bar toward the goal) and the plan as step cards ----------
   local GOLD, GREEN, BLUE, RED = { 1, .82, .3 }, { .38, .85, .42 }, { .45, .72, 1 }, { 1, .47, .4 }
   local function fs(parent, font, size) local t = parent:CreateFontString(nil, "OVERLAY", font); if size and t.GetFont and t.SetFont then local f, _, fl = t:GetFont(); if f then pcall(t.SetFont, t, f, size, fl or "") end end if t.SetWordWrap then t:SetWordWrap(false) end return t end
-  local function glow(tex, c, a) tex:SetTexture("Interface\\Cooldown\\star4"); if tex.SetBlendMode then tex:SetBlendMode("ADD") end if tex.SetVertexColor then tex:SetVertexColor(c[1], c[2], c[3], a or .5) end end
-  local function spin(tex, secs) if not tex.CreateAnimationGroup then return end pcall(function() local ag = tex:CreateAnimationGroup(); local an = ag:CreateAnimation("Rotation"); an:SetDegrees(-360); an:SetDuration(secs); ag:SetLooping("REPEAT"); ag:Play() end) end
+  -- 5.0.761: the star picture did not draw in the game, so the glow is the game's own button glow (which does), breathing slowly, with a few twinkles round the coin
+  local function glow(tex, c, a) tex:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if tex.SetBlendMode then tex:SetBlendMode("ADD") end if tex.SetVertexColor then tex:SetVertexColor(c[1], c[2], c[3], a or .5) end end
+  local function pulse(tex, lo, hi, secs, wait) if not tex.CreateAnimationGroup then return end pcall(function() local ag = tex:CreateAnimationGroup(); local an = ag:CreateAnimation("Alpha"); an:SetFromAlpha(hi); an:SetToAlpha(lo); an:SetDuration(secs); if wait and an.SetStartDelay then an:SetStartDelay(wait) end ag:SetLooping("BOUNCE"); ag:Play() end) end
   local function tipOn(f, fn)      -- a tooltip whose words are read when you point
     f:SetScript("OnEnter", function(sf) local t = fn(sf); if not (t and GameTooltip) then return end GameTooltip:SetOwner(sf, "ANCHOR_RIGHT"); GameTooltip:SetText(tostring(t[1] or ""), 1, .82, .3); for i = 2, #t do if t[i] then GameTooltip:AddLine(tostring(t[i]), .85, .85, .85, true) end end GameTooltip:Show() end)
     f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -422,8 +426,12 @@ do
       h.wash = h:CreateTexture(nil, "BORDER"); h.wash:SetPoint("TOPLEFT", 2, -2); h.wash:SetPoint("BOTTOMLEFT", 2, 2); h.wash:SetWidth(300); ns.Window.Grad(h.wash, "H", 1, .72, .2, .16, 1, .72, .2, 0)
       h.top = h:CreateTexture(nil, "ARTWORK"); h.top:SetPoint("TOPLEFT", 8, -1); h.top:SetPoint("TOPRIGHT", -8, -1); h.top:SetHeight(2); ns.Window.Grad(h.top, "H", 1, .82, .3, .9, 1, .82, .3, 0)
       -- the coin, with two slow stars turning behind it
-      h.star = h:CreateTexture(nil, "ARTWORK", nil, 1); h.star:SetSize(104, 104); h.star:SetPoint("LEFT", -4, 12); glow(h.star, GOLD, .55); spin(h.star, 40)
-      h.star2 = h:CreateTexture(nil, "ARTWORK", nil, 2); h.star2:SetSize(74, 74); h.star2:SetPoint("CENTER", h.star, "CENTER"); glow(h.star2, { 1, .95, .7 }, .35); spin(h.star2, 26)
+      h.star = h:CreateTexture(nil, "ARTWORK", nil, 1); h.star:SetSize(170, 170); h.star:SetPoint("CENTER", h, "LEFT", 48, 12); glow(h.star, GOLD, .9); pulse(h.star, .25, .9, 1.8)
+      h.star2 = h:CreateTexture(nil, "ARTWORK", nil, 2); h.star2:SetSize(128, 128); h.star2:SetPoint("CENTER", h.star, "CENTER"); glow(h.star2, { 1, .95, .7 }, .8); pulse(h.star2, .8, .3, 1.8)
+      h.tw = {}
+      for i, o in ipairs({ { -30, 26, 1.1, 0 }, { 30, 20, 1.5, .5 }, { 24, -26, 1.3, .9 }, { -26, -18, 1.7, .3 }, { 2, 36, 2.1, 1.2 } }) do
+        local t = h:CreateTexture(nil, "OVERLAY", nil, 4); t:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark"); if t.SetBlendMode then t:SetBlendMode("ADD") end t:SetSize(14, 26); t:SetPoint("CENTER", h.star, "CENTER", o[1], o[2]); pulse(t, 0, 1, o[3], o[4]); h.tw[i] = t
+      end
       h.coin = h:CreateTexture(nil, "OVERLAY"); h.coin:SetSize(52, 52); h.coin:SetPoint("CENTER", h.star, "CENTER"); h.coin:SetTexture(IC .. "INV_Misc_Coin_17"); h.coin:SetTexCoord(.08, .92, .08, .92)
       h.ring = h:CreateTexture(nil, "OVERLAY", nil, 2); h.ring:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if h.ring.SetBlendMode then h.ring:SetBlendMode("ADD") end h.ring:SetSize(96, 96); h.ring:SetPoint("CENTER", h.coin, "CENTER"); if h.ring.SetVertexColor then h.ring:SetVertexColor(1, .82, .3, .8) end
       h.who = fs(h, "GameFontHighlightSmall"); h.who:SetPoint("TOPLEFT", 104, -10)
@@ -483,7 +491,7 @@ do
     c.tint = c:CreateTexture(nil, "BORDER"); c.tint:SetPoint("TOPLEFT", 2, -2); c.tint:SetPoint("BOTTOMLEFT", 2, 2); c.tint:SetWidth(260)
     c.edge = c:CreateTexture(nil, "ARTWORK"); c.edge:SetPoint("TOPLEFT", 0, -4); c.edge:SetPoint("BOTTOMLEFT", 0, 4); c.edge:SetWidth(4)
     c.num = fs(c, "GameFontNormalHuge", 22); c.num:SetPoint("CENTER", c, "LEFT", 24, 0)
-    c.ring = c:CreateTexture(nil, "ARTWORK", nil, 1); c.ring:SetSize(52, 52); c.ring:SetPoint("CENTER", c, "LEFT", 62, 0); glow(c.ring, GOLD, .28)
+    c.ring = c:CreateTexture(nil, "ARTWORK", nil, 1); c.ring:SetSize(58, 58); c.ring:SetPoint("CENTER", c, "LEFT", 62, 0); glow(c.ring, GOLD, .7)
     c.ic = c:CreateTexture(nil, "OVERLAY"); c.ic:SetSize(30, 30); c.ic:SetPoint("CENTER", c.ring, "CENTER"); c.ic:SetTexCoord(.08, .92, .08, .92)
     c.t = fs(c, "GameFontNormal"); c.t:SetPoint("TOPLEFT", 88, -8); c.t:SetJustifyH("LEFT")
     c.s = fs(c, "GameFontDisableSmall"); c.s:SetPoint("BOTTOMLEFT", 88, 9); c.s:SetJustifyH("LEFT")

@@ -175,6 +175,13 @@ function LW.New(opt)
         if r.model then r.model:SetShown(shown) end
         local x = (e.icon and (RH > 22 and RH + 2 or 24)) or 6
         r.a:ClearAllPoints(); r.a:SetPoint("LEFT", x, 0)
+        -- 5.0.761 row dressing: e.right = the value sits on the right edge; e.meter = { 0-1, {r,g,b} } a soft bar behind the row, as long as its share
+        r.b:SetJustifyH((e.right and not e.head) and "RIGHT" or "LEFT")
+        if e.meter and not e.head then
+          if not r.meter then r.meter = r:CreateTexture(nil, "BACKGROUND", nil, 1); r.meter:SetPoint("TOPLEFT", 0, -1); r.meter:SetPoint("BOTTOMLEFT", 0, 1) end
+          local mc = e.meter[2] or { 1, .82, .3 }
+          r.meter:SetWidth(math.max(2, (tonumber(r:GetWidth()) or 400) * math.max(0, math.min(1, tonumber(e.meter[1]) or 0)))); W.Grad(r.meter, "H", mc[1], mc[2], mc[3], .04, mc[1], mc[2], mc[3], .30); r.meter:Show()
+        elseif r.meter then r.meter:Hide() end
         if e.head then
           r.a:SetWidth((e.c or e.b) and ((self.aw or aw) - x + 6) or ((tonumber(r:GetWidth()) or 300) - x - 4)); r.a:SetText("|cffffd24d" .. (e.a or "") .. "|r"); r.bg:SetAlpha(.12)
           if e.c then

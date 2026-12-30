@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.761", lines = { { "f", "Gold: the coin now glows and twinkles (the first glow did not draw in the game); Sell, Craft, Gather, Ideas and Alts rows have a soft bar as long as their share, the value on the right edge and Auction, Vendor or Keep tags; Farm and the rules have pictures; your name is no longer repeated above the lists" } } },
   { v = "5.0.760", lines = { { "f", "Gold has a new look: a header with a glowing coin, your gold in big figures, Hold, Alts and Left chips and a real bar toward the goal; the plan is now step cards with what each step brings in one right-hand column. The Cards setting switches back to the plain list" } } },
   { v = "5.0.759", lines = { { "f", "Fixed the long freeze at quest turn-ins: the quest bars added their turn-in handler again at every update, so the work doubled with each quest handed in. Enemy card closes by itself (Close setting, 20 seconds). Mailbox: an Alts window lists bag items kept for another character and starts the letter for you. A warning at login when a character's mail is about to run out" } } },
   { v = "5.0.758", lines = { { "f", "Gold: a new gold guide for each of your characters (/am5 gold, or Gear, Shopping). It reads your bags, bank, mail, professions and recipes and writes a plan toward a goal you set: what to auction, what to vendor, what to craft first, what your other characters hold, what you gather that sells and your best creatures. The Ideas tab lists what gold guides for this game say sells, for your level and professions, at your own prices" } } },
@@ -3480,4 +3481,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.760"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.761"      -- the version of these files (Core/Lazy.lua: Disk)
