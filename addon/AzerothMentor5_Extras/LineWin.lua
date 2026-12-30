@@ -21,6 +21,7 @@ function LW.New(opt)
     tabH = y + 28
   end
   local SH = opt.search and 26 or 0; tabH = tabH + SH      -- opt.search = { hint, fn(text), tip }: a search box under the tabs; fn runs on every letter
+  local headTop = tabH; tabH = tabH + (opt.headH or 0)      -- 5.0.758: opt.headH: room for a panel of your own between the tabs and the rows (f.headTop says where it starts)
   local f = W.New({ key = opt.key, title = opt.title, w = opt.w or 520, h = (opt.over or 60) + ROWS * RH + (opt.foot and FH or 0) + tabH, resize = opt.resize ~= false })   -- the corner grip makes the list taller: more rows at once
   f.rowsN, f.rowH, f.off, f.list = ROWS, RH, 0, {}
   f.grow = opt.grow   -- opt.grow = fewest rows: the window is as tall as its rows (never fewer than this, never more than opt.rows)
@@ -59,6 +60,7 @@ function LW.New(opt)
     if opt.search[3] then W.Tip(e, opt.search[1] or "Search", opt.search[3]) end
     top = tabH
   end
+  f.headTop = headTop
   f.rows = {}
   local aw = opt.aw or 190
   local function makeRow(i)

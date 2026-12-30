@@ -51,6 +51,7 @@ SlashCmdList["AM5"] = function(msg)
   elseif msg:find("^lab") then if ns.Modules.Load("lab") then ns.Lab.Command((msg:gsub("^lab%s*", ""))) end
   elseif msg:find("^np") then ns.NextPress.Slash((msg:gsub("^np%s*", "")))
   elseif msg == "mailsaved" then if ns.Modules.Load("mail") and ns.MailSaved then ns.MailSaved.Open() end
+  elseif msg == "gold" then if ns.Modules.IsOn("gold") and ns.Load("extras") then ns.Gold.Open() end
   elseif msg:find("^gold") or msg:find("^ledger") then if ns.Modules.IsOn("ledger") and ns.Load("extras") then ns.Ledger.Command((msg:gsub("^%a+%s*", ""))) end
   elseif msg == "party" then ns.Party.Open()
   elseif msg == "ring" then if ns.Modules.IsOn("launcher") then ns.Launcher.Toggle() end

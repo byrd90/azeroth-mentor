@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.758", lines = { { "f", "Gold: a new gold guide for each of your characters (/am5 gold, or Gear, Shopping). It reads your bags, bank, mail, professions and recipes and writes a plan toward a goal you set: what to auction, what to vendor, what to craft first, what your other characters hold, what you gather that sells and your best creatures. The Ideas tab lists what gold guides for this game say sells, for your level and professions, at your own prices" } } },
   { v = "5.0.757", lines = { { "f", "More game data: 260 more creatures, 161 quests, what 237 creatures drop, 320 item names and 30 more vendors and trainers, mostly from levels 25 to 39. Data nothing needs right now no longer takes up memory. Fixed: trainer spells were noted down with the wrong label." } } },
   { v = "5.0.756", lines = { { "f", "Added: Revive shows when you lack the mana. The button turns blue and says what the spell costs, also in a fight, and turns back by itself when you have enough. New switch: Mana." } } },
   { v = "5.0.755", lines = { { "f", "Fixed: Map icons show again without OpenMap. They were drawn under the explored parts of a zone, so the flight master, trainers, repair and the rest could not be seen; the herb and ore marks too. Added: Nighthaven's flight for druids on the Moonglade map, for druids only." } } },
@@ -3477,4 +3478,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.757"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.758"      -- the version of these files (Core/Lazy.lua: Disk)

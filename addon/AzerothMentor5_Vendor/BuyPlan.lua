@@ -146,4 +146,4 @@ S.Define("vendor", {
   { key = "reagents", default = true, kind = "check", label = "Class reagents", tip = "Candles, symbols, ankhs, runes when you are running low.", tab = "Shopping" },
 })
 ns.Mark("Vendor/BuyPlan")
-AzerothMentor5NS.disk = "5.0.757"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.758"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -49,6 +49,7 @@ ns.FeatureText = {
   boosts = { "A card suggesting food, flasks, elixirs, scrolls, potions, weapon oils and lures from your bags", "Each kind has its own on/off", "At a vendor: boosts you carry none of", "Only suggests, never uses an item" },
   prices = { "Mentor scan button on the Auction House window", "Lowest buyout kept for items you have carried", "Item verdicts use the scanned price when no price addon is installed" },
   auction = { "Price history on the Sell card: a small chart of the item's price in your earlier scans and how far it moved", "Deals tab: buy-to-vendor and below-usual bargains from your last scan, with the price trend; click one to search the Auction House for it", "Best for you lists at the Auction House: upgrades, supplies, flasks and enchants for your level, priced from your last scan", "Sell card: put an item in the Auction House sell slot to see its lowest scanned price and a price to list it for; Use writes the price, you post" },
+  gold = { "A gold plan for each of your characters, toward a goal you set", "What to auction, what to vendor and what to craft first, from your bags, bank and mail", "What your other characters hold, what you gather that sells, and your best creatures", "Ideas: what gold guides for this game say sells, for your level and professions, at your own prices" },
   ledger = { "Gold earned and where it came from, read from the game's own statistics (total acquired, peak carried, income, spending, auctions)", "Ask another player near you for theirs (Target button or /am5 gold target)", "Saved characters list you can sort; 20 looks kept per character", "Inspect IRS entry in the right-click player menu", "Stats button on the Inspect window; options: open window on Inspect, summary card beside it, numbers in player tooltips (pick which)" },
   stats = { "Lifetime numbers from every fight: damage per ability, records, streaks", "Creatures that beat you, your nemesis, where you fight most", "This session: time, experience per hour, gold gained or spent", "Copy the numbers as text; start over any time" },
   improve = { "Score out of 100 for each fight: big buttons used, damage over time and buffs kept up", "A card after a fight with what to do better", "Window: overall, big buttons, damage over time, buffs, last fight", "Trend over your last fights" },
@@ -120,6 +121,7 @@ do
     { "revive", 741, {}, "Revive: a button when a party member dies" },
     { "revive", 748, { "green" }, "Revive: green when you are near enough" },
     { "revive", 756, { "mana" }, "Revive: blue when you lack the mana" },
+    { "gold", 758, {}, "Gold: a gold plan for each character" },
     { "castwatch", 741, { "share" }, "Share: party members' casts by name" },
     { "toasts", 738, { "waitGroup" }, "Wait: finished quest bars stay until your group is done" },
     { "travel", 734, {}, "Travel: when the next boat or zeppelin leaves" },
@@ -251,4 +253,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.757"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.758"      -- the version of these files (Core/Lazy.lua: Disk)

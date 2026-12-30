@@ -271,6 +271,8 @@ mod("boosts", "Boosts from your bags", "combat", { status = "on", group = "extra
   actions = { { "Boosts check", function() ns.TestWin.Copy(ns.Boosts.Report()) end } }, preview = function() ns.Boosts.Preview() end })
 mod("prices", "Auction House scan", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Coin_01", api = "Prices", onLogin = true,
   actions = { { "Prices check", function() ns.TestWin.Copy(ns.Prices.Report()) end } }, preview = function() ns.Prices.Preview() end })
+mod("gold", "Gold", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Coin_17", api = "Gold", onLogin = true,
+  actions = { { "Open Gold", function() ns.Gold.Open() end }, { "Gold check", function() ns.TestWin.Copy(ns.Gold.Report()) end } }, preview = function() ns.Gold.Preview() end })
 mod("auction", "Auction list", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Coin_02", api = "Auction", events = { "AUCTION_HOUSE_SHOW" },
   actions = { { "Open Auction list", function() ns.Auction.Open() end }, { "Auction check", function() ns.TestWin.Copy(ns.Auction.Report()) end } }, preview = function() ns.Auction.Preview() end })
 mod("stats", "Statistics", "combat", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Book_09", api = "Stats", onLogin = true,
