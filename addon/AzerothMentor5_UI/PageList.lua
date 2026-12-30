@@ -94,6 +94,33 @@ end
 -- any page can show the banner in a frame of its own: PL.Hero(holder frame, { icon, a, b, chips, bar, barl, barr, tint }, width, {r,g,b})
 function PL.Hero(holder, e, w, rgb) paintHero(holder, e, w, rgb or { ns.Theme.C("accent") }) end
 
+-- 5.0.769: a feature page whose list has no banner of its own gets one made from the list: how many entries (in the page's own word), what the feature is for in
+-- one line, and a chip for each of its first three groups with how many it holds. A short list (fewer than 4 entries) stays as it is.
+local NOUN = { account = "item", collector = "record", mail = "letter", stats = "number", profiles = "profile", track = "material", dropup = "upgrade", loot = "drop", party = "member",
+  custom = "reminder", gear = "item", talents = "talent", bestfor = "pick", coach = "tip", improve = "idea", legacy = "perk", combat = "record", trainer = "spell", vendor = "item",
+  crafts = "craft", worth = "creature", ledger = "entry", history = "player", fish = "catch", upgrades = "upgrade", wanted = "item", thanks = "player", tames = "pet" }
+function PL.Banner(key, d, rows)
+  if type(rows) ~= "table" or #rows == 0 or rows[1].hero or rows[1].empty then return rows end
+  local n, secs, cur = 0, {}, nil
+  for _, e in ipairs(rows) do
+    if e.head then cur = { (tostring(e.a or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), 0 }; secs[#secs + 1] = cur
+    elseif not e.embed and not (e.dim and not e.b) then n = n + 1; if cur then cur[2] = cur[2] + 1 end end
+  end
+  if n < 4 then return rows end
+  local noun = NOUN[key] or "line"
+  local chips = {}
+  for _, sc in ipairs(secs) do
+    if sc[2] > 0 and #chips < 3 then local lab = sc[1]:match("^(%S+%s?%S*)") or sc[1]; if #lab > 12 then lab = sc[1]:match("^(%S+)") or lab end
+      chips[#chips + 1] = { lab:sub(1, 12), tostring(sc[2]), nil, { sc[1], sc[2] .. " in this group." } } end
+  end
+  local ft = ns.FeatureText and ns.FeatureText[key]
+  local out = { { hero = true, h = 100, icon = type(d) == "table" and d.icon or nil, a = n .. " " .. noun .. (n == 1 and "" or (noun:sub(-1) == "y" and noun ~= "key" and "" or "s")),
+    b = type(ft) == "table" and type(ft[1]) == "string" and ft[1] or "", chips = chips } }
+  if noun:sub(-1) == "y" and noun ~= "key" and n ~= 1 then out[1].a = n .. " " .. noun:sub(1, -2) .. "ies" end
+  for _, e in ipairs(rows) do out[#out + 1] = e end
+  return out
+end
+
 local function newRow(p)
   local r = CreateFrame("Frame", nil, p); r:SetHeight(RH); r:EnableMouse(true)
   r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()

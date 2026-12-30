@@ -947,6 +947,7 @@ local function pageMod(f, a, w, h, key)
     local rp = ns.PageRows and ns.PageRows[key]
     if rp and ns.PageList then local okR, rr = pcall(rp); if okR and type(rr) == "table" and #rr > 0 then rows = rr end end
     if not rows and ok and type(txt) == "string" and txt ~= "" and ns.PageList then rows = ns.PageList.Rows(txt) end
+    if rows and ns.PageList and ns.PageList.Banner then local okB, rb = pcall(ns.PageList.Banner, key, d, rows); if okB and type(rb) == "table" then rows = rb end end      -- 5.0.769: a banner made from the list
     mp.lt:Hide(); if ns.PageList then ns.PageList.Hide(mp) end
     if rows and #rows > 0 then
       -- 5.0.406 rule: a page with real content of its own shows ONLY that content. Its settings (and the live preview) open in a window of their own from the Settings button.

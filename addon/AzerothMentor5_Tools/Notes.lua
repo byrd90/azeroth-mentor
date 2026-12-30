@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.769", lines = { { "f", "Feature pages with a list (Statistics, Data and stats, Account items and the rest) open with a banner made from the list: how many entries, what the feature is for, and a chip for each of its first groups" } } },
   { v = "5.0.768", lines = { { "f", "Every page: the head has a soft glow behind its picture, a wash of the page's colour and a rule under it. Every feature row on the Combat, World, Gear, Tools, Learn and Me pages, and every tile, has a wash of colour fading out and a glow behind its picture" } } },
   { v = "5.0.767", lines = { { "f", "Me page: a banner on top with your name, level, race and class, where you are, an experience bar toward the next level, and chips for money, item level and rested. The Character card under it no longer repeats those" } } },
   { v = "5.0.766", lines = { { "f", "Keys page: a banner with how many spells have a key, have none or come later, then the keys in groups by how easy they are to reach, each spell with its picture and its key on the right in the group's colour. Headings in every list window sit on a rule that fades out. Planner: prices in one column on the right" } } },
@@ -3488,4 +3489,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.768"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.769"      -- the version of these files (Core/Lazy.lua: Disk)
