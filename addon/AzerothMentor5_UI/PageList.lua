@@ -23,6 +23,73 @@ function PL.Rows(txt)
   return rows
 end
 
+-- ---------- 5.0.764, the look of every page: a hero banner row, richer cards, headings with a fading rule, soft meters ----------
+-- e.hero = true (give it h = 100): a banner with a round picture and a breathing glow, a big title (a), a line under it (b), up to four chips
+--   (e.chips = { { "LABEL", "value", {r,g,b} }, ... }) and an optional bar (e.bar = 0-1, e.barl = text left, e.barr = text right). e.tint colours it.
+-- e.meter = { 0-1, {r,g,b} }: a soft bar behind an ordinary row, as long as its share.
+local function round(tex) return (pcall(function() local m = tex:GetParent():CreateMaskTexture(); m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE"); m:SetAllPoints(tex); tex:AddMaskTexture(m) end)) end
+local function pulse(tex, lo, hi, secs) if not tex.CreateAnimationGroup then return end pcall(function() local ag = tex:CreateAnimationGroup(); local an = ag:CreateAnimation("Alpha"); an:SetFromAlpha(hi); an:SetToAlpha(lo); an:SetDuration(secs); ag:SetLooping("BOUNCE"); ag:Play() end) end
+local function big(parent, font, size) local t = parent:CreateFontString(nil, "OVERLAY", font); if size and t.GetFont and t.SetFont then local f, _, fl = t:GetFont(); if f then pcall(t.SetFont, t, f, size, fl or "") end end t:SetWordWrap(false); t:SetJustifyH("LEFT"); return t end
+PL.Round, PL.Pulse = round, pulse
+local function heroOf(r)
+  local h = r.hero; if h then return h end
+  h = CreateFrame("Frame", nil, r); r.hero = h; h:SetAllPoints()
+  h.bg = ns.Window.RTex(h, "BACKGROUND", -3, "card"); h.bg:SetAllPoints()
+  h.wash = h:CreateTexture(nil, "BACKGROUND", nil, -2); h.wash:SetPoint("TOPLEFT", 2, -2); h.wash:SetPoint("BOTTOMLEFT", 2, 2); h.wash:SetWidth(360)
+  h.top = h:CreateTexture(nil, "BORDER"); h.top:SetPoint("TOPLEFT", 8, -1); h.top:SetPoint("TOPRIGHT", -8, -1); h.top:SetHeight(2)
+  h.anchor = CreateFrame("Frame", nil, h); h.anchor:SetSize(8, 8); h.anchor:SetPoint("CENTER", h, "LEFT", 50, 0)
+  h.discs = {}
+  for i, o in ipairs({ { 96, .08, 2.4 }, { 78, .12, 1.9 }, { 62, .18, 1.5 } }) do
+    local t = h:CreateTexture(nil, "ARTWORK", nil, i); t:SetSize(o[1], o[1]); t:SetPoint("CENTER", h.anchor, "CENTER"); if t.SetBlendMode then t:SetBlendMode("ADD") end
+    t.a = o[2]; if round(t) then pulse(t, .45, 1, o[3]) else t.off = true; t:Hide() end
+    h.discs[i] = t
+  end
+  h.ico = h:CreateTexture(nil, "OVERLAY"); h.ico:SetSize(48, 48); h.ico:SetPoint("CENTER", h.anchor, "CENTER"); h.icoRound = round(h.ico)
+  h.t = big(h, "GameFontNormalHuge", 22); h.s = big(h, "GameFontHighlightSmall")
+  h.chips = {}
+  h.track = ns.Window.RTex(h, "BORDER", 1, "card"); h.track:SetHeight(12)
+  h.fill = h:CreateTexture(nil, "ARTWORK", nil, 5); h.fill:SetHeight(8)
+  h.spark = h:CreateTexture(nil, "OVERLAY", nil, 6); h.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark"); if h.spark.SetBlendMode then h.spark:SetBlendMode("ADD") end h.spark:SetSize(20, 28)
+  h.bl = big(h, "GameFontHighlightSmall"); h.br = big(h, "GameFontDisableSmall"); h.br:SetJustifyH("RIGHT")
+  return h
+end
+local function paintHero(r, e, W, rgb)
+  local h = heroOf(r); local c = e.tint or rgb; h:Show()
+  h.bg:SetColorTexture(ns.Theme.C("panel"))
+  ns.Window.Grad(h.wash, "H", c[1], c[2], c[3], .20, c[1], c[2], c[3], 0); ns.Window.Grad(h.top, "H", c[1], c[2], c[3], .95, c[1], c[2], c[3], 0)
+  for _, d in ipairs(h.discs) do if not d.off then d:SetColorTexture(c[1], c[2], c[3], d.a) end end
+  h.ico:SetShown(e.icon ~= nil); if e.icon then h.ico:SetTexture(e.icon); if not h.icoRound then h.ico:SetTexCoord(.08, .92, .08, .92) end end
+  local hasBar = type(e.bar) == "number"
+  local tx = e.icon and 100 or 16
+  h.t:ClearAllPoints(); h.t:SetPoint("TOPLEFT", tx, hasBar and -12 or -22); h.t:SetText(e.a or ""); h.t:SetTextColor(1, 1, 1)
+  h.s:ClearAllPoints(); h.s:SetPoint("TOPLEFT", tx + 2, hasBar and -40 or -52); h.s:SetText(e.b or ""); h.s:SetTextColor(ns.Theme.C("dim"))
+  local chips = e.chips or {}; local n = math.min(4, #chips); local cw = 104
+  for i = 1, n do
+    local f = h.chips[i]
+    if not f then
+      f = CreateFrame("Frame", nil, h); h.chips[i] = f; f:SetSize(cw - 6, 46)
+      f.bg = ns.Window.RTex(f, "BORDER", 2, "card"); f.bg:SetAllPoints(); f.bg:SetColorTexture(0, 0, 0, .28)
+      f.edge = f:CreateTexture(nil, "ARTWORK"); f.edge:SetPoint("TOPLEFT", 6, -1); f.edge:SetPoint("TOPRIGHT", -6, -1); f.edge:SetHeight(2)
+      f.l = big(f, "GameFontDisableSmall"); f.l:SetPoint("TOP", 0, -8); f.l:SetJustifyH("CENTER"); f.v = big(f, "GameFontHighlight"); f.v:SetPoint("BOTTOM", 0, 8); f.v:SetJustifyH("CENTER")
+      f:EnableMouse(true)
+      f:SetScript("OnEnter", function(sf) if sf.tipT and GameTooltip then GameTooltip:SetOwner(sf, "ANCHOR_TOP"); GameTooltip:SetText(tostring(sf.tipT[1] or ""), 1, .82, .3); for j = 2, #sf.tipT do GameTooltip:AddLine(tostring(sf.tipT[j]), .85, .85, .85, true) end GameTooltip:Show() end end)
+      f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    local cc = chips[i][3] or c
+    f:ClearAllPoints(); f:SetPoint("TOPRIGHT", -10 - (n - i) * cw, hasBar and -10 or -26); f.l:SetText(tostring(chips[i][1] or ""):upper()); f.v:SetText(tostring(chips[i][2] or "")); f.edge:SetColorTexture(cc[1], cc[2], cc[3], .95); f.tipT = chips[i][4]; f:Show()
+  end
+  for i = n + 1, #h.chips do h.chips[i]:Hide() end
+  h.t:SetWidth(math.max(80, W - tx - n * cw - 24)); h.s:SetWidth(math.max(80, W - tx - n * cw - 24))
+  h.track:SetShown(hasBar); h.fill:SetShown(hasBar); h.spark:SetShown(hasBar); h.bl:SetShown(hasBar); h.br:SetShown(hasBar)
+  if hasBar then
+    local bw = W - tx - 22; local p = math.max(0, math.min(1, e.bar))
+    h.track:ClearAllPoints(); h.track:SetPoint("BOTTOMLEFT", tx, 22); h.track:SetWidth(bw); h.track:SetColorTexture(0, 0, 0, .35)
+    h.fill:ClearAllPoints(); h.fill:SetPoint("LEFT", h.track, "LEFT", 2, 0); h.fill:SetWidth(math.max(2, (bw - 4) * p)); ns.Window.Grad(h.fill, "H", c[1] * .7, c[2] * .7, c[3] * .7, 1, math.min(1, c[1] * 1.15), math.min(1, c[2] * 1.15), math.min(1, c[3] * 1.15), 1)
+    h.spark:ClearAllPoints(); h.spark:SetPoint("CENTER", h.fill, "RIGHT", 0, 0)
+    h.bl:ClearAllPoints(); h.bl:SetPoint("BOTTOMLEFT", tx + 2, 6); h.bl:SetText(e.barl or (math.floor(p * 100) .. "%")); h.br:ClearAllPoints(); h.br:SetPoint("BOTTOMRIGHT", -14, 6); h.br:SetText(e.barr or "")
+  end
+end
+
 local function newRow(p)
   local r = CreateFrame("Frame", nil, p); r:SetHeight(RH); r:EnableMouse(true)
   r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()
@@ -69,7 +136,7 @@ local function tall(e)
   if e.b then h = math.max(h, hh("GameFontDisableSmall", e.b, W - 8 - aw - 8 - tagW(e))) end
   m:SetText(""); e.mw, e.mh = W, h > 18 and math.ceil(h) + 10 or RH; return e.mh
 end
-local function hOf(e) return e and (e.empty and 64 or e.h or (e.head and HH) or (e.card and 40 or (e.bar and 28 or (not e.head and cur and tall(e) or RH)))) or RH end
+local function hOf(e) return e and (e.empty and 64 or e.h or (e.head and HH) or (e.card and 48 or (e.bar and 28 or (not e.head and cur and tall(e) or RH)))) or RH end
 local function fitFrom(list, off, avail)
   local y, n = 0, 0
   for k = off, #list do local h = hOf(list[k]) + (list[k].gap or 0) + ((k > off and list[k].head) and GAP or 0); if y + h > avail and n > 0 then break end y = y + h; n = n + 1 end
@@ -93,7 +160,7 @@ function PL.Paint(box)
     local e = list[k]; local h = hOf(e)
     if e.head and i > 0 then close(y); y = y + GAP end
     if y + h > avail + 2 and i > 0 then if e.head then y = y - GAP end break end
-    if e.card or e.embed then close(y) elseif not top0 then top0 = y - 2 end
+    if e.card or e.embed or e.hero then close(y) elseif not top0 then top0 = y - 2 end
     i = i + 1
     local r = box.pool[i]; if not r then r = newRow(box); box.pool[i] = r end
     r:SetHeight(h); r:ClearAllPoints(); r:SetPoint("TOPLEFT", box, "TOPLEFT", 4, -y); r:SetPoint("RIGHT", box, "RIGHT", -4, 0)
@@ -114,12 +181,20 @@ function PL.Paint(box)
     r.edge:Hide(); r.barBg:Hide(); r.barFg:Hide(); r.ln:SetHeight(1); r.ln:Hide(); r.dot:Hide(); r.a:SetJustifyH("LEFT"); r.b:SetJustifyH("LEFT")
     if not (e.head or e.card or e.embed or e.icon or e.empty) then ix = isz + 10; if not e.none then r.dot:SetColorTexture(rgb[1], rgb[2], rgb[3], e.dim and .35 or .75); r.dot:Show() end end
     if list[k + 1] and not (e.head or e.card or e.embed or e.empty or list[k + 1].head or list[k + 1].card or list[k + 1].embed) then r.ln:SetColorTexture(1, 1, 1, .05); r.ln:Show() end
-    if e.head then
+    if r.hero then r.hero:Hide() end
+    if r.cbg then r.cbg:Hide(); r.ring:Hide(); r.cpan:Hide() end
+    if r.rule then r.rule:Hide() end
+    if r.meter then r.meter:Hide() end
+    if e.hero then
+      r.ico:Hide(); r.dot:Hide(); r.ln:Hide(); r.tag:SetText(""); r.a:SetText(""); r.b:SetText(""); r.bg:SetColorTexture(0, 0, 0, 0)
+      paintHero(r, e, W - 8, rgb)
+    elseif e.head then
       -- a heading: its name in the page's colour over a thick rule
       r.a:SetPoint("LEFT", 8, 2); r.a:SetWidth(W - 90); r.ico:Hide(); r.tag:SetText(""); r.a:SetFontObject("GameFontNormal")
       r.a:SetText(((e.a or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))); r.a:SetTextColor(rgb[1], rgb[2], rgb[3]); r.bg:SetColorTexture(0, 0, 0, 0)
       r.b:SetFontObject("GameFontDisableSmall"); r.b:SetText(e.b or ""); r.b:SetTextColor(ns.Theme.C("dim")); r.b:SetWidth(76); r.b:SetPoint("RIGHT", -8, 2); r.b:SetJustifyH("RIGHT")
-      r.ln:SetColorTexture(rgb[1], rgb[2], rgb[3], .45); r.ln:SetHeight(2); r.ln:Show()
+      if not r.rule then r.rule = r:CreateTexture(nil, "BORDER"); r.rule:SetHeight(2); r.rule:SetPoint("BOTTOMLEFT", 6, 0); r.rule:SetPoint("BOTTOMRIGHT", -6, 0) end      -- the rule fades out to the right
+      ns.Window.Grad(r.rule, "H", rgb[1], rgb[2], rgb[3], .9, rgb[1], rgb[2], rgb[3], .05); r.rule:Show(); r.ln:Hide()
     elseif e.empty then      -- the whole page has nothing to show: one calm card, never a lone line of text
       r.ico:SetSize(30, 30); r.ico:ClearAllPoints(); r.ico:SetPoint("LEFT", 14, 0); if box.icon then r.ico:SetTexture(box.icon) end; r.ico:SetShown(box.icon ~= nil)
       local tx = box.icon and 56 or 14; r.bg:SetColorTexture(0, 0, 0, 0); r.tag:SetText("")
@@ -127,19 +202,34 @@ function PL.Paint(box)
       r.b:SetFontObject("GameFontDisableSmall"); r.b:SetTextColor(ns.Theme.C("dim")); r.b:SetPoint("TOPLEFT", tx, -33); r.b:SetWidth(W - tx - 14); r.b:SetText(e.b or "It fills in by itself while you play.")
     elseif e.card then
       local c = e.tint or { .6, .6, .7 }
-      r.bg:SetColorTexture(c[1], c[2], c[3], .10); r.edge:SetColorTexture(c[1], c[2], c[3], .9); r.edge:Show()
-      r.a:SetFontObject("GameFontNormal"); r.a:SetPoint("TOPLEFT", ix, -6); r.a:SetWidth(W - ix - 120); r.a:SetText((e.c or "") .. (e.a or "") .. (e.c and "|r" or ""))
-      r.b:SetFontObject("GameFontDisableSmall"); r.b:SetTextColor(ns.Theme.C("dim")); r.b:SetPoint("TOPLEFT", ix, -22); r.b:SetWidth(W - ix - 16); r.b:SetText((e.bc or "") .. (e.b or "") .. (e.bc and "|r" or ""))
+      -- 5.0.764: a card is a rounded panel with a wash of its colour fading to the right, and a soft glow behind its picture
+      if not r.cbg then
+        r.cpan = ns.Window.RTex(r, "BACKGROUND", 1, "card"); r.cpan:SetPoint("TOPLEFT", 0, -1); r.cpan:SetPoint("BOTTOMRIGHT", 0, 1)
+        r.cbg = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.cbg:SetPoint("TOPLEFT", 3, -3); r.cbg:SetPoint("BOTTOMLEFT", 3, 3)
+        r.ring = r:CreateTexture(nil, "ARTWORK", nil, -1); r.ring:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if r.ring.SetBlendMode then r.ring:SetBlendMode("ADD") end
+      end
+      r.cpan:SetColorTexture(ns.Theme.C("panel")); r.cpan:Show()
+      r.cbg:SetWidth(math.min(420, W * .6)); ns.Window.Grad(r.cbg, "H", c[1], c[2], c[3], .24, c[1], c[2], c[3], 0); r.cbg:Show()
+      r.bg:SetColorTexture(0, 0, 0, 0); r.edge:SetColorTexture(c[1], c[2], c[3], .95); r.edge:Show()
+      if e.icon then r.ico:SetSize(32, 32); r.ico:ClearAllPoints(); r.ico:SetPoint("LEFT", 10, 0); r.ring:SetSize(60, 60); r.ring:ClearAllPoints(); r.ring:SetPoint("CENTER", r.ico, "CENTER"); if r.ring.SetVertexColor then r.ring:SetVertexColor(c[1], c[2], c[3], .7) end r.ring:Show(); ix = 52 end
+      r.tag:SetFontObject("GameFontNormal"); r.tag:SetWidth(0)
+      r.a:SetFontObject("GameFontNormal"); r.a:SetPoint("TOPLEFT", ix, -8); r.a:SetWidth(W - ix - 130); r.a:SetText((e.c or "") .. (e.a or "") .. (e.c and "|r" or ""))
+      r.b:SetFontObject("GameFontDisableSmall"); r.b:SetTextColor(ns.Theme.C("dim")); r.b:SetPoint("TOPLEFT", ix, -25); r.b:SetWidth(W - ix - 16); r.b:SetText((e.bc or "") .. (e.b or "") .. (e.bc and "|r" or ""))
       if e.bar then
-        r.barBg:ClearAllPoints(); r.barBg:SetPoint("BOTTOMLEFT", ix, 4); r.barBg:SetWidth(W - ix - 16); r.barBg:SetColorTexture(1, 1, 1, .10); r.barBg:Show()
-        r.barFg:ClearAllPoints(); r.barFg:SetPoint("BOTTOMLEFT", ix, 4); r.barFg:SetWidth(math.max(1, (W - ix - 16) * math.max(0, math.min(1, e.bar)))); r.barFg:SetColorTexture(c[1], c[2], c[3], 1); r.barFg:Show()
+        r.barBg:ClearAllPoints(); r.barBg:SetPoint("BOTTOMLEFT", ix, 5); r.barBg:SetWidth(W - ix - 16); r.barBg:SetHeight(4); r.barBg:SetColorTexture(1, 1, 1, .10); r.barBg:Show()
+        r.barFg:ClearAllPoints(); r.barFg:SetPoint("BOTTOMLEFT", ix, 5); r.barFg:SetWidth(math.max(1, (W - ix - 16) * math.max(0, math.min(1, e.bar)))); r.barFg:SetColorTexture(c[1], c[2], c[3], 1); r.barFg:Show()
       end
     else
       local aw = math.floor(W * (box.split or .5))
       r.a:SetFontObject("GameFontHighlightSmall"); r.b:SetFontObject("GameFontDisableSmall"); r.b:SetTextColor(ns.Theme.C("dim"))
       r.a:SetPoint("LEFT", ix, e.bar and 4 or 0); r.a:SetWidth(e.b and (aw - ix) or (W - 20 - ix - (e.tag and tagW(e) or 0))); r.a:SetText(e.dim and ("|cff9a9a9a" .. e.a .. "|r") or ((e.c or "") .. e.a .. (e.c and "|r" or "")))
       r.b:SetPoint("LEFT", aw + 8, e.bar and 4 or 0); if wr then r.b:SetWidth(math.max(20, W - 8 - aw - 8 - tagW(e))) else r.b:SetWidth(0); r.b:SetPoint("RIGHT", -tagW(e), e.bar and 4 or 0) end; r.b:SetText((e.bc or e.c or "") .. (e.b or "") .. ((e.bc or e.c) and "|r" or ""))
-      r.bg:SetColorTexture(1, 1, 1, e.hot and .12 or 0); r.a:SetTextColor(ns.Theme.C("text"))
+      r.bg:SetColorTexture(1, 1, 1, e.hot and .12 or 0); r.a:SetTextColor(ns.Theme.C("text")); r.tag:SetFontObject("GameFontNormalSmall")
+      if e.meter then
+        if not r.meter then r.meter = r:CreateTexture(nil, "BACKGROUND", nil, 1); r.meter:SetPoint("TOPLEFT", 0, -1); r.meter:SetPoint("BOTTOMLEFT", 0, 1) end
+        local mc = e.meter[2] or rgb
+        r.meter:SetWidth(math.max(2, (W - 8) * math.max(0, math.min(1, tonumber(e.meter[1]) or 0)))); ns.Window.Grad(r.meter, "H", mc[1], mc[2], mc[3], .04, mc[1], mc[2], mc[3], .28); r.meter:Show()
+      end
       if box.short and e.b and not e.bar then r.b:SetJustifyH("RIGHT"); if wr then r.b:SetWidth(math.max(20, W - 24 - aw - tagW(e))) end end
       if e.bar then
         local c = e.barc or { .6, .6, .8 }

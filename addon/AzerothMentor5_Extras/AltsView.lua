@@ -314,7 +314,18 @@ function AV.Rows()
   -- the characters become cards: class colour, a level bar, a click opens that character's page
   local out, total, topL, nchar = {}, 0, 0, 0
   for guid, r in pairs(store()) do if type(r) == "table" and r.name then nchar = nchar + 1; total = total + (num(r.money) or 0); topL = math.max(topL, num(r.level) or 0) end end
-  if nchar >= 2 then out[#out + 1] = { head = true, a = ("%d characters  -  %s in total  -  highest level %d"):format(nchar, money(total) or "0s", topL) } end
+  -- 5.0.764: a banner on top: how many characters, their gold together, the highest level, mail waiting and upgrades found
+  do
+    local mail, ups, mine = 0, 0, store()[AV.me]
+    for _, r in pairs(store()) do if type(r) == "table" and r.name then if (num(r.mail) or 0) > 0 or r.mailNew then mail = mail + 1 end end end
+    if ns.Alts and ns.Alts.UpgradeMap then local ok, m = pcall(ns.Alts.UpgradeMap); if ok and type(m) == "table" then for _, l in pairs(m) do ups = ups + (type(l) == "table" and #l or 0) end end end
+    local cc = mine and tintOf(mine) or nil
+    out[#out + 1] = { hero = true, h = 100, icon = mine and classIcon(mine) or "Interface\\Icons\\INV_Misc_GroupLooking", tint = type(cc) == "table" and cc or nil,
+      a = nchar .. (nchar == 1 and " character" or " characters"), b = "Click a character for its gear, professions and bags.",
+      chips = { { "Gold", money(total) or "0s", { 1, .82, .3 }, { "Gold", "What all your characters carry together, as last seen." } }, { "Top level", tostring(topL), { .45, .72, 1 } },
+        { "Mail", mail > 0 and (mail .. " waiting") or "none", mail > 0 and { 1, .6, .25 } or { .5, .5, .5 }, { "Mail", "Characters with mail waiting, as last seen at a mailbox." } },
+        { "Upgrades", tostring(ups), ups > 0 and { .38, .85, .42 } or { .5, .5, .5 }, { "Upgrades", "Items one character holds that another could wear." } } } }
+  end
   local chars, rest, seenHead = {}, {}, false
   local cards = {}
   for guid, r in pairs(store()) do if type(r) == "table" and r.name then cards[#cards + 1] = { guid = guid, r = r } end end
