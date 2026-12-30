@@ -104,7 +104,20 @@ end
 local function rowParts(b)
   b.ln = b:CreateTexture(nil, "BACKGROUND"); b.ln:SetPoint("BOTTOMLEFT"); b.ln:SetPoint("BOTTOMRIGHT"); b.ln:SetHeight(1); ns.Theme.Fill(b.ln, "line", .55)
 end
+-- 5.0.775: a round halo in the accent colour behind a knob (a colour texture cut round with a mask; made once per control)
+local function halo(owner, size)
+  local t = owner:CreateTexture(nil, "ARTWORK", nil, 3); t:SetSize(size, size); t:SetBlendMode("ADD")
+  if owner.CreateMaskTexture and t.AddMaskTexture then
+    local ok, m = pcall(owner.CreateMaskTexture, owner)
+    if ok and m then pcall(m.SetTexture, m, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE"); m:SetAllPoints(t); pcall(t.AddMaskTexture, t, m) end
+  end
+  return t
+end
 local function paintSwitch(s)
+  if s.on and not s.halo then s.halo = halo(s, 18) end
+  if s.halo then
+    local ar, ag, ab = ns.Theme.C("accent"); s.halo:SetColorTexture(ar, ag, ab, .38); s.halo:ClearAllPoints(); s.halo:SetPoint("CENTER", s.box, "CENTER", 7, 0); s.halo:SetShown(s.on and true or false)
+  end
   if s.on then s.box:SetColorTexture(ns.Theme.C("accent")); s.hole:SetColorTexture(1, 1, 1, 1) else s.box:SetColorTexture(.27, .29, .34, 1); s.hole:SetColorTexture(.70, .72, .78, 1) end
   s.hole:ClearAllPoints(); s.hole:SetPoint("CENTER", s.box, "CENTER", s.on and 7 or -7, 0)
 end
@@ -167,7 +180,9 @@ function V:Slider(label, value, lo, hi, step, onChange, tip)
   f.track:SetWidth(tw)
   local function show(v)
     local k = (hi > lo) and math.max(0, math.min(1, (v - lo) / (hi - lo))) or 0
-    f.v:SetText(tostring(v)); f.fill:SetColorTexture(ns.Theme.C("accent")); f.fill:SetWidth(math.max(1, tw * k))
+    f.v:SetText(tostring(v)); do local ar, ag, ab = ns.Theme.C("accent"); W.Grad(f.fill, "H", ar * .45, ag * .45, ab * .45, 1, ar, ag, ab, 1) end; f.fill:SetWidth(math.max(1, tw * k))      -- 5.0.775: the filled part brightens toward the knob
+    if not f.halo then f.halo = halo(f, 20) end
+    do local ar, ag, ab = ns.Theme.C("accent"); f.halo:SetColorTexture(ar, ag, ab, .34); f.halo:ClearAllPoints(); f.halo:SetPoint("CENTER", f.track, "LEFT", tw * k, 0) end
     f.knob:ClearAllPoints(); f.knob:SetPoint("CENTER", f.track, "LEFT", tw * k, 0); f.knob:SetColorTexture(1, 1, 1, 1)
   end
   show(value)

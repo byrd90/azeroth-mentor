@@ -805,7 +805,7 @@ function W.Skin(t)
     t.am5e = W.RTex(t, "BACKGROUND", -8, "tip", { plus = 1 }); t.am5e:SetAllPoints()
     t.am5bg = W.RTex(t, "BACKGROUND", -7, "tip"); t.am5bg:SetPoint("TOPLEFT", 1, -1); t.am5bg:SetPoint("BOTTOMRIGHT", -1, 1)
     t.am5hk = true
-    t:HookScript("OnHide", function(s) if s.am5e then s.am5e:Hide() end if s.am5bg then s.am5bg:Hide() end local n = s.NineSlice; if type(n) == "table" then n:SetAlpha(1) end s.am5n = nil; tipRestore(s) end)
+    t:HookScript("OnHide", function(s) if s.am5e then s.am5e:Hide() end if s.am5bg then s.am5bg:Hide() end if s.am5glow then s.am5glow:Hide() end local n = s.NineSlice; if type(n) == "table" then n:SetAlpha(1) end s.am5n = nil; tipRestore(s) end)
     if t.HasScript and t:HasScript("OnTooltipCleared") then t:HookScript("OnTooltipCleared", function(s) s.am5n = 0; tipRestore(s) end) end   -- reused for a game tooltip: game fonts back at once
     ns.Theme.Watch(t.am5bg, function(bg)
       local T, d = ns.Theme, AzerothMentor5DB and AzerothMentor5DB.look or {}; local a, m = d.tipA or .95, d.tipB or "line"
@@ -815,6 +815,9 @@ function W.Skin(t)
     end)
   end
   t.am5e:Show(); t.am5bg:Show(); local n = t.NineSlice; if type(n) == "table" then n:SetAlpha(0) end
+  -- 5.0.775: a soft light in the accent colour falls from the tooltip's top edge (Mentor's skin only; hidden with it)
+  if not t.am5glow then t.am5glow = t:CreateTexture(nil, "BACKGROUND", nil, -6); t.am5glow:SetPoint("TOPLEFT", 3, -2); t.am5glow:SetPoint("TOPRIGHT", -3, -2); t.am5glow:SetHeight(22) end
+  do local ar, ag, ab = ns.Theme.C("accent"); W.Grad(t.am5glow, "V", ar, ag, ab, 0, ar, ag, ab, .16); t.am5glow:Show() end
   if ns.Fonts and ns.Theme.Prism() then
     t.am5fonts = t.am5fonts or {}
     tipLines(t, function(fs, i)
