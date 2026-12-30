@@ -410,6 +410,7 @@ do
   local function fs(parent, font, size) local t = parent:CreateFontString(nil, "OVERLAY", font); if size and t.GetFont and t.SetFont then local f, _, fl = t:GetFont(); if f then pcall(t.SetFont, t, f, size, fl or "") end end if t.SetWordWrap then t:SetWordWrap(false) end return t end
   -- 5.0.761: the star picture did not draw in the game, so the glow is the game's own button glow (which does), breathing slowly, with a few twinkles round the coin
   local function glow(tex, c, a) tex:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if tex.SetBlendMode then tex:SetBlendMode("ADD") end if tex.SetVertexColor then tex:SetVertexColor(c[1], c[2], c[3], a or .5) end end
+  local function round(tex) return (pcall(function() local m = tex:GetParent():CreateMaskTexture(); m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE"); m:SetAllPoints(tex); tex:AddMaskTexture(m) end)) end
   local function pulse(tex, lo, hi, secs, wait) if not tex.CreateAnimationGroup then return end pcall(function() local ag = tex:CreateAnimationGroup(); local an = ag:CreateAnimation("Alpha"); an:SetFromAlpha(hi); an:SetToAlpha(lo); an:SetDuration(secs); if wait and an.SetStartDelay then an:SetStartDelay(wait) end ag:SetLooping("BOUNCE"); ag:Play() end) end
   local function tipOn(f, fn)      -- a tooltip whose words are read when you point
     f:SetScript("OnEnter", function(sf) local t = fn(sf); if not (t and GameTooltip) then return end GameTooltip:SetOwner(sf, "ANCHOR_RIGHT"); GameTooltip:SetText(tostring(t[1] or ""), 1, .82, .3); for i = 2, #t do if t[i] then GameTooltip:AddLine(tostring(t[i]), .85, .85, .85, true) end end GameTooltip:Show() end)
@@ -426,14 +427,21 @@ do
       h.wash = h:CreateTexture(nil, "BORDER"); h.wash:SetPoint("TOPLEFT", 2, -2); h.wash:SetPoint("BOTTOMLEFT", 2, 2); h.wash:SetWidth(300); ns.Window.Grad(h.wash, "H", 1, .72, .2, .16, 1, .72, .2, 0)
       h.top = h:CreateTexture(nil, "ARTWORK"); h.top:SetPoint("TOPLEFT", 8, -1); h.top:SetPoint("TOPRIGHT", -8, -1); h.top:SetHeight(2); ns.Window.Grad(h.top, "H", 1, .82, .3, .9, 1, .82, .3, 0)
       -- the coin, with two slow stars turning behind it
-      h.star = h:CreateTexture(nil, "ARTWORK", nil, 1); h.star:SetSize(170, 170); h.star:SetPoint("CENTER", h, "LEFT", 48, 12); glow(h.star, GOLD, .9); pulse(h.star, .25, .9, 1.8)
-      h.star2 = h:CreateTexture(nil, "ARTWORK", nil, 2); h.star2:SetSize(128, 128); h.star2:SetPoint("CENTER", h.star, "CENTER"); glow(h.star2, { 1, .95, .7 }, .8); pulse(h.star2, .8, .3, 1.8)
+      -- 5.0.762: a round, soft glow: three gold discs (cut round with the game's portrait mask), each breathing at its own pace, all inside the header. No mask in this game = no glow.
+      h.star = CreateFrame("Frame", nil, h); h.star:SetSize(10, 10); h.star:SetPoint("CENTER", h, "LEFT", 50, 14)
+      h.discs = {}
+      for i, o in ipairs({ { 112, .09, 2.4 }, { 90, .13, 1.9 }, { 70, .20, 1.5 } }) do
+        local t = h:CreateTexture(nil, "ARTWORK", nil, i); t:SetSize(o[1], o[1]); t:SetPoint("CENTER", h.star, "CENTER"); t:SetColorTexture(1, .78, .22, o[2]); if t.SetBlendMode then t:SetBlendMode("ADD") end
+        if round(t) then pulse(t, .45, 1, o[3]) else t:Hide() end
+        h.discs[i] = t
+      end
       h.tw = {}
       for i, o in ipairs({ { -30, 26, 1.1, 0 }, { 30, 20, 1.5, .5 }, { 24, -26, 1.3, .9 }, { -26, -18, 1.7, .3 }, { 2, 36, 2.1, 1.2 } }) do
         local t = h:CreateTexture(nil, "OVERLAY", nil, 4); t:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark"); if t.SetBlendMode then t:SetBlendMode("ADD") end t:SetSize(14, 26); t:SetPoint("CENTER", h.star, "CENTER", o[1], o[2]); pulse(t, 0, 1, o[3], o[4]); h.tw[i] = t
       end
-      h.coin = h:CreateTexture(nil, "OVERLAY"); h.coin:SetSize(52, 52); h.coin:SetPoint("CENTER", h.star, "CENTER"); h.coin:SetTexture(IC .. "INV_Misc_Coin_17"); h.coin:SetTexCoord(.08, .92, .08, .92)
-      h.ring = h:CreateTexture(nil, "OVERLAY", nil, 2); h.ring:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if h.ring.SetBlendMode then h.ring:SetBlendMode("ADD") end h.ring:SetSize(96, 96); h.ring:SetPoint("CENTER", h.coin, "CENTER"); if h.ring.SetVertexColor then h.ring:SetVertexColor(1, .82, .3, .8) end
+      h.coin = h:CreateTexture(nil, "OVERLAY"); h.coin:SetSize(54, 54); h.coin:SetPoint("CENTER", h.star, "CENTER"); h.coin:SetTexture(IC .. "INV_Misc_Coin_17")
+      h.ring = h:CreateTexture(nil, "OVERLAY", nil, 2); h.ring:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if h.ring.SetBlendMode then h.ring:SetBlendMode("ADD") end h.ring:SetSize(96, 96); h.ring:SetPoint("CENTER", h.coin, "CENTER"); if h.ring.SetVertexColor then h.ring:SetVertexColor(1, .82, .3, .6) end
+      if round(h.coin) then h.ring:Hide() else h.coin:SetTexCoord(.08, .92, .08, .92) end      -- a round coin needs no square frame
       h.who = fs(h, "GameFontHighlightSmall"); h.who:SetPoint("TOPLEFT", 104, -10)
       h.big = fs(h, "GameFontNormalHuge", 28); h.big:SetPoint("TOPLEFT", 102, -24)
       h.goal = CreateFrame("Button", nil, h); h.goal:SetSize(190, 18); h.goal:SetPoint("TOPLEFT", 102, -58)

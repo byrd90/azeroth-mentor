@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Vendor modules. Loads when first needed. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.761
+## Version: 5.0.762
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 
