@@ -2154,6 +2154,10 @@ function S.Layout()
     b.label:SetShown(not icons); b.label:SetWidth(0); b.label:SetText(a.label); if ns.Fonts and ns.Fonts.Skin then pcall(ns.Fonts.Skin, b.label) end; if ns.FitText and (tonumber(b.label:GetStringWidth()) or 0) > tw - 2 then ns.FitText(b.label, tw - 2) end
     if on then b.label:SetTextColor(ns.Theme.C("text")) else b.label:SetTextColor(ns.Theme.C("dim")) end
     b.ul:SetColorTexture(ns.Theme.C("accent")); b.ul:SetShown(on)
+    -- 5.0.772: the picked tab glows: light in the accent colour rises from its underline and fades toward the top
+    if not b.rise then b.rise = b:CreateTexture(nil, "BACKGROUND", nil, 2); b.rise:SetPoint("BOTTOMLEFT", 2, 2); b.rise:SetPoint("BOTTOMRIGHT", -2, 2); b.rise:SetHeight(NH - 8) end
+    do local ar, ag, ab = ns.Theme.C("accent"); ns.Window.Grad(b.rise, "V", ar, ag, ab, .30, ar, ag, ab, 0) end
+    b.rise:SetShown(on)
     b:SetScript("OnClick", function() S.Go(a.key) end)
     local txt, tip, fresh      -- Pinned = how many pins; Gear = a dot while the bags are nearly full
     if a.key == "pinned" then local n = 0; for k, v in pairs(cfg().pins or {}) do if v and ns.Modules.Get(k) and ns.Modules.Status(k) ~= "notrelevant" then n = n + 1 end end; if n > 0 then txt, tip = tostring(n), n .. " pinned" end

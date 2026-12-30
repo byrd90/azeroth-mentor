@@ -61,6 +61,7 @@ function LW.New(opt)
     top = tabH
   end
   f.headTop = headTop
+  if (opt.headH or 0) > 0 and top < tabH then top = tabH end      -- 5.0.772: a window without tabs keeps the room for its panel too
   f.rows = {}
   local aw = opt.aw or 190
   local function makeRow(i)

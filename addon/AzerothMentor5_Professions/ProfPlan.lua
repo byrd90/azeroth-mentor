@@ -456,14 +456,30 @@ end
 local function fill()
   if not (win and win:IsShown()) then return end
   local key = sel()
-  if not key then win:Set({ { head = true, a = "No profession with a leveling route." } }, 0); return end
-  win:Set((PP.Rows(key)), 0)
+  if not key then if win.phero then win.phero:Hide() end win:Set({ { head = true, a = "No profession with a leveling route." } }, 0); return end
+  local rows = PP.Rows(key)
+  -- 5.0.772: a banner on top: the profession, your skill as a bar toward 300, and what the rest of the way costs
+  if not ns.PageList and ns.Load then pcall(ns.Load, "ui") end      -- the banner painter lives with the pages
+  local PLs = ns.PageList
+  if PLs and PLs.Hero and win.body then
+    local hh = win.phero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.phero = hh end
+    local w = math.max(300, (tonumber(win:GetWidth()) or 430) - 16)
+    hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); hh:SetSize(w, 94); hh:Show()
+    local hv; for _, h in ipairs(ns.Professions.Have()) do if h.key == key then hv = h end end
+    local total; for _, e in ipairs(rows) do if e.head and tostring(e.a) == "To 300" then total = e.b end end
+    if rows[1] and rows[1].head then table.remove(rows, 1) end
+    local rank, max = hv and tonumber(hv.rank) or 0, hv and tonumber(hv.max) or 0
+    PLs.Hero(hh, { icon = ns.Professions.Icon and ns.Professions.Icon(key) or nil, a = hv and hv.name or "Profession", b = rank .. " / " .. max .. " skill",
+      chips = total and { { "To 300", total, { 1, .82, .3 }, { "To 300", "What the materials of every step ahead of you cost, if you bought them all today." } } } or {},
+      bar = math.min(1, rank / 300), barl = rank .. " of 300", barr = math.max(0, 300 - rank) .. " points to go" }, w)
+  end
+  win:Set(rows, 0)
 end
 function PP.Refresh() if ns.OnFeatureChange then pcall(ns.OnFeatureChange) end fill() end
 function PP.Open()
   ns.ProfRoute.Dirty()
   if not win then
-    win = ns.LineWin.New({ key = "profplan", compact = true, title = "Planner", w = 430, rows = 16, grow = 3, rh = 20, aw = 290, empty = "No profession with a leveling route.",
+    win = ns.LineWin.New({ key = "profplan", compact = true, title = "Planner", w = 430, rows = 16, grow = 3, rh = 20, aw = 290, headH = 100, empty = "No profession with a leveling route.",
       foot = { { "Next", function()
         local ks = PP.Keys(); if #ks == 0 then return end
         local cur, nx = sel(), 1
