@@ -69,7 +69,7 @@ ns.FeatureText = {
   manacoach = { "A card when your mana is low: your best drink with a Use button", "Warns when you are out of drinks or running low", "In a fight shows the mana potion you carry when mana is nearly gone" },
   gatherturn = { "Who takes the next herb or ore in your group", "Shows who gathered last and whose turn is next, from the loot chat", "Counts Mentor users with the profession and anyone you saw gather it" },
   smartalerts = { "A card for something worth doing right where you arrived", "Have it: tells the Flight path card you already hold a path", "Flight path of a city or zone you have not picked up yet, with an arrow to the flight master", "Learns which paths you hold from the flight map" },
-  partybuffs = { "A card of buffs your group is missing", "Well-Rested from the sleeping bag, Well Fed and class group buffs", "Click a line to ask in party chat", "Only read out of combat" },
+  partybuffs = { "Buff: a button and a key that cast the buff a passing player lacks", "A card of buffs your group is missing", "Well-Rested from the sleeping bag, Well Fed and class group buffs", "Click a line to ask in party chat", "Only read out of combat" },
   sleepbag = { "A card while you lie in the Cozy Sleeping Bag", "Time in the bag and your Well-Rested stacks", "When the next stack is due, learned from your own time", "Tells you when you have the full buff" },
   castwatch = { "A small window showing what your party members are pressing, as they press it", "One row per person, newest spell first", "Pick one person or several", "Hover a spell to read it" },
   dothint = { "A small panel in combat listing nearby mobs that are missing your damage-over-time spells", "Warlock, priest and hunter dots", "Skips mobs about to die" },
@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "partybuffs", 806, { "quick", "quickKey" }, "Buff: a button and a key to buff the players you meet" },
     { "qol", 804, { "openCard", "openAuto", "openDetect" }, "Open: a card that opens every clam, crate or bag of loot you carry; Auto open does it by itself" },
     { "worth", 803, { "goal" }, "Quest: a quest object you click says what to do on its tooltip" },
     { "druid", 802, { "shiftMana" }, "Mana: shift buttons are edged in the colour of your mana" },
@@ -266,4 +267,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.805"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.806"      -- the version of these files (Core/Lazy.lua: Disk)

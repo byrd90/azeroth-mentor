@@ -185,6 +185,7 @@ function P.Report()
       L[#L + 1] = ("  %s (%s): %s"):format(tostring(A.Str(A.Safe(_G.UnitName, u))), u, au and (#au .. " buffs: " .. table.concat(au, ", ")) or "buffs not readable")
     end
   end
+  if P.Quick then L[#L + 1] = P.Quick.Status() end
   local res = P.Scan(); L[#L + 1] = "Missing now: " .. (#res == 0 and "nothing" or "")
   for _, e in ipairs(res) do L[#L + 1] = "  " .. e.b.label .. ": " .. table.concat(e.who, ", ") end
   return table.concat(L, "\n")
@@ -195,7 +196,142 @@ function P.Preview()
     p:Text(8, 8, "Well-Rested: Tam", 1, .82, .38, 250); p:Text(8, 30, "Fortitude: Tam, Rook", 1, .82, .38, 250)
   end)
 end
-local defs = { { key = "target", default = true, kind = "check", label = "Target", tip = "Target a friendly player and a card lists the buffs you can cast or use on them that they lack. A soulstone is only offered when nobody in the group has one." }, { key = "apply", default = true, kind = "check", label = "Apply button", tip = "A button on the card that casts the next buff you can on the party member who lacks it, or uses a scroll from your bags on yourself. One click is one cast.", tab = "Card" }, { key = "on", default = true, kind = "check", label = "Party buffs card", tip = "A card listing buffs your group members are missing. Click a line to ask in party chat; the button applies a buff you can cast.", tab = "Card", preview = true } }
+-- ---------- 5.0.806: Buff, a button and a key for buffing the people you meet ----------
+-- Point at a friendly player (or target one) and the button shows the first buff you can cast that they lack. Click it, or press your Buff key with the mouse still on them, and it is
+-- cast on them; the button then moves to the next one they lack. One press, one cast, by you (a secure button). It is worked out only when your mouse or target lands on a player,
+-- never in a fight. A PvP-flagged player is skipped while you are not flagged (buffing them would flag you), unless you allow it.
+local QB = {}; P.Quick = QB
+local qb, qs = nil, {}
+local MANA = { PRIEST = true, MAGE = true, WARLOCK = true, DRUID = true, SHAMAN = true, PALADIN = true, HUNTER = true }
+local function qdb() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.partybuffs or {}; AzerothMentor5DB.m.partybuffs = d; return d end
+-- the buffs I can cast: { { b = def, spell = name } }
+function QB.Mine()
+  local out = {}
+  for _, b in ipairs(LIST) do if b.spell and get("b_" .. b.key) ~= false and knownSpell(b.spell) then out[#out + 1] = { b = b, spell = b.spell } end end
+  return out
+end
+local function validUnit(u)
+  return A.Yes(_G.UnitExists, u) and A.Yes(_G.UnitIsPlayer, u) and A.Yes(_G.UnitIsFriend, "player", u) and not A.Yes(_G.UnitIsDeadOrGhost, u) and not A.Yes(_G.UnitIsUnit, u, "player")
+end
+-- what this player lacks that I can cast, in order; or nil and why
+function QB.Missing(u)
+  if not validUnit(u) then return nil, "nobody" end
+  if get("quickPvp") ~= true and A.Yes(_G.UnitIsPVP, u) and not A.Yes(_G.UnitIsPVP, "player") then return nil, "pvp" end
+  local au = auraNames(u); if not au then return nil, "hidden" end
+  local _, cl = A.Safe(_G.UnitClass, u)
+  local out = {}
+  for _, m in ipairs(QB.Mine()) do
+    local b = m.b
+    if not (b.skip and b.skip[cl]) and not has(au, b.names) then
+      local sp = m.spell
+      if b.key == "bless" and MANA[cl] and cl ~= "HUNTER" and knownSpell("Blessing of Wisdom") then sp = "Blessing of Wisdom" end
+      out[#out + 1] = { b = b, spell = sp }
+    end
+  end
+  return out
+end
+local function qplace()
+  if not qb or qb.am5drag then return end
+  local p = qdb().qpos; qb:ClearAllPoints()
+  if p and p.p then qb:SetPoint(p.p, _G.UIParent, p.r or p.p, p.x or 0, p.y or 0) else qb:SetPoint("CENTER", _G.UIParent, "CENTER", 0, -150) end
+end
+local function qbuild()
+  if qb then return qb end
+  local ok, b = pcall(CreateFrame, "Button", "AM5BuffBtn", _G.UIParent, "SecureActionButtonTemplate"); if not ok or not b then return nil end
+  qb = b; b:SetSize(38, 38); b:SetFrameStrata("MEDIUM"); b:SetMovable(true); b:SetClampedToScreen(true); b:RegisterForClicks("AnyDown", "AnyUp"); b:RegisterForDrag("LeftButton")
+  b:SetAttribute("type1", "macro"); b:SetAttribute("macrotext1", "/stopmacro")
+  b.ring = b:CreateTexture(nil, "BACKGROUND"); b.ring:SetPoint("TOPLEFT", -2, 2); b.ring:SetPoint("BOTTOMRIGHT", 2, -2); b.ring:SetColorTexture(.25, .75, .3, 1)
+  b.bg = b:CreateTexture(nil, "BORDER"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.05, .06, .08, 1)
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 2, -2); b.icon:SetPoint("BOTTOMRIGHT", -2, 2); b.icon:SetTexCoord(.08, .92, .08, .92)
+  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .12)
+  b.key = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.key:SetPoint("TOPRIGHT", -2, -2)
+  b.n = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.n:SetPoint("BOTTOMRIGHT", -2, 2)
+  b.who = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); b.who:SetPoint("TOP", b, "BOTTOM", 0, -3); b.who:SetTextColor(.45, .95, .55)
+  b:SetScript("OnDragStart", function(x) if not A.InCombat() and get("quickLock") ~= true then x.am5drag = true; x:StartMoving() end end)
+  b:SetScript("OnDragStop", function(x) x:StopMovingOrSizing(); x.am5drag = nil; local p, _, r, px, py = x:GetPoint(); qdb().qpos = { p = p, r = r, x = px, y = py } end)
+  b:SetScript("OnEnter", function(x)
+    local GT = _G.GameTooltip; if not GT then return end
+    GT:SetOwner(x, "ANCHOR_TOP"); GT:AddLine("Buff", 1, 1, 1)
+    if qs.lit then GT:AddLine(("%s lacks: %s"):format(qs.name or "They", table.concat(qs.labels or {}, ", ")), .45, .95, .55, true); GT:AddLine("Click: cast " .. tostring(qs.spell) .. " on them.", .6, .9, .6, true)
+    elseif qs.why == "pvp" then GT:AddLine("That player is flagged for PvP and you are not. Buffing them would flag you, so it is skipped (setting: PvP).", 1, .6, .4, true)
+    else GT:AddLine("Point at a friendly player, or target one. If they lack a buff you can cast, this lights up.", .8, .8, .8, true) end
+    local k = get("quickKey"); k = type(k) == "string" and k:gsub("%s", ""):upper() or ""
+    GT:AddLine(k ~= "" and ("Key: " .. k .. ". Press it with your mouse on the player.") or "No key yet. Set one in Party buffs, Buff tab: then you never have to target anyone.", .6, .6, .6, true)
+    GT:AddLine("Drag to move (not in a fight).", .6, .6, .6, true); GT:Show()
+  end)
+  b:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+  return b
+end
+local function qkey()
+  if not qb or A.InCombat() or not _G.SetOverrideBindingClick then return end
+  pcall(_G.ClearOverrideBindings, qb)
+  local k = get("quickKey"); k = type(k) == "string" and k:gsub("%s", ""):upper() or ""
+  qs.key = nil
+  if k ~= "" and qs.on then if pcall(_G.SetOverrideBindingClick, qb, false, k, "AM5BuffBtn", "LeftButton") then qs.key = k end end
+  qb.key:SetText(qs.key or "")
+end
+function QB.Update()
+  if A.InCombat() then return end
+  local mine = QB.Mine()
+  local want = ns.Modules.IsOn("partybuffs") and get("quick") ~= false and #mine > 0
+  if not want then qs.on = false; if qb then qkey(); qb:Hide() end return end
+  if not qbuild() then return end
+  if not qs.on then qs.on = true; qkey() end
+  local unit, list, why
+  for _, u in ipairs({ "mouseover", "target" }) do
+    local l, w = QB.Missing(u)
+    if l and #l > 0 then unit, list = u, l; break end
+    why = why or (w ~= "nobody" and w or nil)
+  end
+  qs.unit, qs.why = unit, why
+  if unit then
+    local e = list[1]
+    qs.lit, qs.spell, qs.name = true, e.spell, A.Str(A.Safe(_G.UnitName, unit)) or "them"
+    qs.labels = {}; for _, x in ipairs(list) do qs.labels[#qs.labels + 1] = x.b.label end
+    qb:SetAttribute("macrotext1", "/cast [@" .. unit .. ",help,nodead] " .. e.spell)
+    qb.icon:SetTexture(A.SpellIcon(e.spell) or e.b.icon); qb.icon:SetDesaturated(false); qb.icon:SetAlpha(1)
+    qb.ring:SetColorTexture(.25, .8, .35, 1); qb.who:SetText(qs.name); qb.n:SetText(#list > 1 and tostring(#list) or "")
+  else
+    local e = mine[1]
+    qs.lit, qs.spell, qs.name, qs.labels = false, e.spell, nil, nil
+    qb:SetAttribute("macrotext1", why == "pvp" and "/stopmacro" or ("/cast [@mouseover,help,nodead][@target,help,nodead] " .. e.spell))
+    qb.icon:SetTexture(A.SpellIcon(e.spell) or e.b.icon); qb.icon:SetDesaturated(true); qb.icon:SetAlpha(.6)
+    if why == "pvp" then qb.ring:SetColorTexture(.9, .35, .25, 1); qb.who:SetText("|cffff8866PvP|r") else qb.ring:SetColorTexture(.25, .27, .32, 1); qb.who:SetText("") end
+    qb.n:SetText("")
+  end
+  qb:SetScale((tonumber(get("quickScale")) or 100) / 100); qplace()
+  qb:SetShown(qs.lit or why == "pvp" or get("quickShow") == "always")
+  if unit == "mouseover" or why == "pvp" then ns.Sched.Every("buffquick", .5, QB.Update, function() return qs.on and (qs.unit == "mouseover" or qs.why == "pvp") and not A.InCombat() end) end      -- the game does not say when the mouse leaves a player
+end
+function QB.Apply()
+  local want = ns.Modules.IsOn("partybuffs") and get("quick") ~= false
+  if want and not qs.hooked then
+    qs.hooked = true
+    local go = function() QB.Update() end
+    ns.Ev.On("UPDATE_MOUSEOVER_UNIT", "buffquick", go); ns.Ev.On("PLAYER_TARGET_CHANGED", "buffquick", go); ns.Ev.On("PLAYER_REGEN_ENABLED", "buffquick", go); ns.Ev.On("SPELLS_CHANGED", "buffquick", go)
+    ns.Ev.On("UNIT_AURA", "buffquick", function() if qs.lit then ns.Ev.Coalesce("buffquick", .25, QB.Update) end end)
+  elseif not want and qs.hooked then
+    qs.hooked = nil
+    for _, e in ipairs({ "UPDATE_MOUSEOVER_UNIT", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "UNIT_AURA" }) do ns.Ev.Off(e, "buffquick") end
+  end
+  if qs.on and not A.InCombat() then qkey() end
+  QB.Update()
+end
+function QB.ResetPlace() qdb().qpos = nil; if qb and not A.InCombat() then qplace() end end
+function QB.Status()
+  local t = {}; for _, m in ipairs(QB.Mine()) do t[#t + 1] = m.spell end
+  local l, w = QB.Missing("target")
+  return ("Buff button: setting %s, key %s (bound %s), show %s, PvP allowed %s | buffs you can cast: %s | lit %s on %s (%s) | your target: %s"):format(tostring(get("quick") ~= false), tostring(get("quickKey")), tostring(qs.key or "no"), tostring(get("quickShow")), tostring(get("quickPvp") == true),
+    #t > 0 and table.concat(t, ", ") or "none", tostring(qs.lit == true), tostring(qs.name or "nobody"), tostring(qs.spell), l and (#l .. " missing") or tostring(w))
+end
+do local base = P.Apply; P.Apply = function() base(); QB.Apply() end end
+local defs = { { key = "quick", default = true, kind = "check", label = "Buff", tip = "A Buff button for the people you meet. Point at a friendly player or target one: if they lack a buff you can cast, the button lights up with their name. Click it, or press your Buff key with the mouse on them, and it is cast; then it moves to the next buff they lack.", tab = "Buff" },
+  { key = "quickKey", default = "", kind = "input", label = "Key", tip = "The key that presses the Buff button, for example F or SHIFT-B. With a key you never have to target anyone: put your mouse on the player and press it. Empty = no key.", tab = "Buff" },
+  { key = "quickShow", default = "need", kind = "choice", label = "Show", choices = { { "need", "When needed" }, { "always", "Always" } }, tip = "When needed: the button appears only while a player under your mouse or in your target lacks a buff. Always: it stays on screen, dim when there is nothing to do.", tab = "Buff" },
+  { key = "quickPvp", default = false, kind = "check", label = "PvP", tip = "Also buff players flagged for PvP while you are not. Off by default, because buffing them flags you too.", tab = "Buff" },
+  { key = "quickScale", default = 100, kind = "slider", min = 60, max = 180, step = 5, label = "Size", tip = "How big the Buff button is, in percent.", tab = "Buff" },
+  { key = "quickLock", default = false, kind = "check", label = "Lock", tip = "The Buff button cannot be dragged.", tab = "Buff" },
+  { key = "target", default = true, kind = "check", label = "Target", tip = "Target a friendly player and a card lists the buffs you can cast or use on them that they lack. A soulstone is only offered when nobody in the group has one." }, { key = "apply", default = true, kind = "check", label = "Apply button", tip = "A button on the card that casts the next buff you can on the party member who lacks it, or uses a scroll from your bags on yourself. One click is one cast.", tab = "Card" }, { key = "on", default = true, kind = "check", label = "Party buffs card", tip = "A card listing buffs your group members are missing. Click a line to ask in party chat; the button applies a buff you can cast.", tab = "Card", preview = true } }
 for _, b in ipairs(LIST) do
   defs[#defs + 1] = { key = "b_" .. b.key, default = true, kind = "check", label = b.label, tip = (b.src == "any") and ("Shown when someone in the group has " .. b.label .. " and others do not.") or ("Shown when a " .. b.src:lower() .. " is in the group and someone lacks " .. b.label .. "."), tab = "Buffs", preview = true }
 end
