@@ -237,7 +237,7 @@ local function root() for _, n in ipairs(ROOTS) do local r = _G[n]; if r and r.I
 local hooked, placed = {}, false
 function G.Open(withGame)
   if not win then
-    win = ns.LineWin.New({ key = "talentguide", title = "Talent guide", w = 560, rows = 16, grow = 6, fit = true, minW = 420, aw = 470, rh = 20, empty = "Nothing to show.",
+    win = ns.LineWin.New({ key = "talentguide", title = "Talent guide", banner = { icon = "Interface\\Icons\\Ability_Marksmanship", noun = "pick", b = "Where your talent points go", tint = { .55, .75, 1 } }, w = 560, rows = 16, grow = 6, fit = true, minW = 420, aw = 470, rh = 20, empty = "Nothing to show.",
       foot = { { "Refresh", function() G.Paint() end }, { "Copy", function() ns.TestWin.Copy(G.Report()) end } } })
   end
   local r = withGame and root()

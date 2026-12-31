@@ -406,7 +406,8 @@ function PP.Rows(key)
   if get("steps") then
     for _, st in ipairs(plan.steps) do
       rows[#rows + 1] = { a = ("%d x %s  (%d-%d)"):format(st.crafts, st.r, st.from, st.to), b = st.known and (st.cost > 0 and money(st.cost) or "|cffa0a0a0free|r") or "|cffa0a0a0price unknown|r",
-        tip = { st.r, ("Skill %d to %d: about %d crafts"):format(st.from, st.to, st.crafts), st.known and st.cost > 0 and ("Materials cost about " .. money(st.cost) .. " (" .. money(math.floor(st.cost / math.max(1, st.to - st.from))) .. " per skill point)") or nil } }
+        tip = { st.r, ("Skill %d to %d: about %d crafts"):format(st.from, st.to, st.crafts), st.known and st.cost > 0 and ("Materials cost about " .. money(st.cost) .. " (" .. money(math.floor(st.cost / math.max(1, st.to - st.from))) .. " per skill point)") or nil },
+        accent = { .38, .82, .38 }, tint = { .38, .82, .38, .08 } }
     end
   end
   -- 5.0.424: every material with its icon; hover for who has it (bags, bank, mail) and how to get it
@@ -422,7 +423,9 @@ function PP.Rows(key)
         end
         local v = ns.Vendors and ns.Vendors.Available and ns.Vendors.Available() and e.lack > 0 and ns.Vendors.For(e.name, 1)[1]
         rows[#rows + 1] = { a = ("%s  %d/%d"):format(e.name, math.min(e.have, e.need), e.need), b = e.lack > 0 and ("|cffff7060missing " .. e.lack .. "|r") or "|cff60d060have|r",
-          icon = e.id and O.IconOf(e.id) or nil, tip = tip, click = v and function() lead(e) end or nil }
+          icon = e.id and O.IconOf(e.id) or nil, tip = tip, click = v and function() lead(e) end or nil,
+          -- 5.0.785: a bar as long as the share you already hold: green when you have it all, red while some is missing
+          meter = { math.max(.03, math.min(1, e.have / math.max(1, e.need))), e.lack > 0 and { 1, .42, .36 } or { .38, .82, .38 } }, accent = e.lack > 0 and { 1, .42, .36 } or nil }
       end
     end
   end
@@ -435,7 +438,7 @@ function PP.Rows(key)
         rows[#rows + 1] = { a = ("%s x%d"):format(e.name, e.lack), b = e.cost and money(e.cost) or "|cffa0a0a0unknown|r",
           tip = { e.name, ("Need %d, you have %d"):format(e.need, e.have), e.unit and (money(e.unit) .. " each (" .. (e.src == "vendor" and "vendor" or "your Auction House scan") .. ")") or "No price known. Scan the Auction House to price it, or farm it.",
             P.SrcText(e), v and ("Click for an arrow to " .. v.name .. ", " .. v.zone) or nil },
-          click = v and function() lead(e) end or nil }
+          click = v and function() lead(e) end or nil, accent = { 1, .82, .3 } }
       end
     end
     if not any and #plan.mats > 0 then rows[#rows + 1] = { a = "|cff60d060You have everything for this stretch.|r" } end
