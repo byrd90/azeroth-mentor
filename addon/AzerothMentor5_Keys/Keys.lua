@@ -318,16 +318,46 @@ function K.Open()
   if ns.Settings.Get("keys", "withPicture") ~= false and K.Board and K.Board.Open then pcall(K.Board.Open) end
 end
 
--- the spellbook changes when you learn something: re-read it, and refresh the window if it is open
+-- 5.0.796: a spell you just learned goes on its planned key by itself (settings: Change keys and New spells). Only the new spell is written.
+-- The first look at a character only remembers what it knows; nothing is written then.
+local function seenNow()
+  local g = _G.UnitGUID and A.Safe(_G.UnitGUID, "player"); if type(g) ~= "string" then return nil end
+  local list = K.Book(); if #list == 0 then return nil end
+  local d = db(); d.seen = d.seen or {}
+  local s = d.seen[g]
+  if not s then s = {}; for _, nm in ipairs(list) do s[nm] = true end d.seen[g] = s; return s, {} end
+  local new = {}
+  for _, nm in ipairs(list) do if not s[nm] then new[#new + 1] = nm end end
+  return s, new
+end
+K.autoLog = {}
+local function note(t) K.autoLog[#K.autoLog + 1] = t; if #K.autoLog > 12 then table.remove(K.autoLog, 1) end end
+function K.AutoNew()
+  K.Forget()
+  local s, new = seenNow(); if not s or #new == 0 then return end
+  local can = get("auto") ~= false and K.Write and K.Write.Allowed()
+  if not can then for _, nm in ipairs(new) do s[nm] = true end note(("learned %s: not written (%s)"):format(table.concat(new, ", "), get("auto") == false and "New spells is off" or "Change keys is off")); return end
+  if A.InCombat() then K.autoWait = true; return end      -- written when the fight ends
+  local only = {}; for _, nm in ipairs(new) do only[nm] = true; s[nm] = true end
+  local r, why = K.Write.Run(only)
+  if not r then note(("learned %s: not written (%s)"):format(table.concat(new, ", "), tostring(why))); return end
+  local parts = {}
+  for _, e in ipairs((K.Build())) do if only[e.spell] then parts[#parts + 1] = e.spell .. " on " .. K.Pretty(e.key) end end
+  note(("learned %s: %d written, %d already there, %d kept, %d failed"):format(table.concat(new, ", "), r.written, r.same, #r.kept, r.failed))
+  if r.written > 0 and #parts > 0 and ns.Say then ns.Say("Keys: " .. table.concat(parts, ", ") .. ". Undo in the Keys window.")
+  elseif #r.kept > 0 and ns.Say then ns.Say("Keys: " .. table.concat(new, ", ") .. " was not put on a key (" .. table.concat(r.kept, ", ") .. " is used by something else). Open Keys to place it.") end
+end
 local active = false
 function K.Apply()
   local on = ns.Modules.IsOn("keys")
   if on and not active then
     active = true
-    for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP" }) do ns.Ev.On(e, "keys", function() K.Forget(); ns.Ev.Coalesce("keysrefresh", 0.5, K.Dirty) end) end
+    for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP" }) do ns.Ev.On(e, "keys", function() K.Forget(); ns.Ev.Coalesce("keysrefresh", 0.5, K.Dirty); ns.Ev.Coalesce("keysauto", 1.5, K.AutoNew) end) end
+    ns.Ev.On("PLAYER_REGEN_ENABLED", "keys", function() if K.autoWait then K.autoWait = nil; ns.Ev.Coalesce("keysauto", 1, K.AutoNew) end end)
+    ns.Sched.After(4, function() pcall(seenNow) end)      -- remember what this character knows now
   elseif not on and active then
     active = false
-    for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP" }) do ns.Ev.Off(e, "keys") end
+    for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED" }) do ns.Ev.Off(e, "keys") end
   end
 end
 function K.OnLogin() K.Apply() end
@@ -336,6 +366,8 @@ function K.Status()
   local plan, noKey, later = K.Build()
   local first = plan[1] and ("%s on %s"):format(plan[1].spell, K.Pretty(plan[1].key)) or "nothing"
   return ("keys: %s, class %s, goal %s, %d spells with a key, %d with no key, %d to learn later, easiest key: %s, spellbook entries read: %d"):format(active and "listening" or "off", class, K.Goal(class), #plan, #noKey, #later, first, #K.Book())
+    .. ("\nnew spells: auto %s, change keys %s, waiting for the fight to end %s\n"):format(tostring(get("auto") ~= false), tostring(K.Write and K.Write.Allowed() or false), tostring(K.autoWait == true))
+    .. (#K.autoLog > 0 and table.concat(K.autoLog, "\n") or "no new spell seen this session")
 end
 function K.Preview()
   ns.Preview.Show("keys", "Keys preview", function(p)

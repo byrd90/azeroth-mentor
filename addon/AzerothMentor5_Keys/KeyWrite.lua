@@ -93,9 +93,10 @@ function W.Can()
   return true
 end
 -- put the plan on your keys: returns written, kept (other command uses the key), already there, failed
-function W.Run()
+function W.Run(only)      -- only = { [spell name] = true }: write just those spells (5.0.796, newly learned ones); nil writes the whole plan
   local ok, why = W.Can(); if not ok then return nil, why end
   local plan = K.Build()
+  if only then local part = {}; for _, e in ipairs(plan) do if only[e.spell] then part[#part + 1] = e end end plan = part end
   local batch, w, kept, same, fail = {}, 0, {}, 0, 0
   local moved, taken = 0, {}
   for _, e in ipairs(plan) do local sl = slotOf(action(e.key)); if sl then taken[sl] = true end end      -- buttons the plan writes to: never the new home of a moved macro
@@ -117,7 +118,7 @@ function W.Run()
     else kept[#kept + 1] = K.Pretty(e.key) end
   end
   local before = #batch
-  W.TrimCopies(batch)
+  if not only then W.TrimCopies(batch) end
   local trimmed = #batch - before
   W.Log("apply", ("write plan: %d planned, %d written, %d same, %d kept, %d failed"):format(#plan, w, same, #kept, fail))
   if #batch > 0 then save(); undo[#undo + 1] = batch; if #undo > 20 then table.remove(undo, 1) end end
@@ -317,6 +318,7 @@ function W.OpenBindings()
   return false, "This game could not open Key Bindings."
 end
 S.Define("keys", {
+  { key = "auto", default = true, kind = "check", label = "New spells", tip = "When you learn a new spell, put it on its planned key by itself. Needs Change keys on. Only the new spell is written, never in a fight (it waits until the fight ends), never on a key another command uses, and it can be undone in the Keys window.", tab = "Keys" },
   { key = "allow", default = false, kind = "check", label = "Change keys", tip = "Let Mentor change my keys. Off: Mentor only suggests. On: the Write plan button puts each spell on its key. Never in a fight, never on a key another command uses, and every write can be undone.", tab = "Keys" },
 })
 ns.Mark("Keys/KeyWrite")
