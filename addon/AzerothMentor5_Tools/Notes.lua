@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.794", lines = { { "f", "Fishing panel look: fuller skill bar, the last catch glows in its quality colour, coloured tiles, a gold bar on each catch for its share of the value, and New session moved up so the totals line is no longer covered." } } },
   { v = "5.0.793", lines = { { "f", "Action bars and macros: ranks were never moved up on this game version, because its spellbook list comes back empty. Ranks are now asked spell by spell. Press Fix bars now once to catch up; after that new ranks move by themselves." } } },
   { v = "5.0.792", lines = { { "f", "Action bars: a spell whose rank number the game does not give is still moved up when you learn its next rank. Macro ranks check lists every bar spell that is behind and why." } } },
   { v = "5.0.791", lines = { { "f", "Vendors: click a line in Buy here for your professions to buy exactly what is still missing. The tooltip shows how many and the cost first." } } },
@@ -3513,4 +3514,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.793"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.794"      -- the version of these files (Core/Lazy.lua: Disk)

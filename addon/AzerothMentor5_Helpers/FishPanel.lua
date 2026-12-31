@@ -69,15 +69,19 @@ local function make()
   -- skill line and bar
   f.rank = W.text(b, "GameFontNormal", "text"); f.rank:SetPoint("TOPLEFT", 0, 0); f.rank:SetJustifyH("LEFT")
   f.gain = W.text(b, "GameFontHighlightSmall", "text"); f.gain:SetPoint("TOPRIGHT", 0, -2); f.gain:SetTextColor(.35, .85, .45)
-  f.barBg = W.fill(b, "ARTWORK", "inset"); f.barBg:SetPoint("TOPLEFT", 0, -18); f.barBg:SetSize(CW, 5)
-  f.barFill = W.fill(b, "OVERLAY", "accent"); f.barFill:SetPoint("TOPLEFT", 0, -18); f.barFill:SetSize(6, 5)
+  f.barBg = W.fill(b, "ARTWORK", "inset"); f.barBg:SetPoint("TOPLEFT", 0, -18); f.barBg:SetSize(CW, 7)
+  -- 5.0.794 look: a fuller skill bar that brightens toward its end, with a bright tip
+  f.barFill = b:CreateTexture(nil, "OVERLAY"); f.barFill:SetPoint("TOPLEFT", 0, -18); f.barFill:SetSize(6, 7)
+  f.barTip = b:CreateTexture(nil, "OVERLAY", nil, 2); f.barTip:SetSize(2, 9); f.barTip:SetPoint("LEFT", f.barFill, "RIGHT", -1, 0); f.barTip:SetColorTexture(1, 1, 1, .85)
   -- just caught
   f.just = CreateFrame("Frame", nil, b); f.just:SetSize(CW, 38); f.just:SetPoint("TOPLEFT", 0, -28); f.just:EnableMouse(true)
   f.just.bg = W.fill(f.just, "BACKGROUND", "inset"); f.just.bg:SetAllPoints()
+  f.just.wash = f.just:CreateTexture(nil, "BACKGROUND", nil, 2); f.just.wash:SetPoint("TOPLEFT"); f.just.wash:SetPoint("BOTTOMLEFT"); f.just.wash:SetWidth(CW * .6)      -- a glow in the colour of the catch's quality, fading right
+  f.just.edge = f.just:CreateTexture(nil, "ARTWORK", nil, 1); f.just.edge:SetPoint("TOPLEFT"); f.just.edge:SetPoint("BOTTOMLEFT"); f.just.edge:SetWidth(3)
   f.just.lab = W.text(f.just, "GameFontDisableSmall", "dim"); f.just.lab:SetPoint("TOPRIGHT", -6, -4); f.just.lab:SetText("JUST CAUGHT")
-  f.just.ic = f.just:CreateTexture(nil, "ARTWORK"); f.just.ic:SetSize(24, 24); f.just.ic:SetPoint("BOTTOMLEFT", 3, 3); f.just.ic:SetTexCoord(.07, .93, .07, .93)
-  f.just.name = W.text(f.just, "GameFontNormal", "text"); f.just.name:SetPoint("TOPLEFT", f.just.ic, "TOPRIGHT", 6, 1); f.just.name:SetWidth(CW - 120); f.just.name:SetJustifyH("LEFT"); f.just.name:SetWordWrap(false)
-  f.just.sub = W.text(f.just, "GameFontHighlightSmall", "dim"); f.just.sub:SetPoint("BOTTOMLEFT", f.just.ic, "BOTTOMRIGHT", 6, 0); f.just.sub:SetJustifyH("LEFT")
+  f.just.ic = f.just:CreateTexture(nil, "ARTWORK"); f.just.ic:SetSize(28, 28); f.just.ic:SetPoint("LEFT", 8, 0); f.just.ic:SetTexCoord(.07, .93, .07, .93)
+  f.just.name = W.text(f.just, "GameFontNormal", "text"); f.just.name:SetPoint("TOPLEFT", f.just.ic, "TOPRIGHT", 7, 0); f.just.name:SetWidth(CW - 120); f.just.name:SetJustifyH("LEFT"); f.just.name:SetWordWrap(false)
+  f.just.sub = W.text(f.just, "GameFontHighlightSmall", "dim"); f.just.sub:SetPoint("BOTTOMLEFT", f.just.ic, "BOTTOMRIGHT", 7, 0); f.just.sub:SetJustifyH("LEFT")
   f.just:SetScript("OnEnter", function(s) if GameTooltip and s.link then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); pcall(GameTooltip.SetHyperlink, GameTooltip, s.link); GameTooltip:Show() end end)
   f.just:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   f.here = W.text(b, "GameFontHighlightSmall", "dim"); f.here:SetPoint("TOPLEFT", 0, -70); f.here:SetWidth(CW); f.here:SetJustifyH("LEFT"); f.here:SetWordWrap(false)
@@ -101,6 +105,9 @@ local function make()
   for i = 1, 3 do
     local c = CreateFrame("Frame", nil, b); c:SetSize(tw, 36); c:SetPoint("TOPLEFT", (i - 1) * (tw + 4), -108); c:EnableMouse(true)
     c.bg = W.fill(c, "BACKGROUND", "inset"); c.bg:SetAllPoints()
+    local tc = ({ { .45, .72, 1 }, { 1, .82, .3 }, { .38, .85, .42 } })[i]      -- catches blue, value gold, per hour green
+    c.top = c:CreateTexture(nil, "ARTWORK"); c.top:SetPoint("TOPLEFT"); c.top:SetPoint("TOPRIGHT"); c.top:SetHeight(2); c.top:SetColorTexture(tc[1], tc[2], tc[3], .95)
+    c.glow = c:CreateTexture(nil, "BACKGROUND", nil, 2); c.glow:SetPoint("TOPLEFT", 0, -2); c.glow:SetPoint("TOPRIGHT", 0, -2); c.glow:SetHeight(16); W.Grad(c.glow, "V", tc[1], tc[2], tc[3], 0, tc[1], tc[2], tc[3], .16)
     c.val = W.text(c, "GameFontNormal", "text"); c.val:SetPoint("TOP", 0, -3); c.val:SetWidth(tw - 2); c.val:SetWordWrap(false)
     c.lab = W.text(c, "GameFontDisableSmall", "dim"); c.lab:SetPoint("BOTTOM", 0, 3); c.lab:SetHeight(11); c.lab:SetText(names[i])
     tip(c, names[i], tips[i])
@@ -119,6 +126,7 @@ local function make()
   for i = 1, MAXROWS do
     local r = CreateFrame("Frame", nil, b); r:SetSize(CW, RH - 1); r:SetPoint("TOPLEFT", 0, -158 - (i - 1) * RH); r:EnableMouse(true)
     r.zebra = W.fill(r, "BACKGROUND", "inset", (i % 2 == 0) and .6 or 0); r.zebra:SetAllPoints()
+    r.meter = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.meter:SetPoint("TOPLEFT", 0, -1); r.meter:SetPoint("BOTTOMLEFT", 0, 1); r.meter:SetWidth(1); W.Grad(r.meter, "H", 1, .82, .3, .26, 1, .82, .3, .05)      -- how much of the session's value this catch is
     r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 2, 0); r.icon:SetTexCoord(.07, .93, .07, .93)
     r.qty = r:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); r.qty:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 3, -2)
     r.name = W.text(r, "GameFontHighlightSmall", "text"); r.name:SetPoint("LEFT", r.icon, "RIGHT", 5, 0); r.name:SetWidth(CW - 200); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
@@ -130,7 +138,9 @@ local function make()
     f.rows[i] = r
   end
   f.none = W.text(b, "GameFontHighlightSmall", "dim"); f.none:SetText("Nothing caught yet.")
-  f.foot = W.fill(b, "BACKGROUND", "inset"); f.foot:SetSize(CW, 22)
+  f.foot = W.fill(b, "BACKGROUND", "inset"); f.foot:SetSize(CW, 24)
+  f.footGlow = b:CreateTexture(nil, "BACKGROUND", nil, 2); f.footGlow:SetSize(CW * .7, 24); W.Grad(f.footGlow, "H", 1, .82, .3, .22, 1, .82, .3, 0)
+  f.footEdge = b:CreateTexture(nil, "ARTWORK", nil, 1); f.footEdge:SetSize(3, 24); f.footEdge:SetColorTexture(1, .82, .3, .95)
   f.allLab = W.text(b, "GameFontNormal", "accent"); f.allLab:SetText("All combined")
   f.allVal = W.text(b, "GameFontNormal", "text")
   f.life = W.text(b, "GameFontHighlightSmall", "dim"); f.life:SetJustifyH("LEFT")
@@ -177,14 +187,17 @@ function P.Paint(force)
   local gain = (sk and sess.skill0) and (sk - sess.skill0) or 0
   f.gain:SetText(gain > 0 and ("+" .. gain .. " skill") or "")
   f.barFill:SetWidth(math.max(5, CW * ((mx and mx > 0 and sk) and math.min(1, sk / mx) or 0)))
+  do local ar, ag, ab = ns.Theme.C("accent"); W.Grad(f.barFill, "H", ar * .55, ag * .55, ab * .55, 1, ar, ag, ab, 1) end
   local j = sess.just
   if j then
     local i = j.link and A.ItemInfo(j.link); local q = i and i.quality or 1
     local col = (ns.Api.Old.GetItemQualityColor and select(5, pcall(ns.Api.Old.GetItemQualityColor, q))) or "ffffffff"
     f.just.ic:SetTexture(j.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); f.just.ic:Show(); f.just.link = j.link
+    do local qc = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q]; local qr, qg, qb = .62, .66, .74; if type(qc) == "table" and q ~= 1 then qr, qg, qb = qc.r or qr, qc.g or qg, qc.b or qb end
+      f.just.edge:SetColorTexture(qr, qg, qb, .95); f.just.edge:Show(); W.Grad(f.just.wash, "H", qr, qg, qb, .2, qr, qg, qb, 0); f.just.wash:Show() end
     f.just.name:SetText(("|c%s%s|r%s"):format(col, j.name, (j.qty or 1) > 1 and (" x" .. j.qty) or ""))
     f.just.sub:SetText((j.first and "|cffffd24dfirst catch!|r  " or "") .. (((j.ah or 0) > 0) and ("AH " .. coins(j.ah) .. "  ") or "") .. (((j.sell or 0) > 0) and ("V " .. coins(j.sell)) or "V -"))
-  else f.just.ic:Hide(); f.just.link = nil; f.just.name:SetText("|cff9aa3b0Nothing caught yet|r"); f.just.sub:SetText("") end
+  else f.just.ic:Hide(); f.just.edge:Hide(); f.just.wash:Hide(); f.just.link = nil; f.just.name:SetText("|cff9aa3b0Nothing caught yet|r"); f.just.sub:SetText("") end
   f.here:SetText(FL.Here())
   local lures, want = FB.LureList(), FB.Wanted(sk)
   for i, c in ipairs(f.lures) do
@@ -196,6 +209,7 @@ function P.Paint(force)
   end
   f.skip:ClearAllPoints(); f.skip:SetPoint("TOPLEFT", 34 + math.min(#lures, 4) * 24, -86); f.skip:SetAlpha(FB.Skipping() and 1 or .55)
   f.cells[1].val:SetText(tostring(count or 0)); f.cells[2].val:SetText(coins(total)); f.cells[3].val:SetText(per and coins(per) or "-")
+  local bestW = 0; for _, d in ipairs(rows) do if (d.worth or 0) > bestW then bestW = d.worth end end
   local best = 0; for _, d in ipairs(rows) do if d.e.n > best then best = d.e.n end end
   local shown = 0
   for i, r in ipairs(f.rows) do
@@ -206,18 +220,19 @@ function P.Paint(force)
       r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText(d.e.n > 1 and tostring(d.e.n) or "")
       r.name:SetText(("|c%s%s|r"):format(col, d.e.name))
       r.ah:SetText(d.ah > 0 and coins(d.ah) or "-"); r.v:SetText(d.one > 0 and coins(d.one) or "-"); r.total:SetText(d.worth > 0 and coins(d.worth) or "-")
+      r.meter:SetWidth(math.max(1, (CW - 2) * ((bestW > 0) and math.min(1, (d.worth or 0) / bestW) or 0))); r.meter:SetShown(bestW > 0 and (d.worth or 0) > 0)
       r.link = d.e.link; r:Show()
     else r:Hide() end
   end
   local y = 158 + shown * RH + 3      -- 5.0.390: nothing caught = no empty list line (the Just caught box already says it)
   f.none:ClearAllPoints(); f.none:SetPoint("TOPLEFT", 4, -160); f.none:SetShown(false)
   for _, h in ipairs(f.heads) do h:SetShown(shown > 0) end      -- 5.0.389: no AH / V / Total column heads over an empty list
-  f.foot:ClearAllPoints(); f.foot:SetPoint("TOPLEFT", 0, -y)
-  f.allLab:ClearAllPoints(); f.allLab:SetPoint("TOPLEFT", 6, -(y + 4)); f.allVal:ClearAllPoints(); f.allVal:SetPoint("LEFT", f.allLab, "RIGHT", 8, 0); f.allVal:SetText(coins(total))
+  f.foot:ClearAllPoints(); f.foot:SetPoint("TOPLEFT", 0, -y); f.footGlow:ClearAllPoints(); f.footGlow:SetPoint("TOPLEFT", 0, -y); f.footEdge:ClearAllPoints(); f.footEdge:SetPoint("TOPLEFT", 0, -y)
+  f.allLab:ClearAllPoints(); f.allLab:SetPoint("TOPLEFT", 10, -(y + 5)); f.allVal:ClearAllPoints(); f.allVal:SetPoint("LEFT", f.allLab, "RIGHT", 8, 0); f.allVal:SetText(coins(total))
   local life, all = FL.Life(); life, all = life or {}, all or {}
-  f.life:ClearAllPoints(); f.life:SetPoint("TOPLEFT", 6, -(y + 29)); f.life:SetText(("All sessions: %d catches  "):format(tonumber(life.n) or 0) .. coins(life.worth or 0) .. ((tonumber(all.n) or 0) > (tonumber(life.n) or 0) and ("   |cff8c919bAll characters: %d|r"):format(all.n) or ""))
-  f.newB:ClearAllPoints(); f.newB:SetPoint("TOPRIGHT", 0, -(y + 26))
-  f.fullH = 32 + y + 52
+  f.life:ClearAllPoints(); f.life:SetPoint("TOPLEFT", 4, -(y + 30)); f.life:SetWidth(CW - 8); f.life:SetWordWrap(false); f.life:SetText(("All sessions: %d catches  "):format(tonumber(life.n) or 0) .. coins(life.worth or 0) .. ((tonumber(all.n) or 0) > (tonumber(life.n) or 0) and ("   |cff8c919bAll characters: %d|r"):format(all.n) or ""))
+  f.newB:ClearAllPoints(); f.newB:SetPoint("TOPRIGHT", -3, -(y + 3))      -- on the All combined strip, so the totals line below has the whole width
+  f.fullH = 32 + y + 50
   f:SetHeight(f.fullH)
   f:Show()
 end
