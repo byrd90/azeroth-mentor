@@ -89,9 +89,15 @@ function LW.New(opt)
       local e = s.e; if e and e.click and s.hl then s.hl:Show() end
       if not (e and GameTooltip) then return end
       GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
-      local full = e.link and (not e.short or (_G.IsShiftKeyDown and _G.IsShiftKeyDown()))   -- e.short: a short tip (the item, its stats, the comparison); Shift shows the game's full item tooltip
-      if full then pcall(GameTooltip.SetHyperlink, GameTooltip, e.link) else GameTooltip:SetText(tostring((e.tip and e.tip[1]) or e.a or ""), 1, 1, 1) end
-      if e.tip then for j = ((e.link and not e.short) and 1 or 2), #e.tip do GameTooltip:AddLine(e.tip[j], .8, .85, .95, true) end end
+      -- 5.0.789: a row for an item shows the game's own item tooltip first, then Mentor's lines under it (it used to need Shift on short rows)
+      local shown = false
+      if e.link then pcall(GameTooltip.SetHyperlink, GameTooltip, e.link); local n = GameTooltip.NumLines and GameTooltip:NumLines(); shown = type(n) == "number" and n > 0 end
+      if not shown then GameTooltip:SetText(tostring((e.tip and e.tip[1]) or e.a or ""), 1, 1, 1) end
+      if e.tip then
+        local from = (shown and not e.short) and 1 or 2      -- on short rows and plain rows the first line is the name, already the title
+        if shown and #e.tip >= from then GameTooltip:AddLine(" ") end
+        for j = from, #e.tip do GameTooltip:AddLine(e.tip[j], .8, .85, .95, true) end
+      end
       GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function(s) if s.hl then s.hl:Hide() end if GameTooltip then GameTooltip:Hide() end end)
