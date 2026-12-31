@@ -237,6 +237,14 @@ do
     c.ic = c:CreateTexture(nil, "ARTWORK"); c.ic:SetSize(16, 16); c.ic:SetPoint("LEFT", 3, 0); c.ic:SetTexCoord(.08, .92, .08, .92)
     c.t = W.text(c, "GameFontHighlightSmall", "text"); c.t:SetPoint("LEFT", 24, 0); c.t:SetText("|cff8ff0d0Free cast|r")
     c:EnableMouse(true); W.Tip(c, "Free", "Clearcasting: your next spell or ability costs nothing. Use it on an expensive one.", "ANCHOR_TOP")
+    -- 5.0.799: your energy or rage in a form, and your Druid cooldowns as icons (the game draws the sweep itself, so it also works in a fight)
+    local e = CreateFrame("Frame", nil, f.body); e:SetSize(BARW, 14); f.res = e
+    e.bg = W.fill(e, "BACKGROUND", "inset", 1); e.bg:SetAllPoints()
+    e.bar = CreateFrame("StatusBar", nil, e); e.bar:SetAllPoints(); e.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    e.top = CreateFrame("Frame", nil, e); e.top:SetAllPoints(); e.top:SetFrameLevel(e.bar:GetFrameLevel() + 2)
+    e.l = W.text(e.top, "GameFontHighlightSmall", "text"); e.l:SetPoint("LEFT", 5, 0); e.r = W.text(e.top, "GameFontHighlightSmall", "text"); e.r:SetPoint("RIGHT", -5, 0)
+    e.top:EnableMouse(true); W.Tip(e.top, "Energy and rage", "Your energy as a cat, your rage as a bear.", "ANCHOR_TOP")
+    local k = CreateFrame("Frame", nil, f.body); k:SetSize(BARW, 22); f.cds = k; k.b = {}
     f:HookScript("OnHide", function() if not D.hiding and not f:IsShown() then D.shut = true end end)      -- closed with the x: it stays closed until the next loading screen or until a setting is changed
     f.rows = {}
     for i = 1, ROWS do
@@ -250,6 +258,82 @@ do
       r:EnableMouse(true); W.Tip(r, "Heals", "Seconds left on your own heals, timed from your casts. Red: about to run out. With the Bloom talent a heal that runs out by itself heals once more, so do not renew it early.", "ANCHOR_TOP")
     end
     return f
+  end
+  -- ---- energy / rage ----
+  local function resWanted()
+    if g("res") == false then return false end
+    if sample then return true end
+    local p = ptype(); if p ~= 1 and p ~= 3 then return false end
+    if A.InCombat() then return true end
+    local c, m = A.Num(A.Safe(_G.UnitPower, "player", p)), A.Num(A.Safe(_G.UnitPowerMax, "player", p))
+    if not (c and m) then return true end
+    if p == 3 then return c < m end
+    return c > 0
+  end
+  local function drawRes(e)
+    local p = sample and 3 or ptype()
+    local mx = sample and 100 or A.Num(A.Safe(_G.UnitPowerMax, "player", p)); local raw = sample and 60 or (select(2, pcall(_G.UnitPower, "player", p)))
+    pcall(e.bar.SetMinMaxValues, e.bar, 0, mx or 100); pcall(e.bar.SetValue, e.bar, raw)
+    if p == 3 then e.bar:SetStatusBarColor(.92, .76, .16) else e.bar:SetStatusBarColor(.78, .20, .18) end
+    e.l:SetText(p == 3 and "Energy" or "Rage")
+    local plain = A.Num(raw); if plain then e.r:SetText(tostring(plain)) elseif not pcall(e.r.SetFormattedText, e.r, "%s", raw) then e.r:SetText("") end
+  end
+  -- ---- cooldowns ----
+  local CDS = { { 22812, "Barkskin" }, { 22842, "Frenzied Regeneration" }, { 5229, "Enrage" }, { 5211, "Bash" }, { 5209, "Challenging Roar" }, { 5217, "Tiger's Fury" }, { 1850, "Dash" }, { 16689, "Nature's Grasp" },
+    { 29166, "Innervate" }, { 17116, "Nature's Swiftness" }, { 18562, "Swiftmend" }, { 20484, "Rebirth" }, { 740, "Tranquility" }, { 16914, "Hurricane" } }
+  local cdKnown
+  local function cdList()
+    if cdKnown then return cdKnown end
+    local out = {}
+    for _, c in ipairs(CDS) do
+      local i = info(c[2]); local id = (i and i.spellID and A.SpellKnown(i.spellID) and i.spellID) or (knows(c[1]) and c[1]) or nil
+      if id then out[#out + 1] = { id = id, name = (i and A.Str(i.name)) or c[2], icon = iconOf(id) } end
+    end
+    if #out > 0 then cdKnown = out end
+    return out
+  end
+  local function cdOf(id)
+    local C = _G.C_Spell
+    if C and C.GetSpellCooldown then local t = A.Safe(C.GetSpellCooldown, id); if type(t) == "table" then return t.startTime, t.duration end end
+    if _G.GetSpellCooldown then local s2, d2 = A.Safe(_G.GetSpellCooldown, id); return s2, d2 end
+  end
+  local function running(id)      -- true / false, or nil when the game hides the numbers (in a fight)
+    local s2, d2 = cdOf(id); if s2 == nil or d2 == nil then return false end
+    if A.IsSecret(s2) or A.IsSecret(d2) then return nil end
+    s2, d2 = tonumber(s2) or 0, tonumber(d2) or 0
+    return d2 > 1.5 and (s2 + d2) > A.Now()
+  end
+  local function cdsWanted()
+    if g("cds") == false then return false end
+    local l = cdList(); if #l == 0 then return false end
+    if sample or A.InCombat() or g("cdIdle") == true then return true end
+    for _, c in ipairs(l) do if running(c.id) ~= false then return true end end
+    return false
+  end
+  local CDSZ, CDPER = 22, 8
+  local function drawCds(k)
+    local l = cdList()
+    for n = 1, math.max(#l, #k.b) do
+      local x, c = k.b[n], l[n]
+      if c then
+        if not x then
+          x = CreateFrame("Frame", nil, k); x:SetSize(CDSZ, CDSZ); k.b[n] = x; x:EnableMouse(true)
+          x.bd = x:CreateTexture(nil, "BACKGROUND"); x.bd:SetAllPoints(); x.bd:SetColorTexture(0, 0, 0, 1)
+          x.ic = x:CreateTexture(nil, "ARTWORK"); x.ic:SetPoint("TOPLEFT", 1, -1); x.ic:SetPoint("BOTTOMRIGHT", -1, 1); x.ic:SetTexCoord(.08, .92, .08, .92)
+          pcall(function() x.cd = CreateFrame("Cooldown", nil, x, "CooldownFrameTemplate"); x.cd:SetAllPoints(x.ic) end)
+          x:SetScript("OnEnter", function(s2) local GT = _G.GameTooltip; if GT and s2.id then GT:SetOwner(s2, "ANCHOR_TOP"); if not (GT.SetSpellByID and pcall(GT.SetSpellByID, GT, s2.id)) then GT:AddLine(s2.nm or "") end GT:Show() end end)
+          x:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+        end
+        x.id, x.nm = c.id, c.name
+        x:ClearAllPoints(); x:SetPoint("TOPLEFT", ((n - 1) % CDPER) * (CDSZ + 2.8), -math.floor((n - 1) / CDPER) * (CDSZ + 2))
+        x.ic:SetTexture(c.icon)
+        local s2, d2 = cdOf(c.id)
+        if x.cd and s2 ~= nil and d2 ~= nil then pcall(x.cd.SetCooldown, x.cd, s2, d2) end
+        local r = running(c.id); x.ic:SetDesaturated(r == true); x.ic:SetAlpha(r == true and .6 or 1)
+        x:Show()
+      elseif x then x:Hide() end
+    end
+    return math.ceil(#l / CDPER) * (CDSZ + 2) - 2
   end
   local function manaWanted()
     if g("mana") == false then return false end
@@ -284,7 +368,9 @@ do
     local f, y = win, 0
     local function put(x, h) x:ClearAllPoints(); x:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, -y); x:Show(); y = y + h + 3 end
     if f.wantMana then put(f.mana, 16); drawMana(f.mana) else f.mana:Hide() end
+    if f.wantRes then put(f.res, 14); drawRes(f.res) else f.res:Hide() end
     if f.wantFree then put(f.free, 20); if not f.free.set then f.free.set = true; f.free.ic:SetTexture(iconOf(16870)) end else f.free:Hide() end
+    if f.wantCds then local ch = drawCds(f.cds); f.cds:SetHeight(ch); put(f.cds, ch) else f.cds:Hide() end
     for i = 1, ROWS do
       local r, e = f.rows[i], f.list[i]
       if e then
@@ -303,8 +389,10 @@ do
     if not (ns.Modules.IsOn("druid") and isDruid()) and not sample then away() return end
     if D.shut and not sample then return end
     local mana, free, list = manaWanted(), g("free") ~= false and D.Free(), g("hots") ~= false and D.List() or {}
-    if not (mana or free or #list > 0) then away() return end
-    local f = build(); f.wantMana, f.wantFree, f.list = mana, free, list; D.Draw(); if not f:IsShown() then f:Show() end
+    local res, cds = resWanted(), cdsWanted()
+    if not (mana or free or res or cds or #list > 0) then away() return end
+    local f = build(); f.wantMana, f.wantFree, f.list, f.wantRes, f.wantCds = mana, free, list, res, cds; D.Draw(); if not f:IsShown() then f:Show() end
+    if cds and not A.InCombat() and g("cdIdle") ~= true then ns.Sched.Every("druidcdtick", 1, D.Show, function() return win and win:IsShown() and win.wantCds and not A.InCombat() end) end      -- outside a fight the strip goes away when the last one is ready
     if #list > 0 then ns.Sched.Every("druidhots", .5, D.Show, function() return win and win:IsShown() and (sample or next(hots) ~= nil) end) end
   end
   -- ---- Innervate for somebody else ----
@@ -457,16 +545,18 @@ do
       E.On("UPDATE_SHAPESHIFT_FORMS", "druid", inn)
       for _, e in ipairs(EV) do E.On(e, "druid", function() if e == "UPDATE_SHAPESHIFT_FORM" then D.ShiftLight() end if e == "PLAYER_ENTERING_WORLD" then D.shut = nil end soon(); if e == "PLAYER_ENTERING_WORLD" or (e == "PLAYER_REGEN_ENABLED" and D.later) then inn() end end) end
       E.On("UNIT_POWER_UPDATE", "druid", function(_, u, kind)
-        if u == "player" then if kind == "MANA" and win and win:IsShown() and win.wantMana or kind == "MANA" and not A.InCombat() and ptype() ~= 0 then soon() end
+        if u == "player" and (kind == "ENERGY" or kind == "RAGE") then
+          if win and win:IsShown() and win.wantRes and A.InCombat() then drawRes(win.res) elseif g("res") ~= false then soon() end
+        elseif u == "player" then if kind == "MANA" and win and win:IsShown() and win.wantMana or kind == "MANA" and not A.InCombat() and ptype() ~= 0 then soon() end
         elseif who and u == who.unit and kind == "MANA" then E.Coalesce("druidlight", .3, D.InnLight) end
       end)
       E.On("UNIT_AURA", "druid", function(_, u) if u == "player" then soon() end end)
       E.On("SPELL_ACTIVATION_OVERLAY_SHOW", "druid", function(_, id) id = A.Num(id); if id == 16870 or id == 135700 then glow[id] = true; soon() end end)
       E.On("SPELL_ACTIVATION_OVERLAY_HIDE", "druid", function(_, id) id = A.Num(id); if id then glow[id] = nil else for k in pairs(glow) do glow[k] = nil end end soon() end)
       E.On("UNIT_SPELLCAST_SENT", "druid", D.Sent); E.On("UNIT_SPELLCAST_SUCCEEDED", "druid", D.Cast)
-      E.On("SPELL_UPDATE_COOLDOWN", "druid", function() if btn and btn:IsShown() then E.Coalesce("druidcd", .2, innCooldown) end end)
+      E.On("SPELL_UPDATE_COOLDOWN", "druid", function() if btn and btn:IsShown() then E.Coalesce("druidcd", .2, innCooldown) end if g("cds") ~= false then E.Coalesce("druidcds", .25, D.Show) end end)
       for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED" }) do E.On(e, "druid", inn) end
-      E.On("SPELLS_CHANGED", "druid", function() byName = nil; inn() end)
+      E.On("SPELLS_CHANGED", "druid", function() byName = nil; cdKnown = nil; inn() end)
     elseif not want and on then
       on = nil
       for _, e in ipairs({ "UPDATE_SHAPESHIFT_FORM", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "UNIT_POWER_UPDATE", "UNIT_AURA", "SPELL_ACTIVATION_OVERLAY_SHOW", "SPELL_ACTIVATION_OVERLAY_HIDE",
@@ -489,6 +579,8 @@ do
     local fr = D.Free(); L[#L + 1] = ("free cast: %s (noticed by %s)"):format(tostring(fr), tostring(how or "nothing"))
     hotNames(); local t = {}; for _, h in ipairs(HOT) do t[#t + 1] = ("%s %d sec"):format(h.name, h.dur) end; L[#L + 1] = "heals timed: " .. table.concat(t, ", ")
     for _, e in ipairs(D.List()) do L[#L + 1] = ("  %s: rejuvenation %s, regrowth %s, wild growth %s"):format(e.who, tostring(e.rejuv and math.ceil(e.rejuv) or "-"), tostring(e.regrowth and math.ceil(e.regrowth) or "-"), tostring(e.wild and math.ceil(e.wild) or "-")) end
+    do local p = ptype(); local t = {}; for _, c in ipairs(cdList()) do local r = running(c.id); t[#t + 1] = c.name .. (r == true and " (running)" or r == nil and " (hidden)" or "") end
+      L[#L + 1] = ("energy or rage bar: wanted %s (power type %d) | cooldowns: wanted %s, known %d: %s"):format(tostring(resWanted()), p, tostring(cdsWanted()), #t, #t > 0 and table.concat(t, ", ") or "none") end
     local fo = D.Forms(); L[#L + 1] = ("Shift buttons: shown %s, forms the game lists: %d"):format(tostring(bar and bar:IsShown() or false), #fo)
     for _, f in ipairs(fo) do L[#L + 1] = ("  %d %s (%d)%s"):format(f.i, f.name, f.id, f.active and ", in it now" or "") end
     local am = D.AutoMacro(fo); if am then L[#L + 1] = "  Auto: " .. am:gsub("\n", " / ") end
@@ -498,8 +590,10 @@ do
   end
   function D.Preview()
     ns.Preview.Show("druid", "Druid preview", function(p)
-      local y = 28; p:Box(0, 0, 214, 118, .09, .09, .12, .96); p:Text(8, 6, "Druid", 1, 1, 1, 150)
+      local y = 28; p:Box(0, 0, 214, 160, .09, .09, .12, .96); p:Text(8, 6, "Druid", 1, 1, 1, 150)
       if g("mana") ~= false then p:Box(8, y, 198, 16, .07, .08, .10, 1); p:Box(8, y, 103, 16, .20, .45, .85, 1); if g("marks") ~= false then for i = 1, 5 do p:Box(8 + math.floor(35.6 * i), y, 1, 16, 0, 0, 0, .7) end end p:Text(13, y + 1, "520", 1, 1, 1, 60); p:Text(160, y + 1, "2 shifts", 1, 1, 1, 60); y = y + 19 end
+      if g("res") ~= false then p:Box(8, y, 198, 14, .07, .08, .10, 1); p:Box(8, y, 119, 14, .92, .76, .16, 1); p:Text(13, y, "Energy", 1, 1, 1, 60); p:Text(180, y, "60", 1, 1, 1, 30); y = y + 17 end
+      if g("cds") ~= false then for i, id in ipairs({ 22812, 5217, 1850, 5211, 29166, 20484 }) do p:Icon(8 + (i - 1) * 25, y, 22, iconOf(id)) end y = y + 25 end
       if g("free") ~= false then p:Box(8, y, 198, 20, .10, .36, .30, 1); p:Icon(11, y + 2, 16, iconOf(16870)); p:Text(32, y + 3, "Free cast", .56, .94, .82, 120); y = y + 23 end
       if g("hots") ~= false then p:Text(10, y + 1, "Tamsin", 1, 1, 1, 80); p:Icon(92, y, 14, iconOf(774)); p:Text(109, y + 1, "3", 1, .42, .35, 20); p:Icon(130, y, 14, iconOf(8936)); p:Text(147, y + 1, "14", .9, .91, .93, 20) end
     end)
@@ -509,6 +603,9 @@ do
     { key = "mana", default = true, kind = "check", class = C, label = "Mana", tip = "Your mana while you are a cat, a bear or travelling, with a mark for every shift you can still pay. Hidden outside a fight when it is full.", tab = "Window", preview = true },
     { key = "marks", default = true, kind = "check", class = C, label = "Shifts", tip = "The marks on the mana bar, one per shift.", tab = "Window", preview = true },
     { key = "always", default = false, kind = "check", class = C, label = "Always", tip = "Keep the mana bar in every form, also when your mana is full.", tab = "Window" },
+    { key = "res", default = true, kind = "check", class = C, label = "Energy", tip = "Your energy as a cat and your rage as a bear, as a bar under the mana bar. Hidden outside a fight when energy is full or rage is empty.", tab = "Window", preview = true },
+    { key = "cds", default = true, kind = "check", class = C, label = "Cooldowns", tip = "An icon for each Druid cooldown you know (Barkskin, Tiger's Fury, Dash, Bash, Innervate, Rebirth and so on) with the game's own sweep. Shown in a fight, and outside one while something is still cooling down.", tab = "Window", preview = true },
+    { key = "cdIdle", default = false, kind = "check", class = C, label = "Ready too", tip = "Keep the cooldown icons up all the time, also when everything is ready.", tab = "Window" },
     { key = "free", default = true, kind = "check", class = C, label = "Free", tip = "A green line while Clearcasting makes your next spell or ability cost nothing.", tab = "Window", preview = true },
     { key = "hots", default = true, kind = "check", class = C, label = "Heals", tip = "How long your Rejuvenation, Regrowth and Wild Growth still run, per friend. Timed from your own casts.", tab = "Window", preview = true },
     { key = "shift", default = true, kind = "check", class = C, label = "Shift", tip = "Buttons to change form, one press each, also in a fight. The form you are in is marked green.", tab = "Shift" },

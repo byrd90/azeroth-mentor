@@ -21,7 +21,7 @@ ns.FeatureText = {
   checks = { "Before-you-go card", "One switch per check line", "Ready? bar", "Soulstone lines", "Upgrade and mail lines", "Chip click", "Trainer line", "Reminders card", "Supplies card", "Wrong-stats line", "Bag space: junk total and the cheapest items to free a slot" },
   pet = { "Card: pet dead or not out", "Feed and mend card (Hunter)", "Warning on enemy tooltips", "Pet food lines on item tooltips", "Feed Pet macro and food order", "Summon button on the pet card" },
   dungeonbar = { "Boss portraits in order inside a dungeon", "Kills noticed by itself", "Boss loot on hover", "Mark a boss by hand" },
-  druid = { "Buttons for every form you know, and an Auto button that picks one", "Your mana in Cat and Bear Form, with a mark for every shift you can pay", "Free casts (Clearcasting)", "How long your heals still run on each friend", "Innervate button for the healer, lights up when their mana is low" },
+  druid = { "Buttons for every form you know, and an Auto button that picks one", "Your mana in Cat and Bear Form, with a mark for every shift you can pay", "Your energy and rage, and your cooldowns as icons", "Free casts (Clearcasting)", "How long your heals still run on each friend", "Innervate button for the healer, lights up when their mana is low" },
   revive = { "A button the moment a party member dies", "Works in a fight for spells that can be cast there", "Cannot revive? See who can, ask them, find the body" },
   travel = { "When the next boat or zeppelin leaves", "When you arrive", "Learns each ship from your own rides" },
   pvpzone = { "Who holds this zone", "Your PvP flag", "Sanctuary and town notes" },
@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "druid", 799, { "res", "cds", "cdIdle" }, "Druid: energy and rage bar, cooldown icons" },
     { "keys", 796, { "auto" }, "New spells: a spell you learn goes on its planned key by itself" },
     { "stones", 795, {}, "Stones: a Warlock bar that makes and uses your stones" },
     { "druid", 750, { "shift" }, "Shift: buttons to change form" },
@@ -259,4 +260,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.798"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.799"      -- the version of these files (Core/Lazy.lua: Disk)
