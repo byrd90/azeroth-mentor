@@ -365,7 +365,12 @@ local function paintRing(o, level, pct)
   for i = 1, math.max(n, #o.dots) do
     local d = o.dots[i]
     if i <= n then
-      if not d then d = o:CreateTexture(nil, "ARTWORK"); d:SetSize(5, 5); o.dots[i] = d; local a = 2 * math.pi * (i - .5) / RINGN; d:SetPoint("CENTER", o, "CENTER", math.sin(a) * 33.5, math.cos(a) * 33.5) end
+      if not d then
+        -- 5.0.787: each step of the ring is a short bar turned to point at the centre, so the band has smooth edges (it was a row of upright squares, which looked jagged on the curve)
+        d = o:CreateTexture(nil, "ARTWORK"); o.dots[i] = d; local a = 2 * math.pi * (i - .5) / RINGN
+        d:SetPoint("CENTER", o, "CENTER", math.sin(a) * 33.5, math.cos(a) * 33.5)
+        if d.SetRotation and pcall(d.SetRotation, d, -a) then d:SetSize(3, 7); if d.SetSnapToPixelGrid then pcall(d.SetSnapToPixelGrid, d, false); pcall(d.SetTexelSnappingBias, d, 0) end else d:SetSize(5, 5) end
+      end
       d:SetColorTexture(mix(r2, g2, b2, r, g, b, math.min(1, i / math.max(1, RINGN * .7)))); d:Show()
     elseif d then d:Hide() end
   end

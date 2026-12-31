@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.787", lines = { { "f", "Home: the ring around your level has smooth edges (it was built from upright squares and looked jagged on the curve)" } } },
   { v = "5.0.786", lines = { { "f", "Setup: a bar under the title shows how far through you are, the step's name is in your accent colour, the steps behind you are tinted and Next is the highlighted button" } } },
   { v = "5.0.785", lines = { { "f", "Planner: each material has a bar as long as the share you already hold, green when you have it all and red while some is missing; the crafts of this stretch are lit green and the shopping list carries a gold edge. The Talent guide opens with a banner" } } },
   { v = "5.0.784", lines = { { "f", "Fixed: in Bear Form the icon kept saying Switch target, because Demoralizing Roar was treated like a damage-over-time spell that another enemy still needed. Roars and shouts hit every enemy around you and no longer ask for a target switch. Creature tooltips say the same with fewer words: Even: full XP, Zone, XP 102 (at level 17), dropped: ..., Per loot (24) on one line, Shift: details" } } },
@@ -3506,4 +3507,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.786"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.787"      -- the version of these files (Core/Lazy.lua: Disk)
