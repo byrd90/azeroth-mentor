@@ -178,7 +178,19 @@ function V.Consumable(id, info, f, P)
     return nil
   end
   if need > lvl then if need - lvl <= 10 then return "later", ("You can use it at level %d."):format(need) end return nil end
-  if heals and need >= 1 and need + 25 <= lvl then return nil end      -- food and drink far below your level
+  if heals and need >= 1 and need + 25 <= lvl then      -- food, drink and potions far below your level
+    -- 5.0.790: too weak for you is not "no use": an alt at the right level still wants it (a Healing Potion on a level 39 with alts at 12, 17 and 18)
+    if f.bound == false then
+      local me = _G.UnitGUID and A.Safe(_G.UnitGUID, "player"); local best, bg
+      for g, a in pairs(AzerothMentor5DB.alts or {}) do
+        local al = type(a) == "table" and tonumber(a.level)
+        if al and a.name and g ~= me and need <= al and al < need + 25 and (not best or al > (tonumber(best.level) or 0)) then best, bg = a, g end
+      end
+      if best then V.altOf[id] = bg; return "alt", ("Weak at your level, but still good for %s."):format(A.ClassText(("%s (%s %d)"):format(best.name, best.class or best.classKey or "alt", tonumber(best.level) or 0), best.classKey)) end
+    end
+    V.weak = V.weak or {}; V.weak[id] = true
+    return nil
+  end
   return "use", heals and "Food, drink or potion you can use." or "Something you can use: potion, scroll, elixir or the like."
 end
 
@@ -302,7 +314,8 @@ function V.Classify(rec, info, kept)
     else
       local sp = _G.C_Item and _G.C_Item.GetItemSpell and A.Safe(_G.C_Item.GetItemSpell, id) or (ns.Api.Old.GetItemSpell and A.Safe(ns.Api.Old.GetItemSpell, id))
       local extra = (type(sp) == "string" and sp ~= "") and (" It has a Use effect (" .. sp .. "), but nothing Mentor knows needs it. If a quest asks for it, keep it.") or ""
-      add("vendor", "No other use found." .. extra .. " Vendor pays " .. money(sell) .. "." .. boeNote, 2, "item info")
+      if V.weak and V.weak[id] then add("vendor", "You can still use it, but it is weak for your level now and no alt is at the right level for it. Vendor pays " .. money(sell) .. "." .. boeNote, 2, "item info")
+      else add("vendor", "No other use found." .. extra .. " Vendor pays " .. money(sell) .. "." .. boeNote, 2, "item info") end
     end
   end
   local zeroUse

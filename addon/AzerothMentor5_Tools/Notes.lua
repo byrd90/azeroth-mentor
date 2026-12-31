@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.790", lines = { { "f", "Items: a potion or food that is weak for your level but right for one of your alts now says keep it for that alt, not sell it. With no alt for it, the line says it is weak for your level." } } },
   { v = "5.0.789", lines = { { "f", "Gold and other lists: pointing at an item row shows the game's own item tooltip, with Mentor's lines under it. It used to need Shift." } } },
   { v = "5.0.788", lines = { { "f", "Thanks: pointing at Thanks at the foot of the main window lists the players by name" } } },
   { v = "5.0.787", lines = { { "f", "Home: the ring around your level has smooth edges (it was built from upright squares and looked jagged on the curve)" } } },
@@ -3509,4 +3510,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.789"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.790"      -- the version of these files (Core/Lazy.lua: Disk)
