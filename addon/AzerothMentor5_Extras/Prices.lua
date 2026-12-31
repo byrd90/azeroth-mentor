@@ -73,6 +73,7 @@ local function finish()
   scan = nil
   setBtn("Mentor scan")
   if ns.Say then ns.Say(("Auction House scan done: %d items priced. The last %d scans are kept as history."):format(n, KEEP)) end
+  s.from = nil; if P.Share then ns.Sched.After(2, P.Share.Offer) end
 end
 local function chunk(getRow, total)
   if not scan then return end
@@ -141,7 +142,9 @@ function paintPanel()
   L[#L + 1] = "Price addon found: " .. (P.HasOther() and "|cffffd060yes (Auctionator or TSM)|r. Mentor reads their prices and keeps its own scan too." or "no. Mentor's own scan is the price source.")
   L[#L + 1] = "The full scan reads every listing once and is limited by the game to about once every 15 minutes."
   f.info:SetText(table.concat(L, "\n"))
+  if f.sold then local AD = ns.AHAdvisor; f.sold:SetText(AD and AD.SoldLines and table.concat(AD.SoldLines(14), "\n") or "") end
 end
+function P.PaintTab() if tabPanel and tabPanel:IsShown() then pcall(paintPanel) end end
 local function makeTab()
   if tabPanel or not get("tab") then return end
   local AF = _G.AuctionFrame; if not (AF and _G.AuctionFrameTab1 and _G.PanelTemplates_SetNumTabs) then return end
@@ -158,7 +161,12 @@ local function makeTab()
   f.scanBtn:SetScript("OnClick", function() P.Start() end)
   f.scanBtn:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine("Mentor price scan", 1, 1, 1); GameTooltip:AddLine("Records the lowest buyout of every item and keeps the last scans as history, so an item tooltip can say whether a price is high or low.", .8, .8, .8, true); GameTooltip:Show() end)
   f.scanBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  f.info = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); f.info:SetPoint("TOPLEFT", 14, -80); f.info:SetJustifyH("LEFT"); f.info:SetWidth(520)
+  f.info = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); f.info:SetPoint("TOPLEFT", 14, -80); f.info:SetJustifyH("LEFT"); f.info:SetWidth(380)
+  -- 5.0.801: the Sold tracker, on the right half of the tab
+  f.soldBar = f:CreateTexture(nil, "ARTWORK"); f.soldBar:SetPoint("TOPLEFT", 412, -14); f.soldBar:SetSize(3, 18); f.soldBar:SetColorTexture(1, .82, .3, 1)
+  f.soldWash = f:CreateTexture(nil, "BORDER"); f.soldWash:SetPoint("TOPLEFT", 415, -14); f.soldWash:SetSize(300, 18); f.soldWash:SetColorTexture(1, 1, 1, 1); pcall(function() ns.Window.Grad(f.soldWash, "H", 1, .82, .3, .25, 1, .82, .3, 0) end)
+  f.soldT = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.soldT:SetPoint("TOPLEFT", 422, -14); f.soldT:SetText("Sold")
+  f.sold = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); f.sold:SetPoint("TOPLEFT", 414, -42); f.sold:SetJustifyH("LEFT"); f.sold:SetWidth(380); if f.sold.SetSpacing then f.sold:SetSpacing(3) end
   f:SetScript("OnShow", paintPanel)
   tabPanel = f
   _G.hooksecurefunc("AuctionFrameTab_OnClick", function(self) if self:GetID() == id then f:Show() else f:Hide() end end)
@@ -185,7 +193,7 @@ function P.Summary()
   local s = store(); local ns_ = 0; for _ in pairs(s.times or {}) do ns_ = ns_ + 1 end
   return ("Prices | module %s | own scan: %d items priced, %d scans kept, last %s | other price addon: %s"):format(ns.Modules.StatusText("prices"), P.Count(), ns_, (s.t or 0) > 0 and P.AgeText(now() - s.t) or "never", tostring(P.HasOther()))
 end
-function P.Report() return P.Summary() end
+function P.Report() return P.Summary() .. (P.Share and ("\n" .. P.Share.Status()) or "") end
 function P.Preview()
   ns.Preview.Show("prices", "Mentor scan preview", function(p) p:Box(0, 0, 200, 34, .09, .09, .12, .96); p:Text(10, 8, "Mentor scan", 1, 1, 1); p:Text(110, 8, "Last: 2 hours ago", .6, .8, .6) end)
 end
@@ -198,4 +206,126 @@ ns.Ev.On("AUCTION_HOUSE_SHOW", "prices", function() if not ns.Modules.IsOn("pric
 ns.Ev.On("AUCTION_ITEM_LIST_UPDATE", "prices", function() if scan then pcall(onClassicList) end end)
 ns.Ev.On("REPLICATE_ITEM_LIST_UPDATE", "prices", function() if scan then pcall(onRetailList) end end)
 ns.Ev.On("AUCTION_HOUSE_CLOSED", "prices", function() if scan then scan = nil; setBtn("Mentor scan") end end)
+-- ---------- 5.0.801: share scans with Mentor users in your group ----------
+-- When your scan is newer than a group member's, Mentor tells the group it has one ("A"). A member whose own scan is over an hour older asks for it ("W"), and it is sent once to the
+-- whole group in small pieces ("D", one a second, never in a fight), then "E". Only prices from the same realm and faction are taken, only from someone in your group, and only when newer.
+-- A scan you were sent is kept like one of your own (it counts as one of the kept scans). Settings: Share (send mine) and Take (accept theirs). Nothing is sent to anyone outside your group.
+do
+  local SH = {}; P.Share = SH
+  local PRE, PER, GAP = "AM5AH", 232, 1.1
+  local regd, sending, sentAt, offered, pend, log = false, nil, {}, {}, nil, {}
+  local function note(t) log[#log + 1] = t; if #log > 10 then table.remove(log, 1) end end
+  local D36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+  local function b36(n) n = math.floor(tonumber(n) or 0); if n <= 0 then return "0" end local t = ""; while n > 0 do local r = n % 36; t = D36:sub(r + 1, r + 1) .. t; n = (n - r) / 36 end return t end
+  local function u36(s) return type(s) == "string" and s:match("^[0-9a-z]+$") and tonumber(s, 36) or nil end
+  local function short(n) return type(n) == "string" and not A.IsSecret(n) and (n:gsub("%-.*$", "")) or nil end
+  local function me() return short(A.Safe(_G.UnitName, "player")) end
+  local function home()
+    local r = (_G.GetNormalizedRealmName and A.Safe(_G.GetNormalizedRealmName)) or (_G.GetRealmName and A.Safe(_G.GetRealmName)) or ""
+    local f = A.Safe(_G.UnitFactionGroup, "player") or ""
+    return (tostring(r) .. "/" .. tostring(f)):gsub("[|%s]", "")
+  end
+  local function inGroup() return A.Yes(_G.IsInGroup) end
+  local function chan() if A.Yes(_G.IsInRaid) then return "RAID" end return "PARTY" end
+  local function grouped(name)
+    if not name then return false end
+    local n = A.Yes(_G.IsInRaid) and 40 or 4; local p = n == 40 and "raid" or "party"
+    for i = 1, n do if short(A.Safe(_G.UnitName, p .. i)) == name then return true end end
+    return false
+  end
+  local function on(k) return ns.Modules.IsOn("prices") and get(k) ~= false end
+  local function send(text)
+    local f = (_G.C_ChatInfo and _G.C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage; if not f or not inGroup() then return false end
+    if not regd then regd = true; local r = (_G.C_ChatInfo and _G.C_ChatInfo.RegisterAddonMessagePrefix) or _G.RegisterAddonMessagePrefix; if r then pcall(r, PRE) end end
+    return pcall(f, PRE, text, chan())
+  end
+  -- tell the group what I have (at most once per scan every five minutes)
+  function SH.Offer()
+    if not (on("share") and inGroup()) then return end
+    local s = store(); local t = tonumber(s.t) or 0
+    if t <= 0 or now() - t > STALE or (s.n or 0) < 20 then return end
+    if offered[t] and now() - offered[t] < 300 then return end
+    offered[t] = now(); send(("A|%s|%s|%s"):format(b36(t), b36(s.n or 0), home()))
+  end
+  local function pump()
+    local j = sending; if not j then return end
+    if not inGroup() or not on("share") then sending = nil; note("sending stopped: no group, or Share switched off"); return end
+    if A.InCombat() then ns.Sched.After(3, pump); return end
+    local parts, len = {}, 0
+    while j.i <= #j.ids do
+      local id = j.ids[j.i]; local piece = b36(id) .. ":" .. b36(j.p[id] or 0)
+      if len + #piece + 1 > PER then break end
+      parts[#parts + 1] = piece; len = len + #piece + 1; j.i = j.i + 1
+    end
+    if #parts > 0 then send("D|" .. j.t36 .. "|" .. table.concat(parts, ",")); ns.Sched.After(GAP, pump)
+    else send(("E|%s|%s"):format(j.t36, b36(#j.ids))); sentAt[j.t] = now(); note(("sent %d prices to the group"):format(#j.ids)); sending = nil end
+  end
+  local function startSend(t)
+    if sending or not on("share") then return end
+    local s = store(); if (tonumber(s.t) or 0) ~= t then return end
+    if sentAt[t] and now() - sentAt[t] < 600 then return end      -- this scan went out to the group a moment ago
+    local ids = {}; for id, c in pairs(s.p) do if type(id) == "number" and type(c) == "number" and c > 0 then ids[#ids + 1] = id end end
+    table.sort(ids)
+    sending = { t = t, t36 = b36(t), ids = ids, p = s.p, i = 1 }
+    if ns.Say then ns.Say(("Sharing your Auction House scan (%d prices) with Mentor users in your group. Switch it off: Auction House scan settings, Share."):format(#ids)) end
+    pump()
+  end
+  -- a finished transfer becomes a kept scan
+  local function merge(j)
+    local s = store(); local n = 0
+    s.seq = (s.seq or 0) + 1; local q = s.seq
+    s.times[q] = j.t; s.t = j.t; s.h = s.h or {}
+    for id, c in pairs(j.buf) do s.p[id] = c; local h = s.h[id]; if not h then h = {}; s.h[id] = h end h[q] = c; n = n + 1 end
+    local cut = q - KEEP
+    for k in pairs(s.times) do if k <= cut then s.times[k] = nil end end
+    for id, h in pairs(s.h) do for k in pairs(h) do if k <= cut then h[k] = nil end end if next(h) == nil then s.h[id] = nil; s.p[id] = nil end end
+    s.n = n; s.from = j.from; s.fromAt = now()
+    note(("took %d prices from %s (scanned %s)"):format(n, j.from, P.AgeText(now() - j.t)))
+    if ns.Say then ns.Say(("Auction House prices from %s: %d items, scanned %s. Switch it off: Auction House scan settings, Take."):format(j.from, n, P.AgeText(now() - j.t))) end
+    if paintPanel then pcall(paintPanel) end
+  end
+  local function wantable(t) return t and t <= now() + 300 and now() - t <= STALE and t > (tonumber(store().t) or 0) + 3600 end
+  function SH.OnMsg(_, prefix, text, _, sender)
+    if prefix ~= PRE or type(text) ~= "string" or A.IsSecret(text) then return end
+    local from = short(sender); if not from or from == me() then return end
+    local tag, a, b, c = strsplit("|", text)
+    local t = u36(a)
+    if tag == "A" then
+      if not (on("take") and c == home() and grouped(from) and wantable(t)) then return end
+      if pend and pend.t >= t then return end
+      pend = { from = from, t = t, buf = {}, n = 0, at = now(), asked = false }
+      ns.Sched.After(.5 + ((tonumber(tostring(A.Safe(_G.UnitGUID, "player")):match("(%x)$") or "0", 16) or 0) / 8), function()
+        if pend and pend.t == t and not pend.asked then pend.asked = true; send(("W|%s|%s"):format(from, a)) end
+      end)
+    elseif tag == "W" then
+      if pend and u36(b) == pend.t then pend.asked = true end      -- somebody already asked for the one I wait for: it comes to the whole group
+      if a == me() and grouped(from) then startSend(u36(b) or -1) end
+    elseif tag == "D" then
+      if not (on("take") and grouped(from) and wantable(t)) then return end
+      if not pend or pend.t ~= t then if pend and pend.t > t then return end pend = { from = from, t = t, buf = {}, n = 0, at = now(), asked = true } end
+      if pend.from ~= from or pend.n > 40000 then return end
+      for i36, c36 in (b or ""):gmatch("([0-9a-z]+):([0-9a-z]+)") do
+        local id, cop = u36(i36), u36(c36)
+        if id and cop and id > 0 and id < 1e7 and cop > 0 and cop < 1e10 and not pend.buf[id] then pend.buf[id] = cop; pend.n = pend.n + 1 end
+      end
+      pend.at = now()
+    elseif tag == "E" then
+      if not pend or pend.t ~= t or pend.from ~= from then return end
+      local total = u36(b) or 0; local j = pend; pend = nil
+      if j.n >= 20 and j.n >= total * .9 and wantable(j.t) then merge(j) else note(("a scan from %s came in incomplete (%d of %d) and was not used"):format(from, j.n, total)) end
+    end
+  end
+  function SH.Status()
+    local s = store()
+    return ("share: send mine %s, take theirs %s, home %s | sending now: %s | waiting for: %s | last scan came from: %s\n%s"):format(tostring(get("share") ~= false), tostring(get("take") ~= false), home(),
+      sending and (("%d of %d"):format(sending.i - 1, #sending.ids)) or "no", pend and (pend.from .. " (" .. pend.n .. " prices so far)") or "nobody", tostring(s.from or "your own scan"), #log > 0 and table.concat(log, "\n") or "nothing shared this session")
+  end
+  ns.Ev.On("CHAT_MSG_ADDON", "ahshare", SH.OnMsg)
+  ns.Ev.On("GROUP_ROSTER_UPDATE", "ahshare", function() ns.Ev.Coalesce("ahshare", 6, SH.Offer) end)
+  ns.Ev.On("PLAYER_ENTERING_WORLD", "ahshare", function() if not regd then regd = true; local r = (_G.C_ChatInfo and _G.C_ChatInfo.RegisterAddonMessagePrefix) or _G.RegisterAddonMessagePrefix; if r then pcall(r, PRE) end end ns.Ev.Coalesce("ahshare", 10, SH.Offer) end)
+  S.Define("prices", {
+    { key = "share", default = true, kind = "check", label = "Share", tip = "Send my scan to Mentor users in my group when theirs is over an hour older. It goes out once, in small pieces, never in a fight, and only to your group.", tab = "Share" },
+    { key = "take", default = true, kind = "check", label = "Take", tip = "Accept a newer scan from a Mentor user in my group. Only from your realm and faction, only when it is over an hour newer than yours. It is kept like one of your own scans.", tab = "Share" },
+  })
+end
 ns.Mark("Extras/Prices")

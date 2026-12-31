@@ -47,7 +47,7 @@ ns.FeatureText = {
   manaitems = { "One button and one key: your drinks, mana potions, mana gems and runes, taken from your bags by themselves", "Priority window: move items up or down, turn each on or off (right-click the button)", "Add your own items" },
   food = { "One button and one key: the food you carry, taken from your bags by themselves", "Priority window: move items up or down, turn each on or off (right-click the button)", "Add your own items" },
   boosts = { "A card suggesting food, flasks, elixirs, scrolls, potions, weapon oils and lures from your bags", "Each kind has its own on/off", "At a vendor: boosts you carry none of", "Only suggests, never uses an item" },
-  prices = { "Mentor scan button on the Auction House window", "Lowest buyout kept for items you have carried", "Item verdicts use the scanned price when no price addon is installed" },
+  prices = { "Mentor scan button on the Auction House window", "Lowest buyout kept for items you have carried", "Item verdicts use the scanned price when no price addon is installed", "Scans are shared with Mentor users in your group (newer wins)" },
   auction = { "Price history on the Sell card: a small chart of the item's price in your earlier scans and how far it moved", "Deals tab: buy-to-vendor and below-usual bargains from your last scan, with the price trend; click one to search the Auction House for it", "Best for you lists at the Auction House: upgrades, supplies, flasks and enchants for your level, priced from your last scan", "Sell card: put an item in the Auction House sell slot to see its lowest scanned price and a price to list it for; Use writes the price, you post" },
   gold = { "A gold plan for each of your characters, toward a goal you set", "What to auction, what to vendor and what to craft first, from your bags, bank and mail", "What your other characters hold, what you gather that sells, and your best creatures", "Ideas: what gold guides for this game say sells, for your level and professions, at your own prices" },
   ledger = { "Gold earned and where it came from, read from the game's own statistics (total acquired, peak carried, income, spending, auctions)", "Ask another player near you for theirs (Target button or /am5 gold target)", "Saved characters list you can sort; 20 looks kept per character", "Inspect IRS entry in the right-click player menu", "Stats button on the Inspect window; options: open window on Inspect, summary card beside it, numbers in player tooltips (pick which)" },
@@ -116,6 +116,8 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "ahadvisor", 801, {}, "Sold: what you sold this session, today and in all, on the Mentor tab of the Auction House" },
+    { "prices", 801, { "share", "take" }, "Share: Auction House scans travel between Mentor users in a group" },
     { "gearstatus", 800, { "banner", "banAt", "banDetect" }, "Banner: a low durability warning on screen" },
     { "druid", 799, { "res", "cds", "cdIdle" }, "Druid: energy and rage bar, cooldown icons" },
     { "keys", 796, { "auto" }, "New spells: a spell you learn goes on its planned key by itself" },
@@ -261,4 +263,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.800"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.801"      -- the version of these files (Core/Lazy.lua: Disk)

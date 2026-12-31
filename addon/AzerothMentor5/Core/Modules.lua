@@ -303,7 +303,7 @@ mod("profit", "Craft profit", "profs", { status = "on", group = "extras", icon =
 mod("rarecard", "Rare card", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", api = "RareCard", onLogin = function() local S = ns.Settings; return S and S.Get("rarecard", "on") ~= false end,
   actions = { { "Rare card check", function() ns.TestWin.Copy(ns.RareCard.Report()) end } }, preview = function() ns.RareCard.Preview() end })
 mod("ahadvisor", "Auction advisor", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Coin_17", api = "AHAdvisor", onLogin = false, events = { "MAIL_INBOX_UPDATE" },
-  actions = { { "Advisor check", function() ns.TestWin.Copy(ns.AHAdvisor.Report()) end } }, preview = function() ns.AHAdvisor.Preview() end })
+  actions = { { "Sold", function() ns.TestWin.Copy(ns.AHAdvisor.SoldText()) end }, { "Advisor check", function() ns.TestWin.Copy(ns.AHAdvisor.Report()) end } }, preview = function() ns.AHAdvisor.Preview() end })
 mod("bestfor", "Supplies", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Bag_08", api = "BestFor", onLogin = true, tips = { "item" },
   actions = { { "Open Supplies", function() ns.BestFor.Open() end }, { "Supplies check", function() ns.TestWin.Copy(ns.BestFor.Report()) end } }, preview = function() ns.BestFor.Preview() end })
 mod("track", "Track materials", "items", { status = "on", group = "extras", icon = "Interface\\Icons\\INV_Misc_Spyglass_02", api = "Track", onLogin = true, tips = { "unit" },

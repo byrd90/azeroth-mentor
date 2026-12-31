@@ -451,4 +451,4 @@ S.Define("talents", {
   { key = "auto", default = false, kind = "check", label = "Auto-learn", tip = "Learn my talents by itself. When you have an unspent talent point and are out of combat, Mentor learns the NEXT talent of your build, one at a time, and checks the rank went up. It never resets or refunds a talent. Off: nothing is learned for you." },
 })
 ns.Mark("Class/Talents")
-AzerothMentor5NS.disk = "5.0.800"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.801"      -- the version of these files (Core/Lazy.lua: Disk)

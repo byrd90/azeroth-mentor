@@ -73,8 +73,13 @@ function AD.ReadMail()
         d.seen[key] = t
         local e = entry(d, name)
         if e then
-          local price = A.Num(bid) or A.Num(buyout) or 0
+          local price = math.max(A.Num(bid) or 0, A.Num(buyout) or 0)
           if kind == "seller" then e.sold = e.sold + (A.Num(count) or 1); e.net = e.net + math.max(0, price - (A.Num(consignment) or 0))
+            -- 5.0.801, the Sold tracker: one line per sale, with when it sold (a sale mail lives 30 days, so its days left say when) and when you first saw its mail
+            d.log = d.log or {}; local when = t - math.max(0, 30 - (days or 30)) * 86400
+            d.log[#d.log + 1] = { t = math.floor(when), name = name, n = A.Num(count) or 1, net = math.max(0, price - (A.Num(consignment) or 0)), r = t }
+            while #d.log > 250 do table.remove(d.log, 1) end
+            for k, fnd in ipairs(d.found or {}) do if fnd.name == name then table.remove(d.found, k); break end end      -- its "buyer found" line is no longer waiting
           else e.bought = e.bought + (A.Num(count) or 1); e.spent = e.spent + price end
           e.last = t
         end
@@ -91,7 +96,63 @@ function AD.ReadMail()
   local cnt = 0; for k, v in pairs(d.seen) do cnt = cnt + 1; if t - v > 60 * 86400 then d.seen[k] = nil end end
   if cnt > CAPS then for k in pairs(d.seen) do d.seen[k] = nil; cnt = cnt - 1; if cnt <= CAPS then break end end end
 end
-function AD.OnEvent(ev) if ev == "MAIL_INBOX_UPDATE" then ns.Ev.Coalesce("ahmail", 1, AD.ReadMail) end end
+function AD.OnEvent(ev) if ev == "MAIL_INBOX_UPDATE" then ns.Ev.Coalesce("ahmail", 1, function() AD.ReadMail(); if ns.Prices and ns.Prices.PaintTab then ns.Prices.PaintTab() end end) end end
+-- ---------- Sold tracker (5.0.801): this session, today, 7 days, all time ----------
+-- Two things tell of a sale: the game's "A buyer has been found" line the moment it sells (the name only; the money is in the mail an hour later), and the sale mail itself (what you got).
+-- A session is from when you log in until you have been gone 15 minutes. Nothing here posts, cancels or collects anything.
+local function tnow() return _G.time and _G.time() or 0 end
+local function sess()
+  local d = sales(); local t = tnow()
+  if not d.s0 or t - (d.alive or 0) > 900 then d.s0 = t end
+  d.alive = t; d.found = d.found or {}; d.log = d.log or {}
+  return d
+end
+local soldPat
+function AD.OnSystem(_, msg)
+  if type(msg) ~= "string" or A.IsSecret(msg) then return end
+  soldPat = soldPat or patternOf(_G.ERR_AUCTION_SOLD_S or "A buyer has been found for your auction of %s.")
+  local nm = soldPat and msg:match(soldPat); if not nm then return end
+  if not get("history") then return end
+  local d = sess(); d.found[#d.found + 1] = { t = tnow(), name = nm }
+  while #d.found > 100 do table.remove(d.found, 1) end
+  if ns.Prices and ns.Prices.PaintTab then ns.Prices.PaintTab() end
+end
+function AD.Sold()
+  local d = sess(); local t = tnow()
+  local dt = _G.date and _G.date("*t", t); local midnight = dt and (t - (dt.hour * 3600 + dt.min * 60 + dt.sec)) or (t - 86400)
+  for k = #d.found, 1, -1 do if t - d.found[k].t > 3 * 86400 then table.remove(d.found, k) end end      -- a sale whose mail never came by (taken on another character's visit, or returned)
+  local function span(from, byRead)
+    local o = { n = 0, net = 0, wait = 0 }
+    for _, e in ipairs(d.log) do if (byRead and e.r or e.t) >= from then o.n = o.n + (e.n or 1); o.net = o.net + (e.net or 0) end end
+    for _, e in ipairs(d.found) do if e.t >= from then o.wait = o.wait + 1 end end
+    return o
+  end
+  local all = AD.Results()
+  local recent = {}
+  for _, e in ipairs(d.found) do recent[#recent + 1] = { t = e.t, name = e.name, wait = true } end
+  for _, e in ipairs(d.log) do recent[#recent + 1] = { t = e.t, name = e.name, n = e.n, net = e.net } end
+  table.sort(recent, function(a, b) return a.t > b.t end)
+  return { session = span(d.s0, true), today = span(midnight), week = span(t - 7 * 86400), all = { n = all.sold, net = all.net, wait = #d.found }, recent = recent, since = d.s0 }
+end
+local function agoText(sec) if sec < 90 then return "just now" elseif sec < 3600 then return math.floor(sec / 60) .. "m ago" elseif sec < 86400 then return math.floor(sec / 3600) .. "h ago" end return math.floor(sec / 86400) .. "d ago" end
+function AD.SoldLines(max)
+  local r = AD.Sold(); local L, t = {}, tnow()
+  local function line(label, o)
+    return ("|cffffd24d%s|r   |cffffffff%d|r sold   %s%s"):format(label, o.n, o.net > 0 and money(o.net) or "|cff8c919b-|r", o.wait > 0 and ("   |cff8c919b+ " .. o.wait .. " in the mail|r") or "")
+  end
+  L[#L + 1] = line("Session", r.session); L[#L + 1] = line("Today", r.today); L[#L + 1] = line("7 days", r.week); L[#L + 1] = line("All time", r.all)
+  L[#L + 1] = ""
+  if #r.recent == 0 then L[#L + 1] = "|cff8c919bNo sales seen yet. A sale shows the moment the game says a buyer was found; the money shows after you open the mail.|r" end
+  for i, e in ipairs(r.recent) do
+    if i > (max or 12) then L[#L + 1] = ("|cff8c919b+ %d more|r"):format(#r.recent - (max or 12)); break end
+    L[#L + 1] = ("|cff8c919b%s|r  %s%s   %s"):format(agoText(t - e.t), e.name, (e.n or 1) > 1 and (" x" .. e.n) or "", e.wait and "|cff8c919bin the mail|r" or money(e.net or 0))
+  end
+  return L
+end
+function AD.SoldText() local L = { "Sold tracker" }; for _, l in ipairs(AD.SoldLines(40)) do L[#L + 1] = (l:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end return table.concat(L, "\n") end
+ns.Ev.On("CHAT_MSG_SYSTEM", "ahsold", AD.OnSystem)
+ns.Ev.On("PLAYER_LOGOUT", "ahsold", function() local d = sales(); d.alive = tnow() end)
+ns.Ev.On("PLAYER_ENTERING_WORLD", "ahsold", function() sess() end)
 -- totals and the best sellers, for the page
 function AD.Results()
   local d = sales(); local sold, net, bought, spent, exp = 0, 0, 0, 0, 0
