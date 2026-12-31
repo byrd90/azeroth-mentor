@@ -436,6 +436,38 @@ do
     f.bd[3]:SetPoint("TOPLEFT"); f.bd[3]:SetPoint("BOTTOMLEFT"); f.bd[3]:SetWidth(1)
     f.bd[4]:SetPoint("TOPRIGHT"); f.bd[4]:SetPoint("BOTTOMRIGHT"); f.bd[4]:SetWidth(1)
   end
+  -- 5.0.805: this bar replaces the old Stones card, so its borders now say what the card said: green = you have it (carried, on your weapon, on you or the group), yellow = carried but not put on yet
+  -- (or only a few shards), red = missing. The states come from the same checks the card used.
+  local STC = { good = { .25, .75, .3 }, warn = { 1, .8, .25 }, bad = { 1, .25, .25 } }
+  local function tint(f, c, thick) for i = 1, 4 do f.bd[i]:SetColorTexture(c[1], c[2], c[3], 1) end f.bd[1]:SetHeight(thick or 2); f.bd[2]:SetHeight(thick or 2); f.bd[3]:SetWidth(thick or 2); f.bd[4]:SetWidth(thick or 2) end
+  local function plain(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+  local lastState = {}
+  local function states()
+    local st = {}
+    local CK = ns.Checks
+    if CK and CK.Run then
+      local ok, lines = pcall(CK.Run, function(k) return k == "shards" or k == "healthstone" or k == "soulself" or k == "soulparty" or k == "wlweapon" end)
+      if ok and type(lines) == "table" then for _, l in ipairs(lines) do st[l.key] = l end end
+    end
+    return st
+  end
+  -- state and words for one stone
+  local function stateOf(k, it, st)
+    if k.key == "health" then return it and "good" or "bad", it and "You carry one." or "None. Make one before the pull." end
+    if k.key == "soul" then
+      local me, grp = st.soulself, st.soulparty
+      if not me and not grp then return lastState.soul or (it and "warn" or "bad"), it and "You carry one." or "None made." end      -- the buff cannot be read right now (a fight)
+      if (me and me.state == "good") or (grp and grp.state == "good") then return "good", plain((me and me.state == "good" and me.text) or grp.text) end
+      return it and "warn" or "bad", it and "You carry one, but it is on nobody." or plain((me and me.text) or (grp and grp.text) or "No soulstone on anyone.")
+    end
+    local w = st.wlweapon
+    if (w and w.state == "good") or weaponOn(k, it) then
+      local last = db().last
+      if not last or last == k.key or (it and it.equip) then return "good", "A stone is on your weapon." end
+      return it and "warn" or "bad", "The other stone is on your weapon."
+    end
+    return it and "warn" or "bad", it and "You carry one, but nothing is on your weapon. Click to put it on." or "Nothing on your weapon and none carried."
+  end
   local function coolOf(id)
     local f = (_G.C_Container and _G.C_Container.GetItemCooldown) or _G.GetItemCooldown
     if not f then return 0, 0 end
@@ -446,11 +478,12 @@ do
     local k, it, sp = b.kind, b.it, b.sp
     GT:SetOwner(b, "ANCHOR_TOP"); GT:AddLine(k.word, k.col[1], k.col[2], k.col[3])
     if it then GT:AddLine(("In your bags: %s%s"):format(it.name, it.n > 1 and (" x" .. it.n) or ""), 1, 1, 1, true) else GT:AddLine("None in your bags.", .8, .8, .8, true) end
-    if k.weapon and weaponOn(k, it) then GT:AddLine("On your weapon now.", .35, .85, .45, true) end
+    if b.stWord then local c = STC[b.st or "bad"] or STC.bad; GT:AddLine(b.stWord, c[1], c[2], c[3], true) end
     local shards = A.ItemCount(SHARD)
     if it then GT:AddLine("Click: " .. k.does .. ".", .6, .9, .6, true)
     elseif sp then GT:AddLine(("Click: make one (%s). It needs a soul shard; you have %d."):format(sp, shards), shards > 0 and .6 or 1, shards > 0 and .9 or .5, shards > 0 and .6 or .4, true) end
     if sp then GT:AddLine("Right-click: make a new one.", .6, .9, .6, true) else GT:AddLine("You do not know " .. k.spell .. " yet, so right-click does nothing.", .6, .6, .6, true) end
+    GT:AddLine("Border: green = have it, yellow = carried but not on, red = missing.", .6, .6, .6, true)
     GT:AddLine("Changes only out of combat. Move the bar by dragging the shard.", .6, .6, .6, true)
     GT:Show()
     ns.Sched.After(0, function() if GT:IsShown() and GT:GetOwner() == b then GT:Show() end end)
@@ -522,6 +555,7 @@ do
     if #list == 0 then if bar then bar:Hide() end return end
     if not ensure() then return end
     local col = get("dir") == "col"
+    local st = states()
     for _, b in pairs(btns) do b:Hide() end
     for n, e in ipairs(list) do
       local b = btns[e.i]
@@ -534,7 +568,9 @@ do
         b.icon:SetTexture((e.it and (e.it.icon or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, e.it.id)))) or (e.sp and A.SpellIcon(e.sp)) or e.k.icon)
         b.icon:SetDesaturated(e.it == nil); b.icon:SetAlpha(e.it and 1 or .5)
         b.cnt:SetText(e.it and e.it.n > 1 and tostring(e.it.n) or ""); b.plus:SetShown(e.it == nil and e.sp ~= nil)
-        b.pip:SetShown(e.k.weapon and weaponOn(e.k, e.it) and true or false)
+        b.pip:Hide()
+        b.st, b.stWord = stateOf(e.k, e.it, st); if e.k.key == "soul" then lastState.soul = b.st end
+        tint(b, STC[b.st] or STC.bad)
         b.nm:SetText(get("label") and e.k.word:gsub("stone$", "") or "")
         if b.cd then local s, d = 0, 0; if e.it then s, d = coolOf(e.it.id) end; if d > 1.5 then b.cd:SetCooldown(s, d) else b.cd:SetCooldown(0, 0) end end
         b:Show()
@@ -544,10 +580,12 @@ do
     g:SetSize(col and SIZE or GRIP, SIZE)
     if col then bar:SetSize(SIZE, (#list + 1) * (SIZE + GAP) - GAP) else bar:SetSize(GRIP + #list * (SIZE + GAP), SIZE) end
     local shards = A.ItemCount(SHARD); g.n:SetText(tostring(shards)); if shards > 0 then g.n:SetTextColor(.85, .7, 1) else g.n:SetTextColor(1, .35, .35) end
+    tint(g, STC[(st.shards and st.shards.state) or (shards >= 5 and "good" or shards >= 2 and "warn" or "bad")] or STC.bad)
     bar:SetScale(tonumber(get("scale")) or 1); place(); bar:Show()
   end
+  function T.Takes() return ns.Modules.IsOn(MOD) and get("bar") ~= false and isWarlock() end      -- this bar is up, so the old Stones card stays away
   function T.ResetPlace() db().pos = nil; if bar and not A.InCombat() then place() end end
-  local EVS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_COOLDOWN", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_EQUIPMENT_CHANGED" }
+  local EVS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_COOLDOWN", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_EQUIPMENT_CHANGED", "GROUP_ROSTER_UPDATE" }
   function T.Apply()
     local want = ns.Modules.IsOn(MOD) and isWarlock()
     local go = function() ns.Ev.Coalesce(MOD, .3, T.Paint) end
@@ -555,14 +593,17 @@ do
       on = true
       for _, e in ipairs(EVS) do ns.Ev.On(e, MOD, go) end
       ns.Ev.OnUnit("UNIT_INVENTORY_CHANGED", "player", MOD, go)
+      ns.Ev.On("UNIT_AURA", MOD, function(_, unit) if A.InCombat() then return end if unit == "player" or tostring(unit):find("^party") or tostring(unit):find("^raid") then ns.Ev.Coalesce(MOD .. "aura", 2, T.Paint) end end)      -- a soulstone going on or off someone
       go()
     elseif not want and on then
       on = false
       for _, e in ipairs(EVS) do ns.Ev.Off(e, MOD) end
+      ns.Ev.Off("UNIT_AURA", MOD)
       if bar and not A.InCombat() then bar:Hide() end
     elseif want then go() end
   end
   function T.OnLogin() T.Apply() end
+  do local base = T.Apply; T.Apply = function() base(); if ns.Checks and ns.Checks.StonesCard then ns.Sched.After(.5, function() pcall(ns.Checks.StonesCard) end) end end end      -- the old card leaves (or comes back) with this bar
   function T.Report()
     local L = { "=== Stones report ===", ("warlock %s, feature on %s, bar setting %s, in combat %s, soul shards %d, last weapon stone %s"):format(tostring(isWarlock()), tostring(ns.Modules.IsOn(MOD)), tostring(get("bar")), tostring(A.InCombat()), A.ItemCount(SHARD), tostring(db().last)) }
     local have = scan()

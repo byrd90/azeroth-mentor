@@ -432,6 +432,7 @@ function C.StonesCard(force)
   sRuns = sRuns + 1
   sLast = ("run %d at %s: starting%s"):format(sRuns, tostring(A.Now and math.floor(A.Now())), force and " (forced)" or "")
   if class() ~= "WARLOCK" or not ns.Modules.IsOn("checks") or not S.Get("checks", "stones") then sLast = sLast .. ", stopped: not a Warlock or switched off"; ns.Dock.Hide("stones"); return end
+  if ns.Stones and ns.Stones.Takes and ns.Stones.Takes() then sLast = sLast .. ", stopped: the Stones bar shows this now (5.0.805)"; ns.Dock.Hide("stones"); return end
   local lines = C.Run(function(k) for _, kk in ipairs(STONE_KEYS) do if kk == k then return S.Get("checks", "c_" .. k) end end return false end)
   local tiles, bad = {}, 0
   for _, l in ipairs(lines) do
