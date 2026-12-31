@@ -338,8 +338,15 @@ end
 function V.Paint()
   if not win then return end
   local list, pending = V.Rows(win.tab or "all")
-  win:Set(list, 0)
   local who = chars()[pick.who - 1]
+  -- 5.0.780: a banner: how many kinds of item are listed, on how many characters, and where
+  do
+    local n = 0; for _, e in ipairs(list) do if not e.head and not e.empty then n = n + 1 end end
+    ns.LineWin.Banner(win, { icon = "Interface\\Icons\\INV_Misc_Bag_08", a = n .. (n == 1 and " item" or " items"), b = (who and who.name or "All characters") .. ", " .. tostring(WHERE[pick.where][2]):lower(),
+      chips = { { "Characters", tostring(#chars()), { .45, .8, 1 }, { "Characters", "Characters whose bags, bank and mail Mentor has read." } },
+        { "Where", tostring(WHERE[pick.where][2]), { .6, .9, .5 }, { "Where", "Which places are counted. Change it with the button below." } } }, tint = { .78, .6, 1 } })
+  end
+  win:Set(list, 0)
   win.footBtns[1]:SetLabel("Where: " .. WHERE[pick.where][2]); win.footBtns[2]:SetLabel("Who: " .. (who and who.name or "All characters"))
   if pending and not win.retry then win.retry = true; ns.Sched.After(1.5, function() win.retry = nil; if win:IsShown() then V.Paint() end end) end
 end
@@ -347,7 +354,7 @@ function V.Open()
   if not ns.Modules.IsOn("account") then return end
   if not win then
     local tabs = {}; for i, c in ipairs(CATS) do tabs[i] = { c[1], c[2] } end
-    win = ns.LineWin.New({ key = "account", title = "Account items", w = 560, rows = 15, aw = 380, empty = "Nothing matches.", tabs = tabs, onTab = function(k) win.tab = k; V.Paint() end,
+    win = ns.LineWin.New({ key = "account", title = "Account items", w = 560, rows = 15, aw = 380, headH = 100, empty = "Nothing matches.", tabs = tabs, onTab = function(k) win.tab = k; V.Paint() end,
       foot = { { "Where: Everywhere", function() pick.where = pick.where % #WHERE + 1; V.Paint() end }, { "Who: All characters", function() pick.who = pick.who % (#chars() + 1) + 1; if pick.who > #chars() + 1 then pick.who = 1 end V.Paint() end },
         { "Forget all", function() AzerothMentor5DB.inv = {}; pick.who = 1; V.Paint() end } } })
     win:HookScript("OnShow", V.Paint)

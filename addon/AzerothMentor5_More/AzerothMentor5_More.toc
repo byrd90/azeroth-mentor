@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Drops that would upgrade you, My reminders and Profiles. Loads only when one of them is opened. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.779
+## Version: 5.0.780
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

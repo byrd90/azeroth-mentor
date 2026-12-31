@@ -218,14 +218,22 @@ function St.Paint()
   local list = {}
   for _, sec in ipairs(St.Sections()) do
     list[#list + 1] = { a = sec.title, head = true }
-    for _, r in ipairs(sec.rows) do list[#list + 1] = { a = r[1], b = r[2], tip = { r[1], r[3] or TIPS[r[1]] or r[2] } } end
+    for _, r in ipairs(sec.rows) do list[#list + 1] = { a = r[1], b = r[2], right = true, tip = { r[1], r[3] or TIPS[r[1]] or r[2] } } end
+  end
+  -- 5.0.780: a banner with the first numbers of the first section as chips
+  do
+    local secs = St.Sections(); local first = secs[1]; local chips, n = {}, 0
+    for _, sec in ipairs(secs) do n = n + #sec.rows end
+    local cols = { { .45, .8, 1 }, { .6, .9, .5 }, { 1, .82, .3 } }
+    for i = 1, math.min(3, first and #first.rows or 0) do local r = first.rows[i]; chips[i] = { (tostring(r[1]):match("^(%S+)") or ""):sub(1, 10), tostring(r[2]), cols[i], { r[1], r[3] or TIPS[r[1]] or tostring(r[2]) } } end
+    ns.LineWin.Banner(win, { icon = "Interface\\Icons\\INV_Misc_Note_01", a = "Statistics", b = n .. " numbers in " .. #secs .. " groups", chips = chips, tint = { .45, .72, 1 } })
   end
   win:Set(list)
 end
 function St.Open()
   if not ns.Modules.IsOn("stats") then return end
   if not win then
-    win = ns.LineWin.New({ key = "stats", title = "Statistics", w = 560, rows = 18, aw = 250, empty = "No fights recorded yet. Finish a fight of 3 seconds or more and the numbers start here.",
+    win = ns.LineWin.New({ key = "stats", title = "Statistics", w = 560, rows = 18, aw = 250, headH = 100, empty = "No fights recorded yet. Finish a fight of 3 seconds or more and the numbers start here.",
       foot = { { "Copy statistics", function() ns.TestWin.Copy(St.Text()) end }, { "Reset statistics", function() St.Reset(); St.Paint() end } } })
     win:HookScript("OnShow", St.Paint)
   end

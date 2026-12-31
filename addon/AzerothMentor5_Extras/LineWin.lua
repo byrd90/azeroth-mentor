@@ -250,4 +250,15 @@ function LW.New(opt)
   f.OnResize = function(s) s:Paint() end
   return f
 end
+-- 5.0.780: a banner on top of a list window (the window was made with headH = 100): one call from its paint function.
+-- spec = { icon, a, b, chips = { { label, value, {r,g,b}, { tipTitle, tipText } } }, bar, barl, barr, tint }
+function ns.LineWin.Banner(win, spec)
+  if not (win and win.body and type(spec) == "table") then return end
+  if not ns.PageList and ns.Load then pcall(ns.Load, "ui") end
+  local PLs = ns.PageList; if not (PLs and PLs.Hero) then return end
+  local hh = win.lwHero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.lwHero = hh end
+  local w = math.max(300, (tonumber(win:GetWidth()) or 500) - 16)
+  hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); hh:SetSize(w, 94); hh:Show()
+  pcall(PLs.Hero, hh, spec, w, spec.tint)
+end
 ns.Mark("Extras/LineWin")
