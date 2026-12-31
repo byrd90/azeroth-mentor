@@ -218,6 +218,38 @@ local function hideVendor()
   if win then win:Hide() end
 end
 local function coins(c) return (A.Money and A.Money(c, "colour")) or tostring(c) end
+-- how many a click would buy and what it costs: price and bundle size come from the vendor's own listing
+local function listing(i)
+  local price, batch, stock
+  if ns.Api.Old.GetMerchantItemInfo then local _, _, p, q, n = A.Safe(ns.Api.Old.GetMerchantItemInfo, i); price, batch, stock = tonumber(p), tonumber(q), tonumber(n) end
+  if (not price) and _G.C_MerchantFrame and _G.C_MerchantFrame.GetItemInfo then local d = A.Safe(_G.C_MerchantFrame.GetItemInfo, i); if type(d) == "table" then price, batch, stock = tonumber(d.price), tonumber(d.stackCount), tonumber(d.numAvailable) end end
+  return price or 0, math.max(1, batch or 1), stock
+end
+function O.BuyCount(it)
+  if not (it and it.i and it.e) then return nil end
+  local lack = tonumber(it.e.lack) or 0; if lack <= 0 then return nil end
+  local price, batch, stock = listing(it.i)
+  local buys = math.ceil(lack / batch)                       -- price is per bundle
+  if stock and stock >= 0 and buys > stock then buys = stock end      -- a limited item: no more than the vendor has
+  if buys <= 0 then return nil end
+  return buys * batch, price * buys, buys, batch
+end
+function O.BuyExact(it)
+  if not (_G.BuyMerchantItem and _G.MerchantFrame and _G.MerchantFrame.IsShown and _G.MerchantFrame:IsShown()) then return false, "Open the vendor window first." end
+  local n, cost, buys, batch = O.BuyCount(it); if not n then return false, "The vendor has none left." end
+  local link = A.Safe(_G.GetMerchantItemLink, it.i)
+  if not (str(link) and link:find(it.name, 1, true)) then return false, "The vendor's list changed. Point at the row again." end      -- the row must still be that item
+  local money = tonumber(A.Safe(_G.GetMoney)) or 0
+  if cost > money then return false, ("%d %s costs %s and you have %s."):format(n, it.name, coins(cost), coins(money)) end
+  if batch > 1 then for _ = 1, math.min(buys, 60) do pcall(_G.BuyMerchantItem, it.i, 1) end
+  else
+    local max = tonumber(_G.GetMerchantItemMaxStack and A.Safe(_G.GetMerchantItemMaxStack, it.i)) or 1; if max < 1 then max = 1 end
+    local left, guard = n, 0
+    while left > 0 and guard < 60 do local q = math.min(left, max); pcall(_G.BuyMerchantItem, it.i, q); left = left - q; guard = guard + 1 end
+  end
+  ns.Say(("Bought %d %s for %s."):format(n, it.name, coins(cost)))
+  return true
+end
 local function paintWin(items, vname)
   if not win then
     win = W.New({ key = "profbuy", title = "Buy here for your professions", w = 350, h = 120 })
@@ -245,7 +277,15 @@ local function paintWin(items, vname)
           for _, v in ipairs(sv) do if v.name ~= s.vname then if not shown then GameTooltip:AddLine("Also sold by:", .7, .85, 1); shown = true end GameTooltip:AddLine("  " .. ns.Vendors.Line(v), .8, .8, .8, true) end end
         end
         if e.vendor then GameTooltip:AddLine("Price: " .. coins(e.vendor) .. " each", .85, .85, .85) end
+        if not e.recipe and e.lack > 0 then local n, cost = O.BuyCount(s.it); if n then GameTooltip:AddLine(("Click: buy %d%s."):format(n, cost and (" for " .. coins(cost)) or ""), .4, 1, .4, true) end end
         GameTooltip:Show()
+      end)
+      -- 5.0.791: a click buys exactly what is still missing (bundles round up to whole bundles)
+      r:SetScript("OnClick", function(s)
+        local it = s.it; if not it or it.e.recipe or (it.e.lack or 0) <= 0 then return end
+        local done, why = O.BuyExact(it)
+        if not done and why then ns.Say(why) end
+        if _G.GameTooltip then GameTooltip:Hide() end
       end)
       rows[k] = r
     end

@@ -646,4 +646,4 @@ function M.Status() return ("addons %d, enable-state call %s, on %d, need a relo
 S.Define("addons", {
   { key = "autoApply", default = false, kind = "check", label = "Match set", tip = "Apply the matching set at login and on spec change. Off by default. On: Mentor switches your addons to the set tied to your spec (Sets per spec) at login and when you change spec. You still press Reload, and nothing happens in a fight. Takes effect from the next login.", tab = "Sets" }, { key = "warn", default = true, kind = "check", label = "Addon warning", tip = "Warn before turning off an addon others need. Asks for a second click and names the addons that need it, because turning it off turns them off too.", tab = "Addons" } })
 ns.Mark("Helpers/AddonMgr")
-AzerothMentor5NS.disk = "5.0.790"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.791"      -- the version of these files (Core/Lazy.lua: Disk)

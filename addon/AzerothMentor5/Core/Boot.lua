@@ -1,6 +1,6 @@
 -- Core/Boot: the namespace, the version, one error funnel, and the lazy loader for modules. Nothing here talks to the game's UI.
 local _, ns = ...
-ns.version = "5.0.790"
+ns.version = "5.0.791"
 _G.AzerothMentor5NS = ns       -- load-on-demand companion folders read the shared table from here
 ns.mods = ns.mods or {}      -- module bodies registered by name; loaded on first ns.Need(name)
 ns.loaded = ns.loaded or {}
