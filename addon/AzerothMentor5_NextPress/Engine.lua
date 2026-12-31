@@ -13,6 +13,9 @@ local GetTime = GetTime
 
 E.state = { shown = nil, shownAt = 0, why = {} }
 local cache = { key = nil, rules = nil, durBy = {} }
+-- 5.0.784: shouts and roars land on every enemy around you, so "Switch target" never applies to them. A Bear was told to switch target
+-- for Demoralizing Roar whenever a second enemy in the fight had not been roared at yet.
+local AREA_DEBUFF = { ["Demoralizing Roar"] = true, ["Demoralizing Shout"] = true, ["Thunder Clap"] = true, ["Piercing Howl"] = true, ["Challenging Roar"] = true, ["Challenging Shout"] = true, ["Howl of Terror"] = true, ["Frost Nova"] = true }
 function E.Invalidate() cache.key = nil; if NP.Health and NP.Health.ResetPick then NP.Health.ResetPick() end end
 
 local PLAIN = { spell = true, note = true, off = true, noPowerFor = true }
@@ -543,7 +546,7 @@ function E.Decide(n, ctx, why)
         seen[key] = true
         used = used + 1; local e = pick(buf, used); e.spell, e.item, e.rule, e.src, e.oor = r.spell, itemID, r, "list", nil
         out[#out + 1] = e
-      elseif r.debuff and r.dur and r.dur >= 12 and not dotSkip and ctx.combat and (reason == "debuff up" or reason == "target dying") then dotSkip, dotSkipSpell, dotSkipDur = r.debuff, r.spell, r.dur
+      elseif r.debuff and r.dur and r.dur >= 12 and not dotSkip and ctx.combat and (reason == "debuff up" or reason == "target dying") and not AREA_DEBUFF[r.debuff] then dotSkip, dotSkipSpell, dotSkipDur = r.debuff, r.spell, r.dur
       elseif reason == "already shooting" and #out == 0 and not seen[key] then
         -- 5.0.604: the wand is the filler and it is firing: say "keep attacking" instead of offering the next filler (Shadow Bolt), whose cast would stop the wand and flip the icon back and forth
         seen[key] = true

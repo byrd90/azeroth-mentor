@@ -375,9 +375,9 @@ local function line(tt, out, prefixes)
   local e
   for _, p in ipairs(prefixes) do e = db().src[p .. ":" .. nm]; if e then break end end
   if not e or e.n < 1 then return end
-  ns.Tips.Line(out, "Worth per loot", A.Money(avg(e), "colour"), .3, .85, .45)
-  if (e.c > 0 and e.v > 0) then ns.Tips.Line(out, ("Coin %s, items %s (%d loots)"):format(A.Money(math.floor(e.c / e.n + .5)), A.Money(math.floor(e.v / e.n + .5)), e.n), nil, .6, .6, .65)
-  else ns.Tips.Line(out, ("From %d loot%s"):format(e.n, e.n == 1 and "" or "s"), nil, .6, .6, .65) end
+  -- 5.0.784: one line instead of two: the worth of one loot, and from how many loots that comes
+  ns.Tips.Line(out, "Per loot (" .. e.n .. ")", A.Money(avg(e), "colour"), .3, .85, .45)
+  if (e.c > 0 and e.v > 0) then ns.Tips.Line(out, ("Coin %s, items %s"):format(A.Money(math.floor(e.c / e.n + .5)), A.Money(math.floor(e.v / e.n + .5))), nil, .6, .6, .65) end
 end
 ns.Tips.Add("unit", "worthUnit", function(tt, data, out) line(tt, out, { "mob", "skin" }) end, 70)
 -- 5.0.507: pointing at a dead creature you could loot while every bag slot is taken says so

@@ -296,12 +296,12 @@ function U.Verdict(unit)
   local d = lv - me
   local grey = _G.GetQuestGreenRange and (me - (tonumber((A.Safe(_G.GetQuestGreenRange))) or 5)) or (me - 5)
   local txt, r, g, b
-  if lv <= grey then txt, r, g, b = "Grey: no experience", .6, .6, .6
-  elseif d <= -3 then txt, r, g, b = "Easy: low experience", .35, .9, .4
-  elseif d <= 2 then txt, r, g, b = "Even: full experience", 1, .9, .3
-  elseif d <= 4 then txt, r, g, b = "Hard: " .. d .. " levels above you", 1, .55, .2
-  else txt, r, g, b = "Dangerous: " .. d .. " levels above you", 1, .3, .3 end
-  if elite then txt = txt .. " (elite: about twice as strong)"; if d <= 2 and lv > grey then r, g, b = 1, .6, .25 end end
+  if lv <= grey then txt, r, g, b = "Grey: no XP", .6, .6, .6
+  elseif d <= -3 then txt, r, g, b = "Easy: low XP", .35, .9, .4
+  elseif d <= 2 then txt, r, g, b = "Even: full XP", 1, .9, .3
+  elseif d <= 4 then txt, r, g, b = "Hard: +" .. d .. " levels", 1, .55, .2
+  else txt, r, g, b = "Dangerous: +" .. d .. " levels", 1, .3, .3 end
+  if elite then txt = txt .. " (elite: 2x as strong)"; if d <= 2 and lv > grey then r, g, b = 1, .6, .25 end end
   return txt, r, g, b
 end
 
@@ -674,7 +674,7 @@ local function statLines(unit, out, card)
   end
   local parts = {}
   if on("statlevel") then      -- the game's own line already says this one's level and type: only what it does not say (the range it has been seen at, its family)
-    local lvs = (m.lo and m.hi and m.lo < m.hi) and ("Levels " .. m.lo .. "-" .. m.hi) or nil
+    local lvs = (m.lo and m.hi and m.lo < m.hi) and ("Lv " .. m.lo .. "-" .. m.hi) or nil
     local what = lvs and (m.f and (lvs .. "  " .. m.f) or lvs) or m.f
     if what then put("statlevel", kv("Seen", "|cffffffff" .. what .. "|r")) end
   end
@@ -682,12 +682,12 @@ local function statLines(unit, out, card)
     local list = {}; for z, c in pairs(m.z) do list[#list + 1] = { z, c } end
     table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
     local names = {}; for i = 1, math.min(3, #list) do names[#names + 1] = mapName(list[i][1]) end
-    if #names > 0 then put("statzone", kv("Found in", "|cffffffff" .. table.concat(names, ", ") .. (#list > 3 and (" +" .. (#list - 3)) or "") .. "|r")) end
+    if #names > 0 then put("statzone", kv("Zone", "|cffffffff" .. table.concat(names, ", ") .. (#list > 3 and (" +" .. (#list - 3)) or "") .. "|r")) end
   end
   if on("statxp") and m.xp then
     local pl = A.Num(A.Safe(_G.UnitLevel, "player")) or 1
     local best, bl; for l, x in pairs(m.xp) do if not bl or math.abs(l - pl) < math.abs(bl - pl) then bl, best = l, x end end
-    if best then put("statxp", kv("Experience", ("|cffffffff%s|r |cff9a9a9a(seen at level %d)|r"):format(short(best), bl))) end
+    if best then put("statxp", kv("XP", ("|cffffffff%s|r |cff9a9a9a(at level %d)|r"):format(short(best), bl))) end
   end
   if on("stathp") and m.hp then
     local lv = A.Num(A.Safe(_G.UnitLevel, unit)); local v = lv and m.hp[lv]
@@ -1420,12 +1420,12 @@ function U.Preview()
     local function T8(y, str, r, g, b) tx(8, y, str, r, g, b, 284, J) end
     local y = 8 + hs + 2 + STEP
     if on("health") then row(y, "Health", "4213 / 5140  (82%)"); y = y + STEP end
-    if on("verdict") then T8(y, "Even: full experience", 1, .9, .3); y = y + STEP end
+    if on("verdict") then T8(y, "Even: full XP", 1, .9, .3); y = y + STEP end
     if on("target") then row(y, "Targeting", "[Wolfhelm]", 1, .3, .3); y = y + STEP end
     if on("targetedby") then row(y, "Targeted by", "Mira, Dax"); y = y + STEP end
     if on("statlevel") then row(y, "Seen", "Levels 5-6  Boar"); y = y + STEP end
-    if on("statzone") then row(y, "Found in", "Elwynn Forest"); y = y + STEP end
-    if on("statxp") then row(y, "Experience", "42 (seen at level 5)"); y = y + STEP end
+    if on("statzone") then row(y, "Zone", "Elwynn Forest"); y = y + STEP end
+    if on("statxp") then row(y, "XP", "42 (at level 5)"); y = y + STEP end
     if on("stathp") then row(y, "Health seen", "118"); y = y + STEP end
     if on("statkills") then row(y, "Kills seen", "37"); y = y + STEP end
     if on("drops") then

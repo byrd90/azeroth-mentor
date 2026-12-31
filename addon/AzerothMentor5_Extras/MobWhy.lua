@@ -119,11 +119,15 @@ function M.Compact(full)
   end
   if not head then return full end
   local out = {}
-  local function strip(t) return (t:gsub("^%s*[%+%-]%s*", "")) end
+  -- 5.0.784: the short form says the same with fewer words (the full sentences are behind Shift)
+  local function strip(t) return (t:gsub("^%s*[%+%-]%s*", ""):gsub("^has dropped for you: ", "dropped: "):gsub(", shared with your group", ", shared"):gsub("^another player already tagged it: no XP or loot for you", "tagged: no XP or loot")
+    :gsub("^far too strong for you right now", "far too strong"):gsub("^grey: it gives no XP", "grey: no XP"):gsub("^a kill objective of your quest ", "quest: "):gsub("^a rare monster: usually better drops", "rare: better drops")
+    :gsub("^an elite: about double XP, but much tougher, best with a group", "elite: 2x XP, bring a group"):gsub("^an elite: about double XP", "elite: 2x XP"):gsub("^a world boss: needs a big group", "world boss: big group")) end
+  head = { (head[1]:gsub(" %(quest objective, see above%)", " (quest)"):gsub(", shared with your group", ", shared"):gsub("needed for a quest, but risky", "quest, but risky")), head[2], head[3], head[4] }
   if #reasons == 1 then out[1] = { head[1] .. " - " .. strip(reasons[1][1]), head[2], head[3], head[4] }
   else out[1] = { head[1], head[2], head[3], head[4] }; for _, r in ipairs(reasons) do out[#out + 1] = { "  " .. (r[5] == "bad" and "- " or "+ ") .. strip(r[1]), r[2], r[3], r[4] } end end
   if #bits > 0 then out[#out + 1] = { "  " .. table.concat(bits, "  -  "), .6, .6, .65 } end
-  if S.Get("mobwhy", "hint") ~= false then out[#out + 1] = { "  Hold Shift for the details", .45, .45, .5 } end
+  if S.Get("mobwhy", "hint") ~= false then out[#out + 1] = { "  Shift: details", .45, .45, .5 } end
   return out
 end
 -- long lines are cut at word breaks (hanging indent) so the tooltip does not get wider than the game's own lines
