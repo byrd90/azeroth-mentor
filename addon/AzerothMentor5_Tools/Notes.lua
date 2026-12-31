@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.804", lines = { { "f", "Open: a dock card for the clams, crates and bags of loot you carry. Click a line to open all of that item, or Open all. Auto open (off by default, Quality of life > Open) does it by itself. Locked boxes are left alone." } } },
   { v = "5.0.803", lines = { { "f", "Tooltips: a thing in the world that a quest in your log wants you to click (a crate, a barrel, a store) now names the quest, what the click gives and how many you have." } } },
   { v = "5.0.802", lines = { { "f", "Druid shift buttons: the edge of each button takes the colour of your mana (blue two shifts or more, orange one left, red none). The form you are in keeps its green frame." } } },
   { v = "5.0.801", lines = { { "f", "Auction House: scans are shared between Mentor users in a group (the newer one wins; settings Share and Take). New Sold tracker on the Mentor tab: sold this session, today, 7 days and all time, with the latest sales." } } },
@@ -3523,4 +3524,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.803"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.804"      -- the version of these files (Core/Lazy.lua: Disk)

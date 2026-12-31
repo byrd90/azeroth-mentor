@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "qol", 804, { "openCard", "openAuto", "openDetect" }, "Open: a card that opens every clam, crate or bag of loot you carry; Auto open does it by itself" },
     { "worth", 803, { "goal" }, "Quest: a quest object you click says what to do on its tooltip" },
     { "druid", 802, { "shiftMana" }, "Mana: shift buttons are edged in the colour of your mana" },
     { "ahadvisor", 801, {}, "Sold: what you sold this session, today and in all, on the Mentor tab of the Auction House" },
@@ -265,4 +266,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.803"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.804"      -- the version of these files (Core/Lazy.lua: Disk)

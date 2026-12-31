@@ -548,8 +548,126 @@ local function applyZoom()   -- 5.0.583: farther camera zoom (the game's own set
     pcall(_G.SetCVar, "cameraDistanceMaxZoomFactor", tonumber(S.Get("qol", "zoomFar")) or 2.6)
   elseif zoomWas then pcall(_G.SetCVar, "cameraDistanceMaxZoomFactor", zoomWas); zoomWas = nil end
 end
+-- ---------- 5.0.804: open the things you carry (clams, crates, bags of loot) all at once ----------
+-- A dock card lists what in your bags says "<Right Click to Open>" (never a locked box). Click a line to open all of that item, or Open all for everything. With Auto on they are opened
+-- by themselves a moment after they land in your bags. One item at a time, each after the one before is looted; never in a fight, at a vendor, the bank, the mailbox, the Auction House
+-- or in a trade, and it stops when your bags are full.
+local OP = {}; Q.Open = OP
+local opKnown, opRun, opBlocked = {}, nil, false
+local OPEN_OTHER = { "OpenSesame", "Open-Sesame", "OpenAll", "AutoOpen", "AutoOpenItems" }
+function OP.Other() if S.Get("qol", "openDetect") == false then return nil end for _, n in ipairs(OPEN_OTHER) do if A.AddonLoaded(n) then return n end end end
+local function opLines(b, s)
+  local TI = _G.C_TooltipInfo
+  if TI and TI.GetBagItem then
+    local d = A.Safe(TI.GetBagItem, b, s)
+    if type(d) == "table" and type(d.lines) == "table" then local o = {}; for _, l in ipairs(d.lines) do if type(l) == "table" then o[#o + 1] = l.leftText end end return o end
+  end
+  if not OP.tt then local ok, t = pcall(CreateFrame, "GameTooltip", "AM5OpenScan", nil, "GameTooltipTemplate"); if not ok or not t then return {} end OP.tt = t end
+  local tt = OP.tt; pcall(tt.SetOwner, tt, _G.WorldFrame or _G.UIParent, "ANCHOR_NONE"); pcall(tt.ClearLines, tt); pcall(tt.SetBagItem, tt, b, s)
+  local o = {}; for i = 1, tonumber(A.Safe(tt.NumLines, tt)) or 0 do local fs = _G["AM5OpenScanTextLeft" .. i]; o[#o + 1] = fs and fs.GetText and fs:GetText() or nil end
+  return o
+end
+local function opCan(b, s, id)
+  if opKnown[id] ~= nil then return opKnown[id] end
+  local word, lock = _G.ITEM_OPENABLE or "<Right Click to Open>", _G.LOCKED or "Locked"
+  local L = opLines(b, s); if #L == 0 then return false end      -- the tooltip is not there yet: asked again next time
+  local can, locked = false, false
+  for _, t in ipairs(L) do if type(t) == "string" and not A.IsSecret(t) then if t:find(word, 1, true) then can = true elseif t == lock then locked = true end end end
+  opKnown[id] = can and not locked
+  return opKnown[id]
+end
+-- { { id, name, icon, n, slots = { { bag, slot } } } }, most first
+function OP.List()
+  local by, out = {}, {}
+  for b = 0, 4 do
+    for s = 1, nSlots(b) do
+      local _, link, count = slotInfo(b, s)
+      local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+      if id and opCan(b, s, id) then
+        local e = by[id]
+        if not e then local i = A.ItemInfo(link); e = { id = id, name = link:match("%[(.-)%]") or ("item " .. id), icon = (i and i.icon) or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, id)) or "Interface\\Icons\\INV_Misc_Bag_08", n = 0, slots = {} }; by[id] = e; out[#out + 1] = e end
+        e.n = e.n + (tonumber(count) or 1); e.slots[#e.slots + 1] = { b, s }
+      end
+    end
+  end
+  table.sort(out, function(a, c) if a.n ~= c.n then return a.n > c.n end return a.name < c.name end)
+  return out
+end
+local function shown(n) local f = _G[n]; return f and f.IsShown and f:IsShown() end
+-- why nothing may be opened right now, or nil
+function OP.Busy()
+  if A.InCombat() then return "you are in a fight" end
+  if A.Yes(_G.UnitIsDeadOrGhost, "player") then return "you are dead" end
+  if merchantOpen() then return "a vendor is open" end
+  if shown("MailFrame") then return "the mailbox is open" end
+  if shown("BankFrame") then return "the bank is open" end
+  if shown("TradeFrame") then return "a trade is open" end
+  if shown("AuctionFrame") or shown("AuctionHouseFrame") then return "the Auction House is open" end
+  if _G.UnitCastingInfo and A.Safe(_G.UnitCastingInfo, "player") then return "you are casting" end
+  local free = Q.BagCount(); if (tonumber(free) or 0) < 1 then return "your bags are full" end
+end
+local function lootLeft() return tonumber(A.Safe(_G.GetNumLootItems)) or 0 end
+function OP.Run(only, quiet)
+  if opRun then return end
+  local why = OP.Busy(); if why then if not quiet then say("Not opened: " .. why .. ".") end return end
+  if opBlocked then if not quiet then say("The game does not let an addon open items here. Open them by hand.") end return end
+  opRun = { n = 0, wait = 0, quiet = quiet }
+  local function done(msg)
+    local r = opRun; opRun = nil; ns.Ev.Off("ADDON_ACTION_BLOCKED", "qolopen"); ns.Ev.Off("ADDON_ACTION_FORBIDDEN", "qolopen")
+    if r and (r.n > 0 or msg) and not (r.quiet and r.n == 0) then say(("Opened %d%s"):format(r.n, msg and (". Stopped: " .. msg .. ".") or ".")) end
+    ns.Ev.Coalesce("qolopen", 1, OP.Check)
+  end
+  local function blocked(_, addon) if type(addon) == "string" and addon:find("^AzerothMentor5") and opRun then opBlocked = true; done("the game does not let an addon open items here, open them by hand") end end
+  ns.Ev.On("ADDON_ACTION_BLOCKED", "qolopen", blocked); ns.Ev.On("ADDON_ACTION_FORBIDDEN", "qolopen", blocked)
+  local function step()
+    if not opRun then return end
+    if lootLeft() > 0 then      -- what the last one held is still on the loot window: take it (the game's auto loot is off), then go on
+      opRun.wait = opRun.wait + 1
+      if opRun.wait > 6 then return done("something stayed on the loot window (bags full?)") end
+      for i = math.min(lootLeft(), 40), 1, -1 do pcall(_G.LootSlot, i) end
+      ns.Sched.After(.35, step); return
+    end
+    opRun.wait = 0
+    local busy = OP.Busy(); if busy then return done(busy) end
+    if opRun.n >= 80 then return done("80 at a time") end
+    for _, e in ipairs(OP.List()) do
+      if not only or e.id == only then
+        local sl = e.slots[1]
+        if sl then opRun.n = opRun.n + 1; pcall(useItem, sl[1], sl[2]); ns.Sched.After(.55, step); return end
+      end
+    end
+    done()
+  end
+  step()
+end
+function OP.Check()
+  if opRun then return end
+  if not ns.Modules.IsOn("qol") or OP.Other() then pcall(ns.Dock.Hide, "openall"); return end
+  if A.InCombat() then return end
+  local list = OP.List()
+  if #list > 0 and get("openAuto") and not opBlocked and not OP.Busy() and (tonumber((Q.BagCount())) or 0) >= 2 then OP.Run(nil, true); return end
+  if #list == 0 or S.Get("qol", "openCard") == false then pcall(ns.Dock.Hide, "openall"); return end
+  local rows, total = {}, 0
+  for i, e in ipairs(list) do
+    total = total + e.n
+    if i <= 8 then local id = e.id; rows[#rows + 1] = { type = "item", icon = e.icon, text = e.name .. "  |cffffffffx" .. e.n .. "|r", click = function() OP.Run(id) end, clickTip = "Click: open all of these, one after the other." } end
+  end
+  if opBlocked then rows[#rows + 1] = { type = "note", text = "|cffff8a5fThe game does not let an addon open items here.|r" } end
+  ns.Dock.Show("openall", { icon = list[1].icon, title = "Open", w = 260, rows = rows, badge = total, buttons = { { "Open all", function() OP.Run() end } },
+    tip = "Things in your bags that open (clams, crates, bags of loot). Click a line to open all of that item, or Open all. Right-click to snooze.", lineTypes = { { key = "item", label = "Items" }, { key = "note", label = "Notes" } } })
+end
+function OP.Status()
+  local t = {}; for _, e in ipairs(OP.List()) do t[#t + 1] = e.name .. " x" .. e.n end
+  return ("Open: card %s, auto %s, another addon does it: %s, blocked by the game: %s, busy: %s, running: %s | openable now: %s"):format(tostring(S.Get("qol", "openCard") ~= false), tostring(get("openAuto")), tostring(OP.Other() or "no"), tostring(opBlocked), tostring(OP.Busy() or "no"), tostring(opRun ~= nil), #t > 0 and table.concat(t, ", ") or "nothing")
+end
 function Q.Apply()
   KQ.Apply()
+  do      -- the opener listens on its own name, so it never takes the bag counter's place
+    local want = ns.Modules.IsOn("qol") and (S.Get("qol", "openCard") ~= false or get("openAuto"))
+    if want and not Q.openOn then Q.openOn = true; local go = function() ns.Ev.Coalesce("qolopen", 1.2, OP.Check) end; ns.Ev.On("BAG_UPDATE_DELAYED", "qolopen", go); ns.Ev.On("PLAYER_REGEN_ENABLED", "qolopen", go); go()
+    elseif not want and Q.openOn then Q.openOn = nil; ns.Ev.Off("BAG_UPDATE_DELAYED", "qolopen"); ns.Ev.Off("PLAYER_REGEN_ENABLED", "qolopen"); pcall(ns.Dock.Hide, "openall")
+    elseif want then ns.Ev.Coalesce("qolopen", 1.2, OP.Check) end
+  end
   applyZoom(); applyErrors(); applyBgSound(); applyZoneText(); applyEasyDelete(); applyCooldowns(); applyGameSets()
   for _, w in ipairs(WANT) do
     local want = false
@@ -565,7 +683,7 @@ function Q.Status()
   local on = {}
   for _, k in ipairs({ "button", "sell", "repair", "invite", "quests", "trainBtn", "bagCounter", "duels", "res", "summon", "guildInv", "trades", "dismount", "cinematics", "zoom", "hideErrors", "pvpRelease", "bgSound", "hideZone", "openBags", "cdNumbers", "lootMouse", "questFast", "selfCast", "easyDelete", "levelShot" }) do if get(k) then on[#on + 1] = k end end
   local l, t = Q.Junk()
-  return KQ.Report() .. "\n" .. ("qol switches on: %s; listening to %d events; junk now %d (%s)\nCooldown numbers: %s\nGame settings: %s"):format(#on > 0 and table.concat(on, ", ") or "none", Q.Count(), #l, money(t), tostring(Q.cdState or "not checked"),
+  return KQ.Report() .. "\n" .. OP.Status() .. "\n" .. ("qol switches on: %s; listening to %d events; junk now %d (%s)\nCooldown numbers: %s\nGame settings: %s"):format(#on > 0 and table.concat(on, ", ") or "none", Q.Count(), #l, money(t), tostring(Q.cdState or "not checked"),
     (function() local o = {}; for _, g in ipairs(GAME_SET) do o[#o + 1] = g[3] .. " " .. tostring(Q.setState and Q.setState[g[1]] or "not checked") end return table.concat(o, "; ") end)())
 end
 function Q.Preview()   -- live: what each switch does for you right now (the junk count and value come from your bags)
@@ -614,6 +732,9 @@ S.Define("qol", {
   { key = "trainBtn", default = true, kind = "check", label = "Train All", tip = "Train All button on the trainer window. A button next to Train on the trainer window that learns everything you can afford, bottom row first. Nothing is learned until you press it.", tab = "Shops" },
   { key = "trainTint", default = true, kind = "check", label = "Train button colour", tip = "The Train button lights up green when the skill you picked can be learned and you have the money, red with a $ when you cannot pay, and stays plain when nothing is picked.", tab = "Shops" },
   { key = "bagCounter", default = false, kind = "check", label = "Free bag slots card", tip = "A small card with how many bag slots are free: red at 3 or fewer, yellow at 8 or fewer. Off by default.", tab = "Shops" },
+  { key = "openCard", default = true, kind = "check", label = "Open card", tip = "A dock card for the things in your bags that open (clams, crates, bags of loot; never a locked box). Click a line to open all of that item, or Open all for everything.", tab = "Open" },
+  { key = "openAuto", default = false, kind = "check", label = "Auto open", tip = "Open them by themselves a moment after they land in your bags, and say how many were opened. Never in a fight, at a vendor, the bank, the mailbox, the Auction House or in a trade, and only with two bag slots free.", tab = "Open" },
+  { key = "openDetect", default = true, kind = "check", label = "Detect", tip = "Let another addon win. On: when an addon that already opens items for you is loaded, Mentor's card and Auto open stay off.", tab = "Open" },
   { key = "button", default = false, kind = "check", label = "Sell junk", tip = "Sell-junk button on the vendor window. Adds a button under the vendor window. Press it to sell your grey items. Nothing sells until you press it.", tab = "Shops" },
   { key = "sell", default = false, kind = "check", label = "Auto-sell junk", tip = "Sell grey junk by itself. When you open a vendor, Mentor sells your grey (junk) items and says what it sold. Only grey items. Hold Shift to skip.", tab = "Shops" },
   { key = "repair", default = false, kind = "check", label = "Auto-repair", tip = "Repair my gear by itself. When you open a vendor that repairs, Mentor repairs everything with your own gold and says the cost. Hold Shift to skip.", tab = "Shops" },
