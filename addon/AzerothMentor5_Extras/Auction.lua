@@ -267,11 +267,20 @@ function U.ScanAH()
   if not open then if ns.Say then ns.Say("Open the Auction House first, then press Scan AH.") end return end
   if ns.Prices and ns.Prices.Start then ns.Prices.Start() end
 end
-function U.Paint() if win then win:Set(U.Rows(win.tab or "up"), 0) end end
+function U.Paint()
+  if not win then return end
+  local list = U.Rows(win.tab or "up")
+  -- 5.0.782: a banner: how many finds this tab holds
+  local n, g = ns.LineWin.Count(list); local nm = "Upgrades"; for _, t in ipairs(TABS) do if t[1] == (win.tab or "up") then nm = t[2] end end
+  local busy = n == 0 and #list == 1 and list[1].head      -- still reading the scan: no count yet
+  win:Set(list, 0)
+  ns.LineWin.Banner(win, { icon = "Interface\\Icons\\INV_Misc_Coin_01", a = busy and nm or (n .. (n == 1 and " find" or " finds")), b = busy and "Reading your last auction scan" or (nm .. " from your last auction scan"),
+    chips = busy and {} or { { "Groups", tostring(g), { .45, .8, 1 }, { "Groups", "How many groups this tab is split into." } } }, tint = { 1, .82, .3 } })
+end
 function U.Open()
   if not ns.Modules.IsOn("auction") then return end
   if not win then
-    win = ns.LineWin.New({ key = "auction", title = "Auction list", w = 600, rows = 16, grow = 4, fit = true, minW = 420, over = 40, rh = 22, aw = 360, empty = "Nothing to show.", tabs = TABS, onTab = function(k) win.tab = k; U.Paint() end,
+    win = ns.LineWin.New({ key = "auction", title = "Auction list", w = 600, rows = 16, grow = 4, headH = 100, fit = true, minW = 420, over = 40, rh = 22, aw = 360, empty = "Nothing to show.", tabs = TABS, onTab = function(k) win.tab = k; U.Paint() end,
       foot = { { "Rescan", function() U.Refresh() end }, { "Scan AH", function() U.ScanAH() end } } })
     win:HookScript("OnShow", U.Paint)
   end

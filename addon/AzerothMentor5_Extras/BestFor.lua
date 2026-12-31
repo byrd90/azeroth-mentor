@@ -252,11 +252,20 @@ function B.Rows(tab)
   if pending and not B.retry then B.retry = true; ns.Sched.After(2, function() B.retry = nil; if win and win:IsShown() then B.Paint() end end) end
   return list
 end
-function B.Paint() if win then win:Set(B.Rows(win.tab or "supplies"), 0) end end
+local TABNAME = { supplies = "Consumables", made = "Craftable", bags = "Bags", alts = "Alts could wear" }
+function B.Paint()
+  if not win then return end
+  local list = B.Rows(win.tab or "supplies")
+  -- 5.0.782: a banner: how many picks this tab holds
+  local n, g = ns.LineWin.Count(list)
+  ns.LineWin.Banner(win, { icon = "Interface\\Icons\\INV_Potion_54", a = n .. (n == 1 and " pick" or " picks"), b = TABNAME[win.tab or "supplies"] or "",
+    chips = { { "Groups", tostring(g), { .45, .8, 1 }, { "Groups", "How many groups this tab is split into." } } }, tint = { .5, .85, .6 } })
+  win:Set(list, 0)
+end
 function B.Open()
   if not ns.Modules.IsOn("bestfor") then return end
   if not win then
-    win = ns.LineWin.New({ key = "bestfor", title = "Supplies", w = 580, rows = 13, aw = 300, empty = "Nothing to show.",
+    win = ns.LineWin.New({ key = "bestfor", title = "Supplies", w = 580, rows = 13, aw = 300, headH = 100, empty = "Nothing to show.",
       tabs = { { "supplies", "Consumables" }, { "made", "Craftable" }, { "bags", "Bags" }, { "alts", "Alts could wear" } }, onTab = function(k) win.tab = k; B.Paint() end })
     win:HookScript("OnShow", B.Paint)
   end

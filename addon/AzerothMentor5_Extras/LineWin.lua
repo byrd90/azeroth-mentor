@@ -256,9 +256,17 @@ function ns.LineWin.Banner(win, spec)
   if not (win and win.body and type(spec) == "table") then return end
   if not ns.PageList and ns.Load then pcall(ns.Load, "ui") end
   local PLs = ns.PageList; if not (PLs and PLs.Hero) then return end
-  local hh = win.lwHero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.lwHero = hh end
+  local hh = win.lwHero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.lwHero = hh
+    win:HookScript("OnSizeChanged", function(s2) if s2.lwSpec and not s2.lwBusy then s2.lwBusy = true; pcall(ns.LineWin.Banner, s2, s2.lwSpec); s2.lwBusy = nil end end) end      -- a window that fits itself to its lines takes its banner along
+  win.lwSpec = spec
   local w = math.max(300, (tonumber(win:GetWidth()) or 500) - 16)
   hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); hh:SetSize(w, 94); hh:Show()
   pcall(PLs.Hero, hh, spec, w, spec.tint)
+end
+-- 5.0.782: how many lines and groups a list holds (for a banner)
+function ns.LineWin.Count(list)
+  local n, g = 0, 0
+  for _, e in ipairs(list or {}) do if e.head then g = g + 1 elseif not e.empty and e.b ~= nil then n = n + 1 end end
+  return n, g
 end
 ns.Mark("Extras/LineWin")

@@ -526,7 +526,7 @@ do
         local sub = e.tip and e.tip[2] and strip(e.tip[2]):gsub("%s*Click:.*$", "") or ""
         if e.k == "step" then
           c.num:SetText(tostring(e.n)); c.num:Show(); c.ring:Show(); c.ic:Show(); c.ic:SetTexture(e.icon or (IC .. "INV_Misc_Coin_02"))
-          c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", 88, -8); c.t:SetText(e.title or ""); c.s:SetText(sub); c.s:Show()
+          c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", 88, -8); c.t:SetText(e.title or ""); c.s:ClearAllPoints(); c.s:SetPoint("BOTTOMLEFT", 88, 9); c.s:SetText(sub); c.s:Show()      -- 5.0.782: a card that was the summary line before kept its small text at the left edge, under the step number
           c.v:ClearAllPoints(); c.v:SetPoint("RIGHT", -14, (e.amt and e.amt > 0) and 6 or 0); c.v:SetText(e.b or "")
           local share = e.amt and e.amt > 0 and math.min(1, e.amt / goal) or 0
           c.barBg:SetShown(share > 0); c.bar:SetShown(share > 0); if share > 0 then c.bar:SetWidth(math.max(2, 120 * share)); ns.Window.Grad(c.bar, "H", .2, .6, .3, 1, .45, .95, .5, 1) end
