@@ -2090,6 +2090,7 @@ function S.Layout()
   if f.gback then f.gback:Hide() end      -- the Back button of a combined tile's page; the page that needs it shows it again
   if f.cinfo then f.cinfo:Hide() end      -- the Character card belongs to the Me page only
   if f.chero then f.chero:Hide() end
+  if f.phero then f.phero:Hide() end      -- 5.0.781: the Professions banner belongs to the Professions page only (it stayed on Me and other pages, drawn over them)
   if f.cdoll then f.cdoll:Hide() end      -- and so does the paperdoll
   local c = cfg()
   local icons = ns.Window.cfg("shell").icons and true or false
