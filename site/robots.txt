@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://am.byrd90.com/sitemap.xml

@@ -8,3 +8,7 @@ SavedVariables/
 .env
 Thumbs.db
 .DS_Store
+
+# built by the site workflow
+site/updates/AzerothMentor5_*
+site/updates/latest.txt
