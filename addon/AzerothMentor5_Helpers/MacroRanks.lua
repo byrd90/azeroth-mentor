@@ -89,9 +89,14 @@ function R.Bars(force, show)
     if kind == "spell" and type(id) == "number" and not A.IsSecret(id) then
       local nm, rank = spellNameRank(id)
       local top = nm and known[nm]
-      if nm and rank and top and top > rank and (force or (not first and (d.seen[nm] or top) < top)) then
-        local nid = topId(nm)
+      -- 5.0.792: when the game gives no rank number for a spell (its rank text was not loaded yet, or this client shows none), go by the spell itself:
+      -- the highest rank you know of that name is a different spell than the one on the bar, and it changed since the last look
+      local nid = nm and topId(nm)
+      local byId = nm and nid and nid ~= id and not (rank and top) and (force or (not first and d.seenId and d.seenId[nm] and d.seenId[nm] ~= nid))
+      if nm and ((rank and top and top > rank and (force or (not first and (d.seen[nm] or top) < top))) or byId) then
         local _, nrank; if nid then _, nrank = spellNameRank(nid) end
+        if byId and not rank then rank = 0 end
+        if byId and not nrank then nrank = (rank or 0) + 1 end
         if nid and nid ~= id and nrank and nrank > rank then
           _G.ClearCursor()
           if pickup(nid) then
@@ -101,7 +106,7 @@ function R.Bars(force, show)
             if k2 == "spell" and i2 == nid then
               moved = moved + 1
               local log = d.log
-              table.insert(log, 1, (date and date("%m/%d %H:%M") or "") .. " bar slot " .. slot .. ": " .. nm .. " " .. rank .. " > " .. nrank)
+              table.insert(log, 1, (date and date("%m/%d %H:%M") or "") .. " bar slot " .. slot .. ": " .. nm .. " " .. (byId and ("spell " .. id .. " > " .. nid) or (rank .. " > " .. nrank)))
               while #log > 20 do table.remove(log) end
             else
               table.insert(d.log, 1, (date and date("%m/%d %H:%M") or "") .. " bar slot " .. slot .. ": could not place " .. nm .. " rank " .. tostring(nrank))
@@ -113,6 +118,11 @@ function R.Bars(force, show)
     end
   end
   for nm, top in pairs(known) do d.seen[nm] = top end
+  d.seenId = d.seenId or {}      -- the highest known spell of every name on the bars, for spells without a rank number
+  for slot = 1, 180 do
+    local kind, id = A.Safe(_G.GetActionInfo, slot)
+    if kind == "spell" and type(id) == "number" and not A.IsSecret(id) then local nm = spellNameRank(id); local nid = nm and topId(nm); if nm and nid then d.seenId[nm] = nid end end
+  end
   if moved > 0 then say(moved == 1 and "One action bar spell moved up to the rank you just learned." or (moved .. " action bar spells moved up to the ranks you just learned.")) end
   if moved == 0 and show then say("Your action bars already hold the highest ranks you know.") end
   return moved
@@ -168,6 +178,20 @@ function R.Status()
   local nm = 0
   for i = 1, (select(1, _G.GetNumMacros and _G.GetNumMacros()) or 0) + 0 do nm = nm + 1 end
   L[#L + 1] = ("action bars: move spells to new ranks %s, ranks remembered %s"):format(tostring(get("bars") ~= false), tostring(db().seen ~= nil))
+  -- 5.0.792: what the check sees on the bars, so a spell that did not move shows why
+  local bars, shown = 0, 0
+  if _G.GetActionInfo then for slot = 1, 180 do
+    local kind, id = A.Safe(_G.GetActionInfo, slot)
+    if kind == "spell" and type(id) == "number" and not A.IsSecret(id) then
+      bars = bars + 1
+      local nm, rank = spellNameRank(id); local top = nm and known[nm]; local nid = nm and topId(nm)
+      if nm and ((rank and top and top > rank) or (nid and nid ~= id) or not rank) and shown < 30 then
+        shown = shown + 1
+        L[#L + 1] = ("  slot %d: %s  bar rank %s (spell %d)  highest known rank %s (spell %s)  remembered %s"):format(slot, nm, tostring(rank), id, tostring(top), tostring(nid), tostring(db().seen and db().seen[nm]))
+      end
+    end
+  end end
+  L[#L + 1] = ("bar spells: %d, of them behind or without a rank number: %d (listed above)"):format(bars, shown)
   L[#L + 1] = "recent changes (macros and bars):"
   for _, l in ipairs(db().log) do L[#L + 1] = "  " .. l end
   if #db().log == 0 then L[#L + 1] = "  none yet" end
