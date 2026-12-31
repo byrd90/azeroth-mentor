@@ -27,7 +27,8 @@ end
 
 -- ---------- cards: one call gives a card its window options, tooltip, Minimal, line on/off and right-click snooze ----------
 --   ns.Dock.Show("bags", { icon = path, title = "Bags", rows = { { type = "free", text = "12 slots free" } }, buttons = { { "Review", fn } }, cast = { label = "Summon Imp", spell = "Summon Imp" }, tip = "what it is", lineTypes = { { key = "free", label = "Free slots" } } })
-ns.Settings.Define("dock", { { key = "mousenav", default = true, kind = "check", label = "Mouse 4 / 5", tip = "Mouse button 4 goes Back and button 5 goes Forward in the Mentor window, only while the pointer is over it (it takes those two buttons from the game for that time and gives them back when you move away). Not used in combat." }, { key = "chattile", default = true, kind = "check", label = "Chat tile", tip = "A tile on the dock that opens and closes the Claude chat. It appears once you have used the chat, and shows a ! when an answer is waiting.", section = "Dock" }, { key = "labtile", default = false, kind = "check", label = "Rotation Lab tile", tip = "A Rotation Lab tile on the dock (recording state, lab session card). Off by default; the Lab still opens from the menu.", section = "Dock" }, { key = "cardtips", default = false, kind = "check", label = "Card tooltips", tip = "A tooltip when you point at an open card (what it is, right-click to snooze). Off: cards stay clear of tooltips; dock icons keep theirs.", section = "Dock" }, { key = "hide46", default = true, kind = "check", label = "Hide the Azeroth Mentor 4.6 dock and cards", tip = "When 4.6 is installed too, its dock and cards would double what this dock shows. On: they stay hidden (4.6 itself is not changed).", section = "Dock" }, { key = "menu", default = true, kind = "check", label = "Menu", tip = "Right-click menu on dock icons. It shows the places that go with a card (repair, trainer, vendor and so on) with an arrow to the nearest one, and Snooze. On the Mentor icon it lists every place. Off: right-click snoozes right away.", section = "Dock" }, { key = "snoozeMins", default = 30, kind = "slider", min = 5, max = 240, step = 5, label = "Snooze", tip = "Snooze a card for (minutes). Right-click any card or its dock icon to snooze it.", section = "Dock" } })
+ns.Settings.Define("dock", { { key = "mousenav", default = true, kind = "check", label = "Mouse 4 / 5", tip = "Mouse button 4 goes Back and button 5 goes Forward in the Mentor window, only while the pointer is over it (it takes those two buttons from the game for that time and gives them back when you move away). Not used in combat." }, { key = "chattile", default = true, kind = "check", label = "Chat tile", tip = "A tile on the dock that opens and closes the Claude chat. It appears once you have used the chat, and shows a ! when an answer is waiting.", section = "Dock" }, { key = "labtile", default = false, kind = "check", label = "Rotation Lab tile", tip = "A Rotation Lab tile on the dock (recording state, lab session card). Off by default; the Lab still opens from the menu.", section = "Dock" }, { key = "cardtips", default = false, kind = "check", label = "Card tooltips", tip = "A tooltip when you point at an open card (what it is, right-click to snooze). Off: cards stay clear of tooltips; dock icons keep theirs.", section = "Dock" }, { key = "hide46", default = true, kind = "check", label = "Hide the Azeroth Mentor 4.6 dock and cards", tip = "When 4.6 is installed too, its dock and cards would double what this dock shows. On: they stay hidden (4.6 itself is not changed).", section = "Dock" }, { key = "split", default = true, kind = "check", label = "Docks", tip = "On: cards are split over several docks that belong together (Combat, Bags, World and the Mentor dock), each movable with its own options. Off: one dock holds everything. Any card can be moved to any dock: Shift+right-click its icon." },
+  { key = "menu", default = true, kind = "check", label = "Menu", tip = "Right-click menu on dock icons. It shows the places that go with a card (repair, trainer, vendor and so on) with an arrow to the nearest one, and Snooze. On the Mentor icon it lists every place. Off: right-click snoozes right away.", section = "Dock" }, { key = "snoozeMins", default = 30, kind = "slider", min = 5, max = 240, step = 5, label = "Snooze", tip = "Snooze a card for (minutes). Right-click any card or its dock icon to snooze it.", section = "Dock" } })
 local function plainTip(t) return tostring(t or "") end   -- colour codes are fine in a game tooltip
 local function tipLine(t, icon)    -- a tooltip line keeps its colour codes; an item link becomes its [Name]; the line's icon goes in front
   if t ~= nil and ns.Api and ns.Api.IsSecret and ns.Api.IsSecret(t) then t = "?" end   -- a secret string cannot be searched or joined
@@ -360,37 +361,94 @@ local SIZES = { { "Small", 26 }, { "Medium", 32 }, { "Large", 40 } }
 local function dcfg() return ns.Window.cfg("dock") end
 local PRE = { { "Row", "right", 32, nil, nil }, { "Column", "down", 32, nil, nil }, { "Compact", "right", 26, 2, true }, { "Roomy", "right", 40, 8, nil }, { "Grid", "right", 32, nil, nil, 4 } }   -- dock presets: name, opens, icon size, gap, no title
 
-local function dir() local d = dcfg().dir; return CORNER[d] and d or "right" end
-local function isz() local n = tonumber(dcfg().iconSz); return n and math.max(20, math.min(48, n)) or 32 end
+local function fcfg(f) return f and f.am5cfg and f.am5cfg() or dcfg() end      -- each dock keeps its own look and place
+local function dir(c) local d = (c or dcfg()).dir; return CORNER[d] and d or "right" end
+local function isz(c) local n = tonumber((c or dcfg()).iconSz); return n and math.max(20, math.min(48, n)) or 32 end
+-- ---------- 5.0.807: more than one dock. Cards are split over docks that belong together; any card can be moved to any dock, docks can be added, named and removed ----------
+local DEF_DOCKS = { { id = "combat", name = "Combat" }, { id = "bags", name = "Bags" }, { id = "world", name = "World" } }
+local DEF_OF = {}
+for id, str in pairs({
+  combat = "stones manacoach eatbar petcare pet dpet demon reagents partybuffs partytarget partyup coachtarget combatrecap enemyplayer nemesis revive unitstats checks boosts sleepbag pvpzone deadvice groupwins dungeoninfo",
+  bags = "bags bagslots sell lootcard openall gearstatus upgequip upgrades vendorshop vendorlookup buyplan supply worthzone gem mail mailexpire mailknown mailwarn altitems wanted share",
+  world = "questpick questwait smartfp smartrare rarecard travel gatherturn fishlog craft trainer levelup talents" }) do for k in str:gmatch("%S+") do DEF_OF[k] = id end end
+function K.Docks() local c = dcfg(); return type(c.docks) == "table" and c.docks or DEF_DOCKS end
+local function dockById(id) for _, d in ipairs(K.Docks()) do if d.id == id then return d end end end
+local function cardKey(key) return (tostring(key):gsub("^craft_.*", "craft")) end
+function K.DockOf(key)
+  local c = dcfg(); if ns.Settings.Get("dock", "split") == false then return "main" end
+  key = cardKey(key)
+  local w = type(c.where) == "table" and c.where[key] or DEF_OF[key]
+  return (w and w ~= "main" and dockById(w)) and w or "main"
+end
+function K.MoveCard(key, id) local c = dcfg(); c.where = type(c.where) == "table" and c.where or {}; c.where[cardKey(key)] = id; ns.Settings.Set("dock", "split", true); K.Layout() end
+local function ownDocks() local c = dcfg(); if type(c.docks) ~= "table" then c.docks = {}; for i, d in ipairs(DEF_DOCKS) do c.docks[i] = { id = d.id, name = d.name } end end return c.docks end
+function K.AddDock(name)
+  local t = ownDocks(); local n = 1; while dockById("d" .. n) do n = n + 1 end
+  t[#t + 1] = { id = "d" .. n, name = name or ("Dock " .. (#t + 2)) }; ns.Settings.Set("dock", "split", true); return t[#t].id
+end
+function K.RemoveDock(id) local t = ownDocks(); for i, d in ipairs(t) do if d.id == id then table.remove(t, i); break end end K.Layout() end      -- its cards go back to the Mentor dock
+function K.RenameDock(id, name) name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 16); if name == "" then return end ownDocks(); local d = dockById(id); if d then d.name = name end K.Layout() end
+function K.ResetDocks() local c = dcfg(); c.docks, c.where = nil, nil; ns.Settings.Set("dock", "split", true); for id, fr in pairs(K.docks or {}) do if id ~= "main" then local fc = fr.am5cfg(); fc.cx, fc.cy = nil, nil end end K.Layout() end
+function K.DockStatus()
+  local c, t = dcfg(), {}
+  for _, d in ipairs(K.Docks()) do local fr = K.docks and K.docks[d.id]; t[#t + 1] = ("%s (%s%s)"):format(d.name, fr and fr:IsShown() and "shown" or "empty", fr and fr.am5cfg().cx and ", moved" or "") end
+  local n = 0; for _ in pairs(type(c.where) == "table" and c.where or {}) do n = n + 1 end
+  return ("Docks: %s | extra docks: %s | cards you moved: %d"):format(ns.Settings.Get("dock", "split") == false and "one bar" or "split", #t > 0 and table.concat(t, ", ") or "none", n)
+end
+function K.DockName(id) if id == "main" then return "Mentor" end local d = dockById(id); return d and d.name or "Mentor" end
+function K.CycleCard(key)      -- to the next dock in order: Mentor, then each extra dock
+  local ids = { "main" }; for _, d in ipairs(K.Docks()) do ids[#ids + 1] = d.id end
+  local here, n = K.DockOf(key), 1; for i, id in ipairs(ids) do if id == here then n = i end end
+  K.MoveCard(key, ids[n % #ids + 1])
+end
+function K.DockReport()
+  local L = { "Docks check, Azeroth Mentor " .. tostring(ns.version or ""), K.DockStatus(), "" }
+  for _, key in ipairs(K.Cards()) do local t = K.Info(key); L[#L + 1] = ("%-14s %-28s -> %s%s"):format(tostring(key), tostring(t or ""), K.DockName(K.DockOf(key)), K.IsOff(key) and " (card off)" or "") end
+  return table.concat(L, "\n")
+end
+-- the Move menu: every dock but the one the card is on, and New dock
+local function moveRows(key)
+  local here, rows = K.DockOf(key), {}
+  local function row(id, name) if id ~= here then rows[#rows + 1] = { name, "Interface\\Icons\\INV_Misc_Bag_08", function() K.MoveCard(key, id) end, "Moves this card to the " .. name .. " dock." } end end
+  row("main", "Mentor"); for _, d in ipairs(K.Docks()) do row(d.id, d.name) end
+  rows[#rows + 1] = { "New dock", "Interface\\Icons\\INV_Misc_Bag_10", function() K.MoveCard(key, K.AddDock()) end, "Makes a new dock and puts this card on it. Name it in its cog options." }
+  return rows
+end
+local function moveMenu(tile, key, title) if ns.Places and ns.Places.DockMenu then ns.Places.DockMenu(tile, "Move " .. tostring(title or ""), {}, moveRows(key)) end end
+local function moveRow(tile, key, title) return { "Move", "Interface\\Icons\\INV_Misc_Bag_08", function() ns.Sched.After(.05, function() moveMenu(tile, key, title) end) end, "Moves this card to another dock." } end
 -- cards that never get a dock tile: closing them is final (the welcome offer and the short tips)
 local function plain(t) if t ~= nil and ns.Api and ns.Api.IsSecret and ns.Api.IsSecret(t) then return "?" end t = tostring(t or ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""); return t end   -- an item link becomes its [Name]
-local function place()
-  local f, c = K.frame, dcfg(); if not f then return end
+local function place(f)
+  f = f or K.frame; if not f or f.am5moving then return end
+  local c = fcfg(f)
   local sc = tonumber(c.scale) or 1
   f:ClearAllPoints()
-  if type(c.cx) == "number" and type(c.cy) == "number" then f:SetPoint(CORNER[dir()], UIParent, "BOTTOMLEFT", c.cx / sc, c.cy / sc)
+  if type(c.cx) == "number" and type(c.cy) == "number" then f:SetPoint(CORNER[dir(c)], UIParent, "BOTTOMLEFT", c.cx / sc, c.cy / sc)
+  elseif f ~= K.frame then      -- an extra dock you have not moved sits under the Mentor dock (beside it when that one is a column)
+    local md = dir()
+    if md == "down" or md == "up" then f:SetPoint("TOPLEFT", K.frame, "TOPRIGHT", 4 + (f.am5off or 0), 0) else f:SetPoint("TOPLEFT", K.frame, "BOTTOMLEFT", 0, -4 - (f.am5off or 0)) end
   else
     local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-    if type(w) == "number" and type(h) == "number" then f:SetPoint(CORNER[dir()], UIParent, "BOTTOMLEFT", (w / 2 - 110) / sc, (h - 30) / sc) else f:SetPoint("TOP", UIParent, "TOP", 0, -30) end
+    if type(w) == "number" and type(h) == "number" then f:SetPoint(CORNER[dir(c)], UIParent, "BOTTOMLEFT", (w / 2 - 110) / sc, (h - 30) / sc) else f:SetPoint("TOP", UIParent, "TOP", 0, -30) end
   end
 end
-local function saveCorner(newDir)
-  local f, c = K.frame, dcfg()
+local function saveCorner(newDir, f)
+  f = f or K.frame; local c = fcfg(f)
   local l, r, t, b, sc = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom(), tonumber(c.scale) or 1
-  c.dir = newDir or dir()
+  c.dir = newDir or dir(c)
   if type(l) == "number" and type(r) == "number" and type(t) == "number" and type(b) == "number" then
     local k = CORNER[c.dir]
     c.cx = (k == "TOPRIGHT" and r or l) * sc; c.cy = (k == "BOTTOMLEFT" and b or t) * sc
   end
 end
 -- 5.0.487: the dock keeps the spot you gave it. If anything moved it away from the saved corner (another addon's layout, a screen or scale change, a reload of the UI), it goes back.
-local function drifted()
-  local f, c = K.frame, dcfg()
+local function drifted(f)
+  f = f or K.frame; local c = fcfg(f)
   if not f or type(c.cx) ~= "number" or type(c.cy) ~= "number" or f.am5moving then return false end
   local sc = tonumber(c.scale) or 1
   local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
   if type(l) ~= "number" or type(r) ~= "number" or type(t) ~= "number" or type(b) ~= "number" then return false end
-  local k = CORNER[dir()]
+  local k = CORNER[dir(c)]
   local x = (k == "TOPRIGHT" and r or l) * sc; local y = (k == "BOTTOMLEFT" and b or t) * sc
   return math.abs(x - c.cx) > 3 or math.abs(y - c.cy) > 3
 end
@@ -428,102 +486,19 @@ local function tile(f, n)
   b.bt = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.bt:SetPoint("CENTER", b.bd, "CENTER"); b.bt:SetTextColor(1, 1, 1)
   b.bt.am5keep = true      -- the badge picks its own font (below)
   do local face = (_G.GameFontHighlightSmall and _G.GameFontHighlightSmall:GetFont()) or _G.STANDARD_TEXT_FONT; if face then b.bt:SetFont(face, 11, "OUTLINE") end end   -- white outlined text on a dark tag: crisp on any icon
-  b:SetScript("OnEnter", function(s) s.hot = true; local r, g, bl = ns.Theme.C("btnHot"); s.bg:SetColorTexture(r, g, bl, 1); tileTip(s); if n == 1 and ns.Modules.IsOn("launcher") then ns.Launcher.Trigger(s) end end)
+  b:SetScript("OnEnter", function(s) s.hot = true; local r, g, bl = ns.Theme.C("btnHot"); s.bg:SetColorTexture(r, g, bl, 1); tileTip(s); if n == 1 and f == K.frame and ns.Modules.IsOn("launcher") then ns.Launcher.Trigger(s) end end)
   b:SetScript("OnLeave", function(s) s.hot = nil; if s.paintBg then s.paintBg(s) end if GameTooltip then GameTooltip:Hide() end end)
   b:SetScript("OnClick", function(s, btn) if btn == "RightButton" then if s.onRight then s.onRight(s) end elseif s.onClick then s.onClick(s) end end)
-  b:SetScript("OnDragStart", function() if not dcfg().locked then f.am5moving = true; f:StartMoving() end end)
-  b:SetScript("OnDragStop", function() f:StopMovingOrSizing(); f.am5moving = nil; saveCorner(); place() end)
+  b:SetScript("OnDragStart", function() if not fcfg(f).locked then f.am5moving = true; f:StartMoving() end end)
+  b:SetScript("OnDragStop", function() f:StopMovingOrSizing(); f.am5moving = nil; saveCorner(nil, f); place(f) end)
   f.it[n] = b; return b
 end
--- 4.6 (if its Lua is loaded) draws MentorNextDock and MentorNextCard_*: hidden and kept hidden.
-local lastSweep = 0
-local function keepHidden(fr) if not fr.am5hid then fr.am5hid = true; fr:HookScript("OnShow", function(x) if ns.Settings.Get("dock", "hide46") then x:Hide() end end) end if ns.Settings.Get("dock", "hide46") then fr:Hide() end end
-function K.HideOld(force)
-  local t = ns.Api.Now(); if not force and t - lastSweep < 10 then return end
-  lastSweep = t
-  pcall(function()
-    local d = _G["Mentor" .. "Next" .. "Dock"]; if d and d.HookScript then keepHidden(d) end
-    local fr = d and _G.EnumerateFrames and EnumerateFrames()
-    local n = 0
-    while fr and n < 20000 do
-      n = n + 1
-      local nm = fr.GetName and ns.Api.Str(ns.Api.Safe(fr.GetName, fr))      -- 5.0.636: read safely (a protected frame can refuse or answer with a hidden value)
-      if type(nm) == "string" and nm:sub(1, 15) == ("Mentor" .. "Next" .. "Card_") and fr.HookScript then keepHidden(fr) end
-      fr = EnumerateFrames(fr)
-    end
-  end)
-end
-function K.Layout()
-  K.HideOld()
-  local f = K.frame; if not f then return end
-  local c = dcfg()
+-- draws one dock: its tiles, title strip, size and look, from that dock's own settings
+local function draw(f, list, c)
   f:SetScale(tonumber(c.scale) or 1); f:SetAlpha(tonumber(c.alpha) or 1)
-  if c.hidden then f:Hide() else f:Show() end
-  local sz, gap, d = isz(), tonumber(c.gap) or 5, dir()
+  local sz, gap, d = isz(c), tonumber(c.gap) or 5, dir(c)
   local vert = (d == "down" or d == "up")
   local cols = (not vert) and tonumber(c.cols) or nil   -- Grid preset: rows of this many tiles
-  local list = {}
-  -- 1. the Mentor mark: it opens the window; right-click hides the dock
-  list[#list + 1] = { mark = true, title = "Azeroth Mentor " .. tostring(ns.version or ""), lines = { "Opens Azeroth Mentor." }, hint = "Click: open. Drag: move the dock. Right-click: " .. (menuOn() and "find a place, or hide the dock." or "hide the dock (/am5 dock brings it back)."),
-    onClick = function() ns.Shell.Toggle() end, onRight = function(s)
-      local function hide() c.hidden = true; K.Layout() end
-      if menuOn() then ns.Places.DockMenu(s, "Find", kindsOf(ALL), { { "Hide", "Interface\\Icons\\Spell_Nature_Invisibilty", hide, "Hides the dock. /am5 dock brings it back." } }) else hide() end
-    end }
-  if not c.mini then
-    if ns.DevUI and ns.DevUI() then list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Note_06", title = "Bug report", lines = { "Opens one text with the version, errors, dev report and your test marks. Click, Ctrl+A, Ctrl+C." }, onClick = function() K.BugReport() end } end
-    local ch = AzerothMentor5DB and AzerothMentor5DB.chat      -- 5.0.731: opens the Claude chat; only for someone who has used it (it needs the helper on the PC)
-    if ch and ch.log and #ch.log > 0 and ns.Modules.IsOn("chat") and ns.Settings.Get("dock", "chattile") ~= false then
-      list[#list + 1] = { icon = "Interface\\Icons\\INV_Letter_15", title = "Chat", lines = { ch.unread and "A new answer is waiting." or "Opens the Claude chat." }, badge = ch.unread and "!" or nil, hint = "Click: open or close the chat.",
-        onClick = function() if ns.Modules.Load("chat") and ns.Chat then ns.Chat.Toggle(); K.Layout() end end }
-    end
-    if not ns.Settings.Get("dock", "labtile") then
-    elseif ns.Modules.IsOn("lab") then
-      local rec = ns.Lab and ns.Lab.Recording and ns.Lab.Recording()
-      list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Spyglass_02", title = "Rotation Lab", lines = ns.Lab and ns.Lab.Tip and ns.Lab.Tip() or { rec and "A test is running: fights are being measured." or "Opens the Rotation Lab: tests, recordings, rules learned." }, badge = rec and "REC" or nil, tint = rec and { 1, .45, .45 } or nil,
-        hint = "Click: the lab session card (or the Lab when there is none). Right-click: start or stop the test.",
-        onClick = function()
-          local lc = cards.labsession
-          if lc and lc.spec and not K.IsOff("labsession") then K.Reopen("labsession")
-          elseif ns.Modules.Load("lab") and ns.Lab then ns.Lab.Open() end
-        end, onRight = function() if ns.Modules.Load("lab") and ns.Lab then ns.Lab.Toggle() end end }
-    elseif ns.FeatureOn("lab") then list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Spyglass_02", title = "Rotation Lab test", lines = { "Dev mode only. Switch the Rotation Lab module on to use it." }, onClick = function() K.LabTest() end } end
-  end
-  -- 2. one tile per card that is hidden or snoozed: click shows it, right-click snoozes it
-  local grp
-  for _, key in ipairs(order) do
-    local cd = cards[key]
-    if cd and cd.spec and not NODOCK[key] and not cd.spec.nodock and not K.IsOff(key) and not (cd.win and cd.win:IsShown()) and not (key == "labsession" and ns.Modules.IsOn("lab")) then   -- the Lab tile is the lab session card's tile too
-      local sp, snz = cd.spec, K.IsSnoozed(key)
-      if key:find("^craft_") then      -- 5.0.325: every profession card shares ONE Professions tile; its tooltip splits them, a click opens them all
-        local g = grp or { icon = sp.icon, keys = {}, lines = {}, n = 0, snz = true }; grp = g
-        g.keys[#g.keys + 1] = key; g.snz = g.snz and snz
-        g.lines[#g.lines + 1] = "|cffffd060" .. plain(sp.title or key) .. "|r"
-        for i, r in ipairs(sp.rows or {}) do if i > 4 then g.lines[#g.lines + 1] = ("  + %d more"):format(#sp.rows - 4); break end g.lines[#g.lines + 1] = "  " .. tipLine(r.text, r.icon) end
-        g.n = g.n + #(sp.rows or {})
-      else
-      local lines = {}
-      for i, r in ipairs(sp.rows or {}) do if i > 10 then lines[#lines + 1] = ("+ %d more"):format(#sp.rows - 10); break end lines[#lines + 1] = tipLine(r.text, r.icon) end   -- colours and the line's icon stay in the tooltip
-      if sp.tipFn then local okf, tl = pcall(sp.tipFn, false); if okf and type(tl) == "table" then lines = {}; for i, l in ipairs(tl) do if i > 8 then break end if type(l) == "table" then lines[#lines + 1] = tipLine(l.text, l.icon) else lines[#lines + 1] = tipLine(l) end end end end
-      if #lines == 0 and sp.tip then lines[1] = sp.tip end
-      list[#list + 1] = { icon = sp.icon or "Interface\\Icons\\INV_Misc_QuestionMark", title = plain(sp.title or key), lines = lines, dim = snz, tint = sp.tint, alert = (not snz) and sp.alert or nil, badge = (c.badges ~= false and not c.mini) and (sp.badge or ((not sp.nobadge) and (#(sp.rows or {}) > 1) and #sp.rows) or nil) or nil,
-        hint = (FIND[key] and menuOn()) and ((snz and "Snoozed. Click to wake it." or "Click: show.") .. " Right-click: find a place, or snooze.") or snz and "Snoozed. Click to wake it. Right-click: snooze again." or ("Click: show. Right-click: snooze " .. tostring(ns.Settings.Get("dock", "snoozeMins")) .. " min."),
-        onClick = function() K.Reopen(key) end, onRight = function(s)
-          if FIND[key] and menuOn() then ns.Places.DockMenu(s, plain(sp.title or key), kindsOf(FIND[key]), { snoozeRow(function() K.Snooze(key) end) }) else K.Snooze(key) end
-        end }
-      end
-    end
-  end
-  if grp then
-    local keys = grp.keys
-    list[#list + 1] = { icon = "Interface\\Icons\\Trade_BlackSmithing", title = "Professions", lines = grp.lines, dim = grp.snz, badge = grp.n > 0 and grp.n or nil,
-      hint = "Click: show every profession card. Right-click: " .. (menuOn() and "find a trainer, or snooze them." or "snooze them."),
-      onClick = function() for _, k in ipairs(keys) do K.Reopen(k) end end, onRight = function(s)
-        local function snooze() for _, k in ipairs(keys) do K.Snooze(k) end end
-        if menuOn() then ns.Places.DockMenu(s, "Professions", { "prof", "supply", "auction" }, { snoozeRow(snooze) }) else snooze() end
-      end }
-  end
-  -- 3. the cog: the same options popup every window has, plus the dock's own rows
-  list[#list + 1] = { cog = true, title = "Dock options", lines = { "Size, opacity, lock, minimal, which way it opens." }, onClick = function(s) ns.Window.Options(f) end }
   f.it = f.it or {}
   local th = c.notitle and 0 or 14          -- the title strip above the tiles (Title bar in the ... options)
   for i, it in ipairs(list) do
@@ -587,10 +562,10 @@ function K.Layout()
   local len = 10 + (cols and math.min(#list, cols) or #list) * (sz + gap) - gap - ((not cols) and list[#list].cog and (sz - math.floor(sz * .75)) or 0)
   local gridH = cols and (math.ceil(#list / cols) - 1) * (sz + gap) or 0
   if not f.cap then f.cap = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); f.cap:SetPoint("TOPLEFT", 6, -3); ns.Theme.Watch(f.cap, function(t) t:SetTextColor(ns.Theme.C("accent")) end) end
-  f.cap:SetShown(th > 0); f.cap:SetText("Azeroth Mentor"); if (tonumber(f.cap:GetStringWidth()) or 80) + 12 > (vert and sz + 10 or len) then f.cap:SetText("AM") end
+  f.cap:SetShown(th > 0); f.cap:SetText(f.capText or "Azeroth Mentor"); if (tonumber(f.cap:GetStringWidth()) or 80) + 12 > (vert and sz + 10 or len) then f.cap:SetText(f.capText and f.capText:sub(1, 3) or "AM") end
   local W0 = vert and sz + 10 or len
   if vert then f:SetSize(math.max(W0, th > 0 and 36 or 0), len + th) else f:SetSize(len, sz + 10 + th + gridH) end
-  local dc = dcfg(); f.edge:SetShown(not dc.noborder); f.bg:SetShown(not dc.nobg)
+  local dc = c; f.edge:SetShown(not dc.noborder); f.bg:SetShown(not dc.nobg)
   -- 5.0.797 look: a soft shine across the top of the bar, an accent glow line along its bottom, and thin dividers that set the Mentor mark and the cog apart from the cards
   if f.gloss then
     local ar, ag, ab = ns.Theme.C("accent")
@@ -598,7 +573,7 @@ function K.Layout()
     local half = math.max(8, math.ceil(((tonumber(f:GetWidth()) or 100) - 20) / 2))
     f.glowL:SetWidth(half); f.glowR:SetWidth(half); ns.Window.Grad(f.glowL, "H", ar, ag, ab, 0, ar, ag, ab, .85); ns.Window.Grad(f.glowR, "H", ar, ag, ab, .85, ar, ag, ab, 0)
     f.glowL:SetShown(not dc.nobg); f.glowR:SetShown(not dc.nobg)
-    local flat = (d == "right" or d == "left") and not cols and #list >= 3
+    local flat = f == K.frame and (d == "right" or d == "left") and not cols and #list >= 3
     local lr, lg, lb = ns.Theme.C("line")
     for n, dv in ipairs(f.divs) do
       dv:SetShown(flat); dv:SetColorTexture(lr + (ar - lr) * .5, lg + (ag - lg) * .5, lb + (ab - lb) * .5, .8); dv:SetSize(1, math.max(8, sz - 10)); dv:ClearAllPoints()
@@ -607,14 +582,129 @@ function K.Layout()
     end
   end      -- Background and Border in the ... options
 end
-
-function K.ShowDock() local c = dcfg(); c.hidden = nil; K.Layout() end     -- NOT named Show: K.Show(key, spec) is the card function
-
-ns.Ev.On("PLAYER_LOGIN", "dock", function()
+-- 4.6 (if its Lua is loaded) draws MentorNextDock and MentorNextCard_*: hidden and kept hidden.
+local lastSweep = 0
+local function keepHidden(fr) if not fr.am5hid then fr.am5hid = true; fr:HookScript("OnShow", function(x) if ns.Settings.Get("dock", "hide46") then x:Hide() end end) end if ns.Settings.Get("dock", "hide46") then fr:Hide() end end
+function K.HideOld(force)
+  local t = ns.Api.Now(); if not force and t - lastSweep < 10 then return end
+  lastSweep = t
+  pcall(function()
+    local d = _G["Mentor" .. "Next" .. "Dock"]; if d and d.HookScript then keepHidden(d) end
+    local fr = d and _G.EnumerateFrames and EnumerateFrames()
+    local n = 0
+    while fr and n < 20000 do
+      n = n + 1
+      local nm = fr.GetName and ns.Api.Str(ns.Api.Safe(fr.GetName, fr))      -- 5.0.636: read safely (a protected frame can refuse or answer with a hidden value)
+      if type(nm) == "string" and nm:sub(1, 15) == ("Mentor" .. "Next" .. "Card_") and fr.HookScript then keepHidden(fr) end
+      fr = EnumerateFrames(fr)
+    end
+  end)
+end
+function K.Layout()
+  K.HideOld()
+  local f = K.frame; if not f then return end
   local c = dcfg()
-  ns.Sched.After(6, function() K.HideOld(true) end); ns.Sched.After(20, function() K.HideOld(true) end)
-  local f = CreateFrame("Frame", "AM5Dock", UIParent); f:SetSize(150, 42); f:SetFrameStrata("MEDIUM"); f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
-  f.key = "dock"; f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); f.title:SetText("Dock"); f.title:Hide()   -- the options popup reads the window's key and title
+  if c.hidden then f:Hide() else f:Show() end
+  local list, per = {}, {}
+  local function L(key) local id = K.DockOf(key); if id == "main" then return list end per[id] = per[id] or {}; return per[id] end
+  -- 1. the Mentor mark: it opens the window; right-click hides the dock
+  list[#list + 1] = { mark = true, title = "Azeroth Mentor " .. tostring(ns.version or ""), lines = { "Opens Azeroth Mentor." }, hint = "Click: open. Drag: move the dock. Right-click: " .. (menuOn() and "find a place, or hide the dock." or "hide the dock (/am5 dock brings it back)."),
+    onClick = function() ns.Shell.Toggle() end, onRight = function(s)
+      local function hide() c.hidden = true; K.Layout() end
+      if menuOn() then ns.Places.DockMenu(s, "Find", kindsOf(ALL), { { "Hide", "Interface\\Icons\\Spell_Nature_Invisibilty", hide, "Hides the dock. /am5 dock brings it back." } }) else hide() end
+    end }
+  if not c.mini then
+    if ns.DevUI and ns.DevUI() then list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Note_06", title = "Bug report", lines = { "Opens one text with the version, errors, dev report and your test marks. Click, Ctrl+A, Ctrl+C." }, onClick = function() K.BugReport() end } end
+    local ch = AzerothMentor5DB and AzerothMentor5DB.chat      -- 5.0.731: opens the Claude chat; only for someone who has used it (it needs the helper on the PC)
+    if ch and ch.log and #ch.log > 0 and ns.Modules.IsOn("chat") and ns.Settings.Get("dock", "chattile") ~= false then
+      list[#list + 1] = { icon = "Interface\\Icons\\INV_Letter_15", title = "Chat", lines = { ch.unread and "A new answer is waiting." or "Opens the Claude chat." }, badge = ch.unread and "!" or nil, hint = "Click: open or close the chat.",
+        onClick = function() if ns.Modules.Load("chat") and ns.Chat then ns.Chat.Toggle(); K.Layout() end end }
+    end
+    if not ns.Settings.Get("dock", "labtile") then
+    elseif ns.Modules.IsOn("lab") then
+      local rec = ns.Lab and ns.Lab.Recording and ns.Lab.Recording()
+      list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Spyglass_02", title = "Rotation Lab", lines = ns.Lab and ns.Lab.Tip and ns.Lab.Tip() or { rec and "A test is running: fights are being measured." or "Opens the Rotation Lab: tests, recordings, rules learned." }, badge = rec and "REC" or nil, tint = rec and { 1, .45, .45 } or nil,
+        hint = "Click: the lab session card (or the Lab when there is none). Right-click: start or stop the test.",
+        onClick = function()
+          local lc = cards.labsession
+          if lc and lc.spec and not K.IsOff("labsession") then K.Reopen("labsession")
+          elseif ns.Modules.Load("lab") and ns.Lab then ns.Lab.Open() end
+        end, onRight = function() if ns.Modules.Load("lab") and ns.Lab then ns.Lab.Toggle() end end }
+    elseif ns.FeatureOn("lab") then list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Spyglass_02", title = "Rotation Lab test", lines = { "Dev mode only. Switch the Rotation Lab module on to use it." }, onClick = function() K.LabTest() end } end
+  end
+  -- 2. one tile per card that is hidden or snoozed: click shows it, right-click snoozes it
+  local grp
+  for _, key in ipairs(order) do
+    local cd = cards[key]
+    if cd and cd.spec and not NODOCK[key] and not cd.spec.nodock and not K.IsOff(key) and not (cd.win and cd.win:IsShown()) and not (key == "labsession" and ns.Modules.IsOn("lab")) then   -- the Lab tile is the lab session card's tile too
+      local sp, snz = cd.spec, K.IsSnoozed(key)
+      if key:find("^craft_") then      -- 5.0.325: every profession card shares ONE Professions tile; its tooltip splits them, a click opens them all
+        local g = grp or { icon = sp.icon, keys = {}, lines = {}, n = 0, snz = true }; grp = g
+        g.keys[#g.keys + 1] = key; g.snz = g.snz and snz
+        g.lines[#g.lines + 1] = "|cffffd060" .. plain(sp.title or key) .. "|r"
+        for i, r in ipairs(sp.rows or {}) do if i > 4 then g.lines[#g.lines + 1] = ("  + %d more"):format(#sp.rows - 4); break end g.lines[#g.lines + 1] = "  " .. tipLine(r.text, r.icon) end
+        g.n = g.n + #(sp.rows or {})
+      else
+      local lines = {}
+      for i, r in ipairs(sp.rows or {}) do if i > 10 then lines[#lines + 1] = ("+ %d more"):format(#sp.rows - 10); break end lines[#lines + 1] = tipLine(r.text, r.icon) end   -- colours and the line's icon stay in the tooltip
+      if sp.tipFn then local okf, tl = pcall(sp.tipFn, false); if okf and type(tl) == "table" then lines = {}; for i, l in ipairs(tl) do if i > 8 then break end if type(l) == "table" then lines[#lines + 1] = tipLine(l.text, l.icon) else lines[#lines + 1] = tipLine(l) end end end end
+      if #lines == 0 and sp.tip then lines[1] = sp.tip end
+      local LL = L(key)
+      LL[#LL + 1] = { icon = sp.icon or "Interface\\Icons\\INV_Misc_QuestionMark", title = plain(sp.title or key), lines = lines, dim = snz, tint = sp.tint, alert = (not snz) and sp.alert or nil, badge = (c.badges ~= false and not c.mini) and (sp.badge or ((not sp.nobadge) and (#(sp.rows or {}) > 1) and #sp.rows) or nil) or nil,
+        hint = (FIND[key] and menuOn()) and ((snz and "Snoozed. Click to wake it." or "Click: show.") .. " Right-click: find a place, snooze, or move it to another dock.") or (snz and "Snoozed. Click to wake it. Right-click: snooze again." or ("Click: show. Right-click: snooze " .. tostring(ns.Settings.Get("dock", "snoozeMins")) .. " min.")) .. " Shift+right-click: move it to another dock.",
+        onClick = function() K.Reopen(key) end, onRight = function(s)
+          if _G.IsShiftKeyDown and _G.IsShiftKeyDown() then moveMenu(s, key, plain(sp.title or key))
+          elseif FIND[key] and menuOn() then ns.Places.DockMenu(s, plain(sp.title or key), kindsOf(FIND[key]), { snoozeRow(function() K.Snooze(key) end), moveRow(s, key, plain(sp.title or key)) }) else K.Snooze(key) end
+        end }
+      end
+    end
+  end
+  if grp then
+    local keys = grp.keys
+    local LL = L("craft")
+    LL[#LL + 1] = { icon = "Interface\\Icons\\Trade_BlackSmithing", title = "Professions", lines = grp.lines, dim = grp.snz, badge = grp.n > 0 and grp.n or nil,
+      hint = "Click: show every profession card. Right-click: " .. (menuOn() and "find a trainer, or snooze them." or "snooze them."),
+      onClick = function() for _, k in ipairs(keys) do K.Reopen(k) end end, onRight = function(s)
+        local function snooze() for _, k in ipairs(keys) do K.Snooze(k) end end
+        if _G.IsShiftKeyDown and _G.IsShiftKeyDown() then moveMenu(s, "craft", "Professions")
+        elseif menuOn() then ns.Places.DockMenu(s, "Professions", { "prof", "supply", "auction" }, { snoozeRow(snooze), moveRow(s, "craft", "Professions") }) else snooze() end
+      end }
+  end
+  -- 3. the cog: the same options popup every window has, plus the dock's own rows
+  list[#list + 1] = { cog = true, title = "Dock options", lines = { "Size, opacity, lock, minimal, which way it opens, and the other docks." }, onClick = function(s) ns.Window.Options(f) end }
+  draw(f, list, c)
+  -- 4. the other docks: each shows while it holds a card; one you have not moved sits under the Mentor dock
+  local off = 0
+  local live = {}
+  for _, dk in ipairs(K.Docks()) do
+    live[dk.id] = true
+    local items = per[dk.id]
+    if items and #items > 0 and not c.hidden then
+      local fr = K.DockFrame(dk.id)
+      if fr then
+        local fc = fr.am5cfg()
+        items[#items + 1] = { cog = true, title = dk.name .. " options", lines = { "Size, opacity, lock, which way it opens, its name." }, onClick = function() ns.Window.Options(fr) end }
+        fr.capText = dk.name; fr.title:SetText(dk.name)
+        draw(fr, items, fc); fr:Show()
+        if type(fc.cx) ~= "number" then
+          fr.am5off = off; local md = dir()
+          off = off + ((md == "down" or md == "up") and (tonumber(fr:GetWidth()) or 42) or (tonumber(fr:GetHeight()) or 42)) + 4
+        end
+        place(fr)
+      end
+    elseif K.docks and K.docks[dk.id] then K.docks[dk.id]:Hide() end
+  end
+  for id, fr in pairs(K.docks or {}) do if id ~= "main" and not live[id] then fr:Hide() end end
+end
+
+-- one dock frame: the Mentor dock ("main") or an extra one, each with its own saved settings and options
+local function makeDock(id)
+  local main = id == "main"
+  local key = main and "dock" or ("dock_" .. id)
+  local function c() return ns.Window.cfg(key) end
+  local f = CreateFrame("Frame", main and "AM5Dock" or ("AM5Dock_" .. id), UIParent); f:SetSize(150, 42); f:SetFrameStrata("MEDIUM"); f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
+  f.am5cfg = c; f.am5id = id
+  f.key = key; f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); f.title:SetText("Dock"); f.title:Hide()   -- the options popup reads the window's key and title
   f.am5dock = true; if ns.Fonts then ns.Fonts.AddRoot(f) end      -- tooltips and fonts know this is ours (Prism)
   f.edge = ns.Window.fill(f, "BACKGROUND", "line", nil, "card", { plus = 1 }); f.edge:SetPoint("TOPLEFT", -1, 1); f.edge:SetPoint("BOTTOMRIGHT", 1, -1)
   f.bg = ns.Window.fill(f, "BORDER", "panel", .92, "card"); f.bg:SetAllPoints()
@@ -623,25 +713,50 @@ ns.Ev.On("PLAYER_LOGIN", "dock", function()
   f.glowR = f:CreateTexture(nil, "ARTWORK", nil, -5); f.glowR:SetPoint("BOTTOMRIGHT", -10, 1); f.glowR:SetHeight(2)
   f.divs = { f:CreateTexture(nil, "ARTWORK", nil, -4), f:CreateTexture(nil, "ARTWORK", nil, -4) }
   f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", function(s) if not c.locked then s.am5moving = true; s:StartMoving() end end)
-  f:SetScript("OnDragStop", function(s) s:StopMovingOrSizing(); s.am5moving = nil; saveCorner(); place() end)
-  local function keep() if K.frame and K.Drifted() then place() end end
+  f:SetScript("OnDragStart", function(s) if not c().locked then s.am5moving = true; s:StartMoving() end end)
+  f:SetScript("OnDragStop", function(s) s:StopMovingOrSizing(); s.am5moving = nil; saveCorner(nil, s); place(s) end)
+  function f:Apply() K.Layout(); place(self) end
+  -- rows the options popup adds for the dock
+  f.extraOpts = {
+    { label = function() return "Opens: " .. dir(c()) end, click = function() local n = 1; for i, v in ipairs(DIRS) do if v == dir(c()) then n = i end end saveCorner(DIRS[n % #DIRS + 1], f) end },
+    { label = function() local s = isz(c()); for _, v in ipairs(SIZES) do if v[2] == s then return "Icons: " .. v[1] end end return "Icons: " .. s end, click = function() local n = 1; for i, v in ipairs(SIZES) do if v[2] == isz(c()) then n = i end end c().iconSz = SIZES[n % #SIZES + 1][2] end },
+    { label = function() return "Spacing: " .. (tonumber(c().gap) or 5) end, click = function() local g = tonumber(c().gap) or 5; c().gap = g == 5 and 8 or g == 8 and 2 or nil end },
+    { label = function() return "Preset: " .. PRE[c().preset or 1][1] end, click = function() local cc = c(); local n = ((cc.preset or 1) % #PRE) + 1; local q = PRE[n]; cc.preset = n; cc.iconSz, cc.gap, cc.notitle, cc.cols = q[3], q[4], q[5], q[6]; saveCorner(q[2], f) end },
+  }
+  local function add(row) f.extraOpts[#f.extraOpts + 1] = row end
+  if main then
+    add({ label = function() local n = K.OffCount(); return n > 0 and ("Cards off: " .. n .. " (click = all on)") or "Cards off: none" end, click = function() K.AllOn() end })
+    add({ label = function() return "Stack cards: " .. (c().nostack and "Off" or "On") end, click = function() c().nostack = (not c().nostack) or nil; if ns.Stack then ns.Stack.Update() end end })
+    add({ label = function() return "Tooltips: " .. (c().short and "Short" or "Full") end, click = function() c().short = (not c().short) or nil end })
+    add({ label = function() return "Badge: " .. (c().bdot and "Dot" or "Count") end, click = function() c().bdot = (not c().bdot) or nil end })
+    add({ label = function() return "Badges: " .. (c().badges == false and "Off" or "On") end, click = function() if c().badges == false then c().badges = nil else c().badges = false end end })
+    add({ label = function() return "Docks: " .. (ns.Settings.Get("dock", "split") == false and "One" or "Split") end, click = function() ns.Settings.Set("dock", "split", ns.Settings.Get("dock", "split") == false) end })
+    add({ label = function() return "Docks: reset" end, click = function() K.ResetDocks() end })
+  else
+    add({ label = function() local d = dockById(id); return "Name: " .. (d and d.name or id) end, click = function()
+      local SP = _G.StaticPopupDialogs; if not SP or not _G.StaticPopup_Show then return end
+      SP.AM5_DOCKNAME = SP.AM5_DOCKNAME or { text = "Name for this dock", button1 = _G.ACCEPT or "Accept", button2 = _G.CANCEL or "Cancel", hasEditBox = true, maxLetters = 16, timeout = 0, whileDead = true, hideOnEscape = true,
+        OnAccept = function(p, data) local eb = p.editBox or p.EditBox; if eb and data then K.RenameDock(data, eb:GetText()) end end,
+        EditBoxOnEnterPressed = function(eb, data) local p = eb:GetParent(); if data then K.RenameDock(data, eb:GetText()) end p:Hide() end }
+      local p = _G.StaticPopup_Show("AM5_DOCKNAME"); if p then p.data = id end
+    end })
+    add({ label = function() return "Place: under Mentor" end, click = function() local cc = c(); cc.cx, cc.cy = nil, nil end })
+    add({ label = function() return "Remove dock" end, click = function() K.RemoveDock(id) end })
+  end
+  K.docks = K.docks or {}; K.docks[id] = f
+  return f
+end
+function K.DockFrame(id) if not K.frame then return nil end return (K.docks and K.docks[id]) or makeDock(id) end
+function K.ShowDock() local c = dcfg(); c.hidden = nil; K.Layout() end     -- NOT named Show: K.Show(key, spec) is the card function
+
+ns.Ev.On("PLAYER_LOGIN", "dock", function()
+  local c = dcfg()
+  ns.Sched.After(6, function() K.HideOld(true) end); ns.Sched.After(20, function() K.HideOld(true) end)
+  local f = makeDock("main")
+  local function keep() for _, fr in pairs(K.docks or {}) do if fr:IsShown() and drifted(fr) then place(fr) end end end
   for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
     ns.Ev.On(ev, "dockkeep", function() ns.Sched.After(1, keep); ns.Sched.After(5, keep) end)
   end
-  function f:Apply() K.Layout(); place() end
-  -- rows the options popup adds for the dock
-  f.extraOpts = {
-    { label = function() return "Opens: " .. dir() end, click = function() local n = 1; for i, v in ipairs(DIRS) do if v == dir() then n = i end end saveCorner(DIRS[n % #DIRS + 1]) end },
-    { label = function() local s = isz(); for _, v in ipairs(SIZES) do if v[2] == s then return "Icons: " .. v[1] end end return "Icons: " .. s end, click = function() local n = 1; for i, v in ipairs(SIZES) do if v[2] == isz() then n = i end end c.iconSz = SIZES[n % #SIZES + 1][2] end },
-    { label = function() local n = K.OffCount(); return n > 0 and ("Cards off: " .. n .. " (click = all on)") or "Cards off: none" end, click = function() K.AllOn() end },
-    { label = function() return "Stack cards: " .. (c.nostack and "Off" or "On") end, click = function() c.nostack = (not c.nostack) or nil; if ns.Stack then ns.Stack.Update() end end },
-    { label = function() return "Spacing: " .. (tonumber(c.gap) or 5) end, click = function() local g = tonumber(c.gap) or 5; c.gap = g == 5 and 8 or g == 8 and 2 or nil end },
-    { label = function() return "Tooltips: " .. (c.short and "Short" or "Full") end, click = function() c.short = (not c.short) or nil end },
-    { label = function() return "Preset: " .. PRE[c.preset or 1][1] end, click = function() local n = ((c.preset or 1) % #PRE) + 1; local q = PRE[n]; c.preset = n; c.iconSz, c.gap, c.notitle, c.cols = q[3], q[4], q[5], q[6]; saveCorner(q[2]) end },
-    { label = function() return "Badge: " .. (c.bdot and "Dot" or "Count") end, click = function() c.bdot = (not c.bdot) or nil end },
-    { label = function() return "Badges: " .. (c.badges == false and "Off" or "On") end, click = function() if c.badges == false then c.badges = nil else c.badges = false end end },
-  }
   K.frame = f; place(); K.Layout(); place(); ns.Sched.After(2, keep); ns.Sched.After(8, keep)
 end)
 ns.OnFeatureChange = function() K.Layout() end

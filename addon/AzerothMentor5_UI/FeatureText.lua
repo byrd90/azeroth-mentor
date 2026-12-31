@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "dock", 807, { "split" }, "Docks: cards split over Combat, Bags, World and Mentor docks; move any card to any dock" },
     { "partybuffs", 806, { "quick", "quickKey" }, "Buff: a button and a key to buff the players you meet" },
     { "qol", 804, { "openCard", "openAuto", "openDetect" }, "Open: a card that opens every clam, crate or bag of loot you carry; Auto open does it by itself" },
     { "worth", 803, { "goal" }, "Quest: a quest object you click says what to do on its tooltip" },
@@ -267,4 +268,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.806"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.807"      -- the version of these files (Core/Lazy.lua: Disk)
