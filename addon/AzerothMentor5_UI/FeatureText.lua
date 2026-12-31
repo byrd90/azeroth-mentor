@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "gearstatus", 800, { "banner", "banAt", "banDetect" }, "Banner: a low durability warning on screen" },
     { "druid", 799, { "res", "cds", "cdIdle" }, "Druid: energy and rage bar, cooldown icons" },
     { "keys", 796, { "auto" }, "New spells: a spell you learn goes on its planned key by itself" },
     { "stones", 795, {}, "Stones: a Warlock bar that makes and uses your stones" },
@@ -260,4 +261,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.799"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.800"      -- the version of these files (Core/Lazy.lua: Disk)

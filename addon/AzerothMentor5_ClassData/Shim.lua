@@ -19,4 +19,4 @@ setmetatable(D, { __index = function() return sink end })
 ns.ClassData = D
 ns.ClassKeep = keep
 _G.AzerothMentor = D
-AzerothMentor5NS.disk = "5.0.799"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.800"      -- the version of these files (Core/Lazy.lua: Disk)

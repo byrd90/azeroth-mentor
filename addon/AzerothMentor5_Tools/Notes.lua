@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.800", lines = { { "f", "Gear status: a low durability banner on screen (the state, the percent, the piece, where to repair). Click it for an arrow to a repair vendor; right-click puts it away until you have repaired. Hidden while EllesmereUI is loaded unless you turn its Detect off." } } },
   { v = "5.0.799", lines = { { "f", "Druid window: an energy and rage bar under the mana bar, and an icon for each Druid cooldown you know with the game's own sweep (shown in a fight, and outside one while something is cooling down)." } } },
   { v = "5.0.798", lines = { { "f", "List windows (Loot, Statistics, Coach and the others): each heading is now a band in its own colour with a bar on the left, instead of a line running through the text." } } },
   { v = "5.0.797", lines = { { "f", "Dock look: glass shine on tiles, a ring around each count, dividers beside the Mentor mark and the cog, a glow line along the bar. Fishing: the count sits after the name, no empty AH column, no stray lure icon." } } },
@@ -3519,4 +3520,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.799"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.800"      -- the version of these files (Core/Lazy.lua: Disk)
