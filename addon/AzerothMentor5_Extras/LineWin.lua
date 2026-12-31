@@ -21,6 +21,7 @@ function LW.New(opt)
     tabH = y + 28
   end
   local SH = opt.search and 26 or 0; tabH = tabH + SH      -- opt.search = { hint, fn(text), tip }: a search box under the tabs; fn runs on every letter
+  if type(opt.banner) == "table" and not opt.headH then opt.headH = 100 end      -- 5.0.783: opt.banner = { icon, noun, tint = {r,g,b}, b = "sub line" }: the window draws its own banner (how many lines, in how many groups)
   local headTop = tabH; tabH = tabH + (opt.headH or 0)      -- 5.0.758: opt.headH: room for a panel of your own between the tabs and the rows (f.headTop says where it starts)
   local f = W.New({ key = opt.key, title = opt.title, w = opt.w or 520, h = (opt.over or 60) + ROWS * RH + (opt.foot and FH or 0) + tabH, resize = opt.resize ~= false })   -- the corner grip makes the list taller: more rows at once
   f.rowsN, f.rowH, f.off, f.list = ROWS, RH, 0, {}
@@ -107,6 +108,17 @@ function LW.New(opt)
   end
   f:EnableMouseWheel(true); f:SetScript("OnMouseWheel", function(s, d) s.off = math.max(0, math.min(s.off - d * 3, math.max(0, #s.list - s.rowsN))); s:Paint() end)
   function f:Set(list, off) self.list = list or {}; if off ~= nil then self.off = off end self:Paint() end
+  if type(opt.banner) == "table" then
+    local set0 = f.Set
+    function f:Set(list, off)
+      set0(self, list, off)
+      local n, g = 0, 0; for _, e in ipairs(self.list) do if e.head then g = g + 1 elseif not e.empty then n = n + 1 end end
+      local bn = opt.banner; local noun = bn.noun or "line"
+      local chips = {}; if g > 0 then chips[1] = { "Groups", tostring(g), { .45, .8, 1 }, { "Groups", "How many groups this list is split into." } } end
+      pcall(ns.LineWin.Banner, self, { icon = bn.icon, a = n .. " " .. noun .. (n == 1 and "" or (noun:sub(-1) == "y" and "" or "s")), b = type(bn.b) == "function" and bn.b(self) or bn.b or "", chips = chips, tint = bn.tint })
+      if noun:sub(-1) == "y" and n ~= 1 and self.lwSpec then self.lwSpec.a = n .. " " .. noun:sub(1, -2) .. "ies"; pcall(ns.LineWin.Banner, self, self.lwSpec) end
+    end
+  end
   function f:Paint()
     local list = self.list
     local extra = math.floor((ns.Window.cfg(opt.key).extraH or 0) / RH)      -- rows the corner grip added

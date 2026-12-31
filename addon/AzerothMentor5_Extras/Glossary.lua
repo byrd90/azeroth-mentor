@@ -29,7 +29,7 @@ function G.Open(word)
     local tabs = { { "all", "All" } }
     local short = { ["Roles and groups"] = "Groups", ["Stats and resources"] = "Stats", ["Gear and items"] = "Gear", ["World and travel"] = "World", ["Economy and slang"] = "Economy" }
     for _, c in ipairs(D.CATS or {}) do tabs[#tabs + 1] = { c, short[c] or c } end
-    win = ns.LineWin.New({ key = "glossary", title = "Glossary", w = 640, rows = 14, rh = 24, aw = 150, empty = "Nothing matches. Try a shorter word.", tabs = tabs,
+    win = ns.LineWin.New({ key = "glossary", title = "Glossary", banner = { icon = "Interface\\Icons\\INV_Misc_Book_07", noun = "word", b = "What the game\'s words mean", tint = { .55, .75, 1 } }, w = 640, rows = 14, rh = 24, aw = 150, empty = "Nothing matches. Try a shorter word.", tabs = tabs,
       onTab = function(k) win.tab = k; G.Paint() end })
     local box = CreateFrame("EditBox", nil, win.body); box:SetAutoFocus(false); box:SetFontObject("ChatFontNormal"); box:SetTextInsets(8, 8, 0, 0); box:SetHeight(22); box:SetMaxLetters(30)
     box:SetPoint("BOTTOMLEFT", 0, 0); box:SetWidth(260)

@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.783", lines = { { "f", "Six more list windows open with a banner that says how much they hold: Coach, Improve, Adventure, Disenchant, Glossary and the Beast notebook" } } },
   { v = "5.0.782", lines = { { "f", "Supplies and Auction list open with a banner: how many picks or finds the tab holds. Fixed: on the Gold plan a step's small text could sit at the left edge under the step number" } } },
   { v = "5.0.781", lines = { { "f", "Fixed: the Professions banner stayed on screen after you left the Professions page and was drawn over the Me page and its Alts tab" } } },
   { v = "5.0.780", lines = { { "f", "Statistics and Account items open with a banner: Statistics shows how many numbers it holds and its first three as chips, Account items shows how many items are listed, for whom and where" } } },
@@ -3502,4 +3503,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.782"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.783"      -- the version of these files (Core/Lazy.lua: Disk)

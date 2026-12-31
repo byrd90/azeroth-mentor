@@ -249,7 +249,7 @@ end
 function T.Open(tab)
   if tab then view = tab end
   if not win then
-    win = ns.LineWin.New({ key = "tames", title = "Beast notebook", w = 520, rows = 14, aw = 250, empty = "Nothing to show.",
+    win = ns.LineWin.New({ key = "tames", title = "Beast notebook", banner = { icon = "Interface\\Icons\\Ability_Hunter_BeastTaming", noun = "beast", b = "Pets and what they teach", tint = { .67, .83, .45 } }, w = 520, rows = 14, aw = 250, empty = "Nothing to show.",
       tabs = { { "target", "Target" }, { "yes", "Possible" }, { "spot", "Spotted" }, { "other", "Not tameable" } },
       onTab = function(k) view = k; T.Paint() end,
       foot = { { "This zone", function() zoneAll = not zoneAll; T.Paint() end },

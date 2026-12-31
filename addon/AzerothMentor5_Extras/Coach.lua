@@ -139,7 +139,7 @@ function Co.Paint() if win then win:Set(wrapLong(Co.Rows(win.tab or "press")), w
 function Co.Open()
   if not ns.Modules.IsOn("coach") then return end
   if not win then
-    win = ns.LineWin.New({ key = "coach", title = "Coach", w = 600, rows = 15, aw = 230, empty = "Coach has no guide for your class in this game.",
+    win = ns.LineWin.New({ key = "coach", title = "Coach", banner = { icon = "Interface\\Icons\\INV_Misc_Book_09", noun = "tip", b = "Advice for your class", tint = { .95, .55, .48 } }, w = 600, rows = 15, aw = 230, empty = "Coach has no guide for your class in this game.",
       tabs = { { "press", "What to press" }, { "big", "Big buttons" }, { "res", "Mana and more" }, { "first", "Who to hit first" } },
       onTab = function(k) Co.watch = (k == "big"); Co.Paint() end })
     local c = classKey()

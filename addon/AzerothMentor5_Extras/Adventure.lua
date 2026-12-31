@@ -200,7 +200,7 @@ end
 function AD.Open()
   if not ns.Modules.IsOn("adventure") then return end
   if not win then
-    win = ns.LineWin.New({ key = "adventure", title = "Adventure", w = 520, rows = 14, rh = 28, aw = 280, empty = "Nothing to show yet.",
+    win = ns.LineWin.New({ key = "adventure", title = "Adventure", banner = { icon = "Interface\\Icons\\INV_Misc_Map_01", noun = "place", b = "Where to go at your level", tint = { .4, .82, .75 } }, w = 520, rows = 14, rh = 28, aw = 280, empty = "Nothing to show yet.",
       tabs = { { "now", "Now", "Interface\\Icons\\INV_Misc_Note_01" }, { "soon", "Soon", "Interface\\Icons\\INV_Misc_Spyglass_02" }, { "sights", "Sights", "Interface\\Icons\\INV_Misc_Map_01" } },
       onTab = function(k) win.tab = k; AD.Paint() end })
     win:HookScript("OnShow", AD.Paint)

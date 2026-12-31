@@ -219,4 +219,4 @@ ns.NpcSeed = {
   [267334] = { v=true },
   [267335] = { p=true },
 }
-AzerothMentor5NS.disk = "5.0.782"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.783"      -- the version of these files (Core/Lazy.lua: Disk)

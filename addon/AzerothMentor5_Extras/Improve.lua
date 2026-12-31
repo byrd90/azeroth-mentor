@@ -270,7 +270,7 @@ function Imp.Paint() if win then local t = win.tab or "all"; local l = Imp.Rows(
 function Imp.Open()
   if not ns.Modules.IsOn("improve") then return end
   if not win then
-    win = ns.LineWin.New({ key = "improve", title = "Improve", w = 540, rows = 14, aw = 190, empty = "Fight a few enemies. After a fight of 6 seconds or more this shows how often you pressed your big buttons, how long they waited for you, and how much of the fight your damage over time and buffs were up.",
+    win = ns.LineWin.New({ key = "improve", title = "Improve", banner = { icon = "Interface\\Icons\\Ability_Marksmanship", noun = "note", b = "How your last fights went", tint = { .95, .55, .48 } }, w = 540, rows = 14, aw = 190, empty = "Fight a few enemies. After a fight of 6 seconds or more this shows how often you pressed your big buttons, how long they waited for you, and how much of the fight your damage over time and buffs were up.",
       tabs = { { "all", "Overall" }, { "buttons", "Big buttons" }, { "dots", "Over time" }, { "buffs", "Buffs" }, { "last", "Last fight" } },
       onTab = function() Imp.Paint() end, foot = { { "Start over", function() Imp.Reset(); Imp.Paint() end } } })
     win:HookScript("OnShow", Imp.Paint)

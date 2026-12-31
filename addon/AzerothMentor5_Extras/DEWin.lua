@@ -178,7 +178,7 @@ local function watching(on)
 end
 function DW.Show()
   if not win then
-    win = ns.LineWin.New({ key = "dewin", title = "Disenchant", w = 720, rows = MAXR + 9, grow = 2, fit = true, rh = 22, over = 40, aw = 200, empty = "Nothing in your bags can be disenchanted.", resize = false,
+    win = ns.LineWin.New({ key = "dewin", title = "Disenchant", banner = { icon = "Interface\\Icons\\INV_Enchant_Disenchant", noun = "item", b = "What your bags would turn into", tint = { .75, .55, 1 } }, w = 720, rows = MAXR + 9, grow = 2, fit = true, rh = 22, over = 40, aw = 200, empty = "Nothing in your bags can be disenchanted.", resize = false,
       foot = { { "Ignored", function() showIgnored = not showIgnored; fill() end } } })
     win:HookScript("OnHide", function() watching(false) end)
   end
