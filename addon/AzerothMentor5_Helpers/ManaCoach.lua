@@ -499,7 +499,9 @@ do
     local b = fb[n]; if b then return b end
     b = CreateFrame("Button", n == 0 and "AM5ShiftAuto" or "AM5Shift" .. n, bar, "SecureActionButtonTemplate"); fb[n] = b
     b:SetSize(34, 34); b:RegisterForClicks("AnyUp", "AnyDown"); b:RegisterForDrag("LeftButton")
-    b.on = b:CreateTexture(nil, "BACKGROUND"); b.on:SetPoint("TOPLEFT", -2, 2); b.on:SetPoint("BOTTOMRIGHT", 2, -2); b.on:SetColorTexture(.45, .85, .45, 1); b.on:Hide()
+    b.on = b:CreateTexture(nil, "BACKGROUND", nil, -1); b.on:SetPoint("TOPLEFT", -4, 4); b.on:SetPoint("BOTTOMRIGHT", 4, -4); b.on:SetColorTexture(.45, .85, .45, 1); b.on:Hide()
+    -- 5.0.802: the edge of every shift button takes the colour of your mana: blue = two shifts or more, orange = one left, red = you cannot pay for a shift. The form you are in keeps its green frame around that.
+    b.mn = b:CreateTexture(nil, "BACKGROUND", nil, 0); b.mn:SetPoint("TOPLEFT", -2, 2); b.mn:SetPoint("BOTTOMRIGHT", 2, -2); b.mn:SetColorTexture(1, 1, 1, 1); b.mn:Hide()
     b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetAllPoints(); b.ic:SetTexCoord(.08, .92, .08, .92)
     b:SetScript("OnDragStart", function() if g("shiftLock") ~= true and not A.InCombat() then bar.drag = true; bar:StartMoving() end end)
     b:SetScript("OnDragStop", function() if not bar.drag then return end bar.drag = nil; bar:StopMovingOrSizing(); local p, _, r, x, y = bar:GetPoint(); db().shift = { p, r, x, y } end)
@@ -513,7 +515,29 @@ do
     b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     return b
   end
+  function D.ShiftMana()
+    if not (bar and bar:IsShown()) then return end
+    local want = g("shiftMana") ~= false
+    local mx, c = A.Num(A.Safe(_G.UnitPowerMax, "player", 0)), shiftCost()
+    local raw = select(2, pcall(_G.UnitPower, "player", 0)); local plain = A.Num(raw)
+    local f1, f2 = c and mx and mx > 0 and c / mx or .15, c and mx and mx > 0 and 2 * c / mx or .3
+    local r, gg, bl
+    if plain and mx and mx > 0 then local p = plain / mx; if p < f1 then r, gg, bl = .80, .22, .20 elseif p < f2 then r, gg, bl = .85, .52, .15 else r, gg, bl = .20, .45, .85 end end
+    for _, b in pairs(fb) do
+      if b.mn then
+        b.mn:SetShown(want)
+        if want then
+          if r then b.mn:SetVertexColor(r, gg, bl)
+          elseif curves() and f1 < 1 then      -- in a fight the number is hidden: the game picks the colour itself
+            local cv = steps(("m%.3f"):format(f1), { { 0, .80, .22, .20 }, { f1, .85, .52, .15 }, { math.min(f2, .999), .20, .45, .85 } })
+            pcall(function() b.mn:SetVertexColor(_G.UnitPowerPercent("player", 0, false, cv):GetRGBA()) end)
+          end
+        end
+      end
+    end
+  end
   function D.ShiftLight()
+    D.ShiftMana()
     if not (bar and bar:IsShown()) then return end
     local at = {}; for _, f in ipairs(D.Forms()) do at[f.i] = f.active end
     for n, b in pairs(fb) do if n > 0 then if at[b.form] then b.on:Show() else b.on:Hide() end end end
@@ -545,6 +569,7 @@ do
       E.On("UPDATE_SHAPESHIFT_FORMS", "druid", inn)
       for _, e in ipairs(EV) do E.On(e, "druid", function() if e == "UPDATE_SHAPESHIFT_FORM" then D.ShiftLight() end if e == "PLAYER_ENTERING_WORLD" then D.shut = nil end soon(); if e == "PLAYER_ENTERING_WORLD" or (e == "PLAYER_REGEN_ENABLED" and D.later) then inn() end end) end
       E.On("UNIT_POWER_UPDATE", "druid", function(_, u, kind)
+        if u == "player" and kind == "MANA" then D.ShiftMana() end
         if u == "player" and (kind == "ENERGY" or kind == "RAGE") then
           if win and win:IsShown() and win.wantRes and A.InCombat() then drawRes(win.res) elseif g("res") ~= false then soon() end
         elseif u == "player" then if kind == "MANA" and win and win:IsShown() and win.wantMana or kind == "MANA" and not A.InCombat() and ptype() ~= 0 then soon() end
@@ -612,6 +637,7 @@ do
     { key = "autoForm", default = true, kind = "check", class = C, label = "Auto", tip = "One button that picks the form: water form while you swim, your fighting form in a fight, Travel Form outdoors, else Cat Form. In a form it leaves it. For a key, make a macro with: /click AM5ShiftAuto", tab = "Shift" },
     { key = "forms", default = true, kind = "check", class = C, label = "Forms", tip = "A button for every form you know. Off: only the Auto button.", tab = "Shift" },
     { key = "fight", default = "auto", kind = "choice", class = C, label = "Fight", choices = { { "auto", "By role" }, { "cat", "Cat" }, { "bear", "Bear" }, { "moon", "Moonkin" } }, tip = "The form the Auto button takes in a fight. By role: Bear as a tank, else Moonkin when you know it, else Cat.", tab = "Shift" },
+    { key = "shiftMana", default = true, kind = "check", class = C, label = "Mana", tip = "The edge of every shift button takes the colour of your mana: blue when you can pay for two shifts or more, orange when one is left, red when you cannot shift.", tab = "Shift" },
     { key = "shiftScale", default = 100, kind = "slider", min = 60, max = 180, step = 5, class = C, label = "Size", tip = "How big the shift buttons are, in percent.", tab = "Shift" },
     { key = "shiftLock", default = false, kind = "check", class = C, label = "Lock", tip = "The shift buttons cannot be dragged.", tab = "Shift" },
     { key = "inn", default = true, kind = "check", class = C, label = "Innervate", tip = "A button for the healer in your group (or somebody else with mana, right-click changes it). It lights up when their mana is low. It never casts by itself.", tab = "Innervate" },
