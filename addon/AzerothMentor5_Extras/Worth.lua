@@ -393,6 +393,69 @@ ns.Tips.Add("unit", "bagsfull", function(tt, data, out)
   if free <= 0 then ns.Tips.Line(out, "|TInterface\\Icons\\INV_Misc_Bag_08:14|t Bags full", "free a slot to loot", 1, .45, .3, .85, .85, .85) end
 end, 71)
 ns.Tips.Add("object", "worthObject", function(tt, data, out) line(tt, out, { "herb", "mine", "open" }) end, 70)
+-- ---------- 5.0.803: a thing in the world that a quest in your log wants you to click says so on its tooltip ----------
+-- "Blackwood Fruit Stores" with the goal "Blackwood Fruit Sample: 0/1" in your log: the tooltip names the quest and what the click gives. Matched by the words the two names share
+-- (two or more), read from your quest log only when it changes. Nothing is added when the tooltip already names the quest (the game or another addon did).
+do
+  local goals
+  local SKIP = { the = true, of = true, a = true, an = true, ["and"] = true, ["from"] = true, to = true, ["in"] = true }
+  local function words(s2) local o = {}; for w in tostring(s2):lower():gmatch("%a[%a']+") do if not SKIP[w] then o[#o + 1] = w end end return o end
+  local function split(t)      -- "Blackwood Fruit Sample: 0/1" or "0/1 Blackwood Fruit Sample": the label, have, need
+    local lb, x, y = t:match("^(.-):%s*(%d+)%s*/%s*(%d+)%s*$"); if lb then return lb, tonumber(x), tonumber(y) end
+    x, y, lb = t:match("^%s*(%d+)%s*/%s*(%d+)%s+(.+)$"); if lb then return lb, tonumber(x), tonumber(y) end
+    return t
+  end
+  local function read()
+    if goals then return goals end
+    local out = {}
+    local C = _G.C_QuestLog
+    if C and C.GetNumQuestLogEntries and C.GetInfo and C.GetQuestObjectives then
+      for i = 1, A.Num(A.Safe(C.GetNumQuestLogEntries)) or 0 do
+        local d = A.Safe(C.GetInfo, i)
+        if type(d) == "table" and not d.isHeader and d.questID then
+          local objs = A.Safe(C.GetQuestObjectives, d.questID)
+          for _, o in ipairs(type(objs) == "table" and objs or {}) do
+            if type(o) == "table" and type(o.text) == "string" and not A.IsSecret(o.text) then local lb, x, y = split(o.text); out[#out + 1] = { quest = A.Str(d.title) or "a quest", label = lb, have = x or A.Num(o.numFulfilled), need = y or A.Num(o.numRequired), done = o.finished == true, w = words(lb) } end
+          end
+        end
+      end
+    elseif _G.GetNumQuestLogEntries and _G.GetQuestLogTitle and _G.GetNumQuestLeaderBoards and _G.GetQuestLogLeaderBoard then
+      for i = 1, A.Num(A.Safe(_G.GetNumQuestLogEntries)) or 0 do
+        local ok, title, _, _, header = pcall(_G.GetQuestLogTitle, i)
+        if ok and not header then
+          for j = 1, A.Num(A.Safe(_G.GetNumQuestLeaderBoards, i)) or 0 do
+            local ok2, txt, _, fin = pcall(_G.GetQuestLogLeaderBoard, j, i)
+            if ok2 and type(txt) == "string" and not A.IsSecret(txt) then local lb, x, y = split(txt); out[#out + 1] = { quest = A.Str(title) or "a quest", label = lb, have = x, need = y, done = fin and true or false, w = words(lb) } end
+          end
+        end
+      end
+    end
+    goals = out; return out
+  end
+  -- the goal a world object belongs to: the one sharing the most words with its name (at least two), an open goal before a finished one
+  function Wt.GoalFor(name)
+    if type(name) ~= "string" or name == "" or A.IsSecret(name) then return nil end
+    local nw = words(name); if #nw < 2 then return nil end
+    local has = {}; for _, w in ipairs(nw) do has[w] = true end
+    local best, bs
+    for _, g in ipairs(read()) do
+      local n = 0; for _, w in ipairs(g.w) do if has[w] then n = n + 1 end end
+      local sc = n * 2 + (g.done and 0 or 1)
+      if n >= 2 and (not bs or sc > bs) then best, bs = g, sc end
+    end
+    return best
+  end
+  ns.Ev.On("QUEST_LOG_UPDATE", "worthgoal", function() goals = nil end)
+  ns.Tips.Add("object", "worthGoal", function(tt, data, out)
+    if S.Get("worth", "goal") == false then return end
+    local nm = tt and tt.GetName and tt:GetName(); local l1 = nm and _G[nm .. "TextLeft1"]; local name = l1 and l1.GetText and l1:GetText()
+    local g = Wt.GoalFor(name); if not g then return end
+    for i = 2, math.min(tonumber(tt:NumLines()) or 0, 12) do local l = _G[nm .. "TextLeft" .. i]; local t = l and l.GetText and l:GetText(); if type(t) == "string" and not A.IsSecret(t) and (t:find(g.quest, 1, true) or t:find(g.label, 1, true)) then return end end
+    ns.Tips.Line(out, "|TInterface\\GossipFrame\\AvailableQuestIcon:14|t " .. g.quest, nil, 1, .82, 0)
+    if g.done then ns.Tips.Line(out, "You already have: " .. g.label, nil, .6, .6, .65)
+    else ns.Tips.Line(out, "Click it: " .. g.label .. ((g.have and g.need) and ("  |cffffffff" .. g.have .. "/" .. g.need .. "|r") or ""), nil, .45, .9, .5) end
+  end, 60)
+end
 -- ---------- 5.0.638 gather pins: where YOU gathered herbs and ore, as small pins on the world map (your own gathering only, no shipped data) ----------
 -- Saved per map: AzerothMentor5DB.m.gatherPins[mapId] = { { x, y, kind, name, n }, ... } (x, y 0-1). At most 300 a map and 80 maps.
 -- Nothing runs while the map is closed: pins are drawn when the map opens or changes zone.
@@ -497,6 +560,7 @@ function rows.nodes()
 end
 Wt.NodeRows = rows.nodes
 S.Define("worth", {
+  { key = "goal", default = true, kind = "check", label = "Quest", tip = "A thing in the world that a quest in your log wants you to click (a crate, a barrel, a book) says so on its tooltip: the quest, what the click gives and how many you have.", tab = "Tooltips" },
   { key = "pins", default = true, kind = "check", label = "Pins", tip = "Herbs and ore you gather are remembered and shown as small pins on the world map of that zone. Only your own gathering. Point at a pin for the node and how often you gathered there.", tab = "Map" },
   { key = "known", default = true, kind = "check", label = "Known", tip = "Also show the herb and ore spots Mentor's data knows, dimmer, for the gathering skills this character has. The list is not complete.", tab = "Map" },
   { key = "pinHerb", default = true, kind = "check", label = "Herbs", tip = "Show herb pins.", tab = "Map", preview = true },

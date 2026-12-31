@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Who sells which item (seed list). Loads only when a vendor lookup is asked for. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.802
+## Version: 5.0.803
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 
