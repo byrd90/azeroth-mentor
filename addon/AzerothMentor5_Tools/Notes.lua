@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.798", lines = { { "f", "List windows (Loot, Statistics, Coach and the others): each heading is now a band in its own colour with a bar on the left, instead of a line running through the text." } } },
   { v = "5.0.797", lines = { { "f", "Dock look: glass shine on tiles, a ring around each count, dividers beside the Mentor mark and the cog, a glow line along the bar. Fishing: the count sits after the name, no empty AH column, no stray lure icon." } } },
   { v = "5.0.796", lines = { { "f", "Keys: a spell you learn now goes on its planned key by itself (Keys settings: New spells, with Change keys on). Only the new spell is written; never in a fight." } } },
   { v = "5.0.795", lines = { { "f", "Stones: a Warlock bar (Combat, Class). Your soul shards, then Healthstone, Soulstone, Firestone and Spellstone. Click makes the stone or uses the one you carry; right-click always makes a new one. Drag the shard to move it." } } },
@@ -3517,4 +3518,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.797"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.798"      -- the version of these files (Core/Lazy.lua: Disk)

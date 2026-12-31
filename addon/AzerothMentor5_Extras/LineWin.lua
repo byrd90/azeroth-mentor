@@ -192,7 +192,7 @@ function LW.New(opt)
           if m then m:ClearAllPoints(); m:SetPoint("LEFT", 4, 0); m:SetSize(RH - 6, RH - 6); shown = pcall(m.SetCreature, m, e.npc); if shown and m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 1) end end
         end
         if r.model then r.model:SetShown(shown) end
-        local x = (e.icon and (RH > 22 and RH + 2 or 24)) or 6
+        local x = (e.icon and (RH > 22 and RH + 2 or 24)) or (e.head and 9 or 6)
         r.a:ClearAllPoints(); r.a:SetPoint("LEFT", x, 0)
         -- 5.0.761 row dressing: e.right = the value sits on the right edge; e.meter = { 0-1, {r,g,b} } a soft bar behind the row, as long as its share
         r.b:SetJustifyH((e.right and not e.head) and "RIGHT" or "LEFT")
@@ -204,8 +204,20 @@ function LW.New(opt)
         -- 5.0.766: a heading in any list window sits on a rule in the accent colour that fades out to the right
         if e.head then
           if not r.hrule then r.hrule = r:CreateTexture(nil, "BORDER"); r.hrule:SetHeight(2); r.hrule:SetPoint("BOTTOMLEFT", 2, 0); r.hrule:SetPoint("BOTTOMRIGHT", -2, 0) end
-          local hr, hg, hb = ns.Theme.C("accent"); W.Grad(r.hrule, "H", hr, hg, hb, .9, hr, hg, hb, 0); r.hrule:Show()
-        elseif r.hrule then r.hrule:Hide() end
+          local hr, hg, hb = ns.Theme.C("accent")
+          -- 5.0.798 look: the heading is a band in its own colour (a red "Inventory full", an orange "Left behind", the accent otherwise): a solid bar on the left, a wash that fades right, a thin rule under it
+          local cr, cg, cb = tostring(e.a or ""):match("^|cff(%x%x)(%x%x)(%x%x)")
+          if cr then hr, hg, hb = tonumber(cr, 16) / 255, tonumber(cg, 16) / 255, tonumber(cb, 16) / 255 end
+          r.hrule:SetHeight(1); W.Grad(r.hrule, "H", hr, hg, hb, .7, hr, hg, hb, 0); r.hrule:Show()
+          if not r.hband then
+            r.hband = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.hband:SetPoint("TOPLEFT", 0, -1); r.hband:SetPoint("BOTTOMRIGHT", 0, 1)
+            r.hbar = r:CreateTexture(nil, "BORDER", nil, 1); r.hbar:SetPoint("TOPLEFT", 0, -1); r.hbar:SetPoint("BOTTOMLEFT", 0, 1); r.hbar:SetWidth(3)
+          end
+          W.Grad(r.hband, "H", hr, hg, hb, .26, hr, hg, hb, 0); r.hband:Show(); r.hbar:SetColorTexture(hr, hg, hb, .95); r.hbar:Show()
+        else
+          if r.hrule then r.hrule:Hide() end
+          if r.hband then r.hband:Hide(); r.hbar:Hide() end
+        end
         if e.head then
           r.a:SetWidth((e.c or e.b) and ((self.aw or aw) - x + 6) or ((tonumber(r:GetWidth()) or 300) - x - 4)); r.a:SetText("|cffffd24d" .. (e.a or "") .. "|r"); r.bg:SetAlpha(.12)
           if e.c then
