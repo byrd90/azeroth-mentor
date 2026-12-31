@@ -298,7 +298,7 @@ function W.Button(parent, label, onClick, w, h)
   local paint0 = paint
   paint = function(s, hot)
     paint0(s, hot)
-    local lit = hot or s.primary
+    local lit = hot or s.primary or (s.sel and not s.custom)      -- 5.0.779: a picked button (a tab, a choice) stays lit, with the accent line along its foot
     if lit and not s.sheen then
       s.sheen = s:CreateTexture(nil, "ARTWORK", nil, -1); s.sheen:SetPoint("TOPLEFT", 3, -2); s.sheen:SetPoint("TOPRIGHT", -3, -2)
       s.foot = s:CreateTexture(nil, "ARTWORK", nil, -1); s.foot:SetPoint("BOTTOMLEFT", 5, 1); s.foot:SetPoint("BOTTOMRIGHT", -5, 1); s.foot:SetHeight(1)
@@ -306,8 +306,8 @@ function W.Button(parent, label, onClick, w, h)
     if s.sheen then
       local h0 = tonumber((s:GetHeight())) or 20
       if lit and h0 >= 14 then
-        s.sheen:SetHeight(math.max(4, math.floor(h0 * .5))); W.Grad(s.sheen, "V", 1, 1, 1, 0, 1, 1, 1, s.down and .04 or (hot and .13 or .08)); s.sheen:Show()
-        local ar, ag, ab = ns.Theme.C("accent"); s.foot:SetColorTexture(ar, ag, ab, (hot and not s.primary) and .85 or 0); s.foot:Show()
+        s.sheen:SetHeight(math.max(4, math.floor(h0 * .5))); W.Grad(s.sheen, "V", 1, 1, 1, 0, 1, 1, 1, s.down and .04 or (hot and .13 or (s.sel and not s.custom and not s.primary) and .06 or .08)); s.sheen:Show()
+        local ar, ag, ab = ns.Theme.C("accent"); s.foot:SetColorTexture(ar, ag, ab, s.primary and 0 or (s.sel and not s.custom) and 1 or .85); s.foot:Show()
       else s.sheen:Hide(); s.foot:Hide() end
     end
   end
