@@ -408,7 +408,7 @@ specs[#specs + 1] = { key = "dollNames", default = true, kind = "check", label =
 S.Define("altview", specs)
 -- 5.0.704 Thanks: the players behind the ideas and the donations. NAMES ships with the addon; in Dev mode Add puts a name in your saved list, which goes into NAMES with the next release.
 -- It only says thanks: it never asks for anything (the game's addon rules do not allow asking for donations in the game).
-local TH = { NAMES = { { "idea", "Tam", "Route by price, Legacy points in the Planner" } } }
+local TH = { NAMES = { { "idea", "Zai", "Route by price, Legacy points in the Planner" } } }
 ns.Thanks = TH
 local KINDS = { { "idea", "Ideas" }, { "gift", "Donations" } }
 local tw, addw

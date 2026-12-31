@@ -2174,7 +2174,9 @@ function S.Layout()
     local b = f[k]
     if not b then
       b = CreateFrame("Button", nil, f.foot); b:SetHeight(20); b.label = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); b.label:SetPoint("LEFT", 0, 0); b.label.am5role = "sub"; f[k] = b
-      b:SetScript("OnEnter", function(x) x.label:SetTextColor(ns.Theme.C("text")); if GameTooltip then S.TipAt(x); GameTooltip:SetText(name); GameTooltip:AddLine(x.tip, 1, 1, 1, true); GameTooltip:Show() end end)
+      b:SetScript("OnEnter", function(x) x.label:SetTextColor(ns.Theme.C("text")); if GameTooltip then S.TipAt(x); GameTooltip:SetText(name); GameTooltip:AddLine(x.tip, 1, 1, 1, true)
+        if x.tipMore then local okM, more = pcall(x.tipMore); if okM and type(more) == "table" then for _, l in ipairs(more) do GameTooltip:AddDoubleLine(l[1], l[2] or "", 1, .82, .3, .75, .75, .8) end end end      -- 5.0.788: a link can add its own lines (Thanks: the players)
+        GameTooltip:Show() end end)
       b:SetScript("OnLeave", function(x) x.label:SetTextColor(x.r or 1, x.g or 1, x.bl or 1); if GameTooltip then GameTooltip:Hide() end end)
       b:SetScript("OnClick", fn)
     end
@@ -2184,6 +2186,12 @@ function S.Layout()
   local dr0, dg0, db0 = ns.Theme.C("dim"); local ar0, ag0, ab0 = ns.Theme.C("accent"); local pl0 = ns.State.Player()
   local lx = put(link("navWeb", "Website", S.SITE .. "\nHelp, news and downloads. Click to copy the link.", function() S.Site() end), S.SITE, ar0, ag0, ab0, 2)
   put(link("navThx", "Thanks", "The players whose ideas are in Mentor, and the ones who donated.", function() if ns.Load("extras") ~= false and ns.Thanks then ns.Thanks.Open() end end), "Thanks", dr0, dg0, db0, lx)
+  if f.navThx then f.navThx.tipMore = function()      -- the names themselves, so you see who without opening the window
+    if not ns.Thanks and ns.Load then pcall(ns.Load, "extras") end
+    local out = {}; if not (ns.Thanks and ns.Thanks.List) then return out end
+    for _, k in ipairs({ { "idea", "idea" }, { "gift", "donation" } }) do for _, e in ipairs(ns.Thanks.List(k[1])) do if #out < 12 then out[#out + 1] = { e.name, e.what ~= "" and e.what or k[2] } end end end
+    return out
+  end end
   local rx = put(link("navFoot", "Me", "Opens your character's page.", function() S.Go("me") end), ("%s  %s"):format(tostring(pl0.name), tostring(pl0.level)), dr0, dg0, db0, 2, true)
   local rl = AzerothMentor5DB and AzerothMentor5DB.remind; local rn = type(rl) == "table" and #rl or 0
   local rem = link("navRem", "Reminders", "What you put off with Remind me later.", popT("reminders", function() if ns.Load("helpers") and ns.Remind then ns.Remind.Open() end end))

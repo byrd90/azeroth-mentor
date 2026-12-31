@@ -60,7 +60,7 @@ local function paint()
   f.over:SetShown(r.step > 1); f.text:SetWidth(small and 540 or 600)
   do local ar, ag, ab = ns.Theme.C("accent")
     f.title:SetText(("Step %d of %d: |cff%02x%02x%02x%s|r"):format(r.step, #list, ar * 255, ag * 255, ab * 255, st.label))
-    -- 5.0.787: a bar under the title shows how far through the setup you are
+    -- 5.0.788: a bar under the title shows how far through the setup you are
     if not f.pbarBg then f.pbarBg = f.body:CreateTexture(nil, "ARTWORK"); f.pbarBg:SetPoint("TOPLEFT", 0, -21); f.pbarBg:SetPoint("TOPRIGHT", 0, -21); f.pbarBg:SetHeight(3); f.pbarBg:SetColorTexture(0, 0, 0, .45)
       f.pbar = f.body:CreateTexture(nil, "OVERLAY"); f.pbar:SetPoint("TOPLEFT", 0, -21); f.pbar:SetHeight(3) end
     f.pbar:SetWidth(math.max(4, wantW * 0.94 * r.step / math.max(1, #list))); W.Grad(f.pbar, "H", ar * .45, ag * .45, ab * .45, 1, ar, ag, ab, 1)
