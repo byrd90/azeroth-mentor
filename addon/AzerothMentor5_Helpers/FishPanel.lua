@@ -207,9 +207,11 @@ function P.Paint(force)
       tip(c, l.name, ("+%d skill, needs %d%s. Click to use this one."):format(l.bonus, l.needs, l.ok and "" or " (too high for you yet)"))
     else c:Hide() end
   end
-  f.skip:ClearAllPoints(); f.skip:SetPoint("TOPLEFT", 34 + math.min(#lures, 4) * 24, -86); f.skip:SetAlpha(FB.Skipping() and 1 or .55)
+  f.skip:ClearAllPoints(); f.skip:SetPoint("TOPLEFT", 34 + math.min(#lures, 4) * 24, -86); f.skip:SetAlpha(FB.Skipping() and 1 or .55); f.skip:SetShown(#lures > 0)
+  if not f.noLure then f.noLure = W.text(f.body, "GameFontHighlightSmall", "dim"); f.noLure:SetPoint("LEFT", f.lureLab, "RIGHT", 8, 0); f.noLure:SetText("none in your bags") end
+  f.noLure:SetShown(#lures == 0)
   f.cells[1].val:SetText(tostring(count or 0)); f.cells[2].val:SetText(coins(total)); f.cells[3].val:SetText(per and coins(per) or "-")
-  local bestW = 0; for _, d in ipairs(rows) do if (d.worth or 0) > bestW then bestW = d.worth end end
+  local bestW, anyAH = 0, false; for _, d in ipairs(rows) do if (d.worth or 0) > bestW then bestW = d.worth end if (d.ah or 0) > 0 then anyAH = true end end      -- no Auction House price on any row: the AH column stays empty instead of a column of dashes
   local best = 0; for _, d in ipairs(rows) do if d.e.n > best then best = d.e.n end end
   local shown = 0
   for i, r in ipairs(f.rows) do
@@ -217,16 +219,16 @@ function P.Paint(force)
     if d then
       shown = shown + 1
       local info = d.e.link and A.ItemInfo(d.e.link); local col = (ns.Api.Old.GetItemQualityColor and select(5, pcall(ns.Api.Old.GetItemQualityColor, info and info.quality or 1))) or "ffffffff"
-      r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText(d.e.n > 1 and tostring(d.e.n) or "")
-      r.name:SetText(("|c%s%s|r"):format(col, d.e.name))
-      r.ah:SetText(d.ah > 0 and coins(d.ah) or "-"); r.v:SetText(d.one > 0 and coins(d.one) or "-"); r.total:SetText(d.worth > 0 and coins(d.worth) or "-")
+      r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText("")
+      r.name:SetText(("|c%s%s|r%s"):format(col, d.e.name, d.e.n > 1 and ("  |cff8c919bx" .. d.e.n .. "|r") or ""))      -- 5.0.797: the count sits after the name (it used to hang over the icon's corner)
+      r.ah:SetText(d.ah > 0 and coins(d.ah) or (anyAH and "-" or "")); r.v:SetText(d.one > 0 and coins(d.one) or "-"); r.total:SetText(d.worth > 0 and coins(d.worth) or "-")
       r.meter:SetWidth(math.max(1, (CW - 2) * ((bestW > 0) and math.min(1, (d.worth or 0) / bestW) or 0))); r.meter:SetShown(bestW > 0 and (d.worth or 0) > 0)
       r.link = d.e.link; r:Show()
     else r:Hide() end
   end
   local y = 158 + shown * RH + 3      -- 5.0.390: nothing caught = no empty list line (the Just caught box already says it)
   f.none:ClearAllPoints(); f.none:SetPoint("TOPLEFT", 4, -160); f.none:SetShown(false)
-  for _, h in ipairs(f.heads) do h:SetShown(shown > 0) end      -- 5.0.389: no AH / V / Total column heads over an empty list
+  for i, h in ipairs(f.heads) do h:SetShown(shown > 0 and (i ~= 1 or anyAH)) end      -- 5.0.389: no AH / V / Total column heads over an empty list
   f.foot:ClearAllPoints(); f.foot:SetPoint("TOPLEFT", 0, -y); f.footGlow:ClearAllPoints(); f.footGlow:SetPoint("TOPLEFT", 0, -y); f.footEdge:ClearAllPoints(); f.footEdge:SetPoint("TOPLEFT", 0, -y)
   f.allLab:ClearAllPoints(); f.allLab:SetPoint("TOPLEFT", 10, -(y + 5)); f.allVal:ClearAllPoints(); f.allVal:SetPoint("LEFT", f.allLab, "RIGHT", 8, 0); f.allVal:SetText(coins(total))
   local life, all = FL.Life(); life, all = life or {}, all or {}

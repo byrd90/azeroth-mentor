@@ -419,6 +419,10 @@ local function tile(f, n)
   b.edge = ns.Window.fill(b, "BACKGROUND", "accent", 0, "dock", { plus = 1 }); b.edge:SetAllPoints()      -- Prism: rounded 9 px tiles (square in the other themes)
   b.bg = ns.Window.fill(b, "BORDER", "btn", nil, "dock"); b.bg:SetPoint("TOPLEFT", 1, -1); b.bg:SetPoint("BOTTOMRIGHT", -1, 1)
   b.tex = b:CreateTexture(nil, "ARTWORK")
+  -- 5.0.797 look: a glass shine over the top of each tile and a dark ring behind the count, so tiles read as buttons and a count never melts into its icon
+  b.shine = b:CreateTexture(nil, "OVERLAY", nil, -2); b.shine:SetBlendMode("ADD"); b.shine:SetPoint("TOPLEFT", 3, -3); b.shine:SetPoint("TOPRIGHT", -3, -3); ns.Window.Grad(b.shine, "V", 1, 1, 1, 0, 1, 1, 1, .26)
+  b.shade = b:CreateTexture(nil, "OVERLAY", nil, -3); b.shade:SetPoint("BOTTOMLEFT", 3, 3); b.shade:SetPoint("BOTTOMRIGHT", -3, 3); ns.Window.Grad(b.shade, "V", 0, 0, 0, .45, 0, 0, 0, 0)
+  b.bdr = ns.Window.RTex(b, "ARTWORK", 6, "pill"); b.bdr:SetColorTexture(0, 0, 0, 0)
   b.bd = ns.Window.RTex(b, "ARTWORK", 7, "pill");      -- above the icon, under the count text
   b.bd:SetColorTexture(0, 0, 0, 0); b.bd:SetSize(15, 13); b.bd:SetPoint("BOTTOM", b, "BOTTOM", 0, 3)
   b.bt = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.bt:SetPoint("CENTER", b.bd, "CENTER"); b.bt:SetTextColor(1, 1, 1)
@@ -540,7 +544,7 @@ function K.Layout()
       b.tex:SetPoint("CENTER"); b.tex:SetSize(14, 14); b.tex:SetTexture("Interface\\Buttons\\UI-OptionsButton"); b.tex:SetTexCoord(0, 1, 0, 1); b.tex:SetVertexColor(.75, .77, .85); b.tex:SetAlpha(1)
       b.paintBg = function(s) s.bg:SetColorTexture(0, 0, 0, 0); s.edge:SetColorTexture(0, 0, 0, 0) end
     else
-      b.tex:SetPoint("TOPLEFT", 3, -3); b.tex:SetPoint("BOTTOMRIGHT", -3, 3); b.tex:SetTexture(it.icon); b.tex:SetTexCoord(.07, .93, .07, .93); if it.tint then b.tex:SetVertexColor(it.tint[1], it.tint[2], it.tint[3]) else b.tex:SetVertexColor(1, 1, 1) end b.tex:SetAlpha(it.dim and .4 or 1)
+      b.tex:SetPoint("TOPLEFT", 3, -3); b.tex:SetPoint("BOTTOMRIGHT", -3, 3); b.tex:SetTexture(it.icon); b.tex:SetTexCoord(.1, .9, .1, .9); if it.tint then b.tex:SetVertexColor(it.tint[1], it.tint[2], it.tint[3]) else b.tex:SetVertexColor(1, 1, 1) end b.tex:SetAlpha(it.dim and .4 or 1)
       b.paintBg = function(s)   -- the Home tile look: a faint accent tint with a hairline outline (a snoozed card is dimmer)
         local r, g, bl = ns.Theme.C("accent"); local pr, pg, pb = ns.Theme.C("panel"); local k = it.dim and .04 or .09
         local al = it.alert      -- a card that needs you (Stones: something missing): the tile glows in that colour, with a solid outline
@@ -548,6 +552,7 @@ function K.Layout()
         s.bg:SetColorTexture(pr + (r - pr) * k, pg + (g - pg) * k, pb + (bl - pb) * k, 1); s.edge:SetColorTexture(pr + (r - pr) * k * 3, pg + (g - pg) * k * 3, pb + (bl - pb) * k * 3, 1) end
     end
     b.paintBg(b)
+    b.shine:SetHeight(math.max(4, math.floor(sz * .42))); b.shade:SetHeight(math.max(3, math.floor(sz * .3))); b.shine:SetShown(not it.cog and not it.mark); b.shade:SetShown(not it.cog and not it.mark); b.shine:SetAlpha(it.dim and .4 or 1)
     -- 5.0.778: a tile with something to tell (a count, or a card that needs you) is lit from below in its colour
     do
       local lc = it.alert or ((it.badge ~= nil and not it.dim) and { ns.Theme.C("accent") }) or nil
@@ -557,7 +562,7 @@ function K.Layout()
       end
     end
     local bd = it.badge and tostring(it.badge) or nil
-    b.bd:SetShown(bd ~= nil); b.bt:SetShown(bd ~= nil)
+    b.bd:SetShown(bd ~= nil); b.bt:SetShown(bd ~= nil); b.bdr:SetShown(bd ~= nil and ns.Theme.Prism() and true or false)
     if bd then   -- the badge is a small tag inside the bottom edge of the tile, as wide as its text, so a word like REC or PvP never spills over the icon
       b.bt:SetText(bd); b.bt:SetShown(not dcfg().bdot)
       local tw = math.ceil(tonumber(b.bt:GetStringWidth()) or 12)
@@ -566,9 +571,11 @@ function K.Layout()
       b.bt:ClearAllPoints(); b.bt:SetPoint("CENTER", b.bd, "CENTER", 0, 0)
       b.bd:ClearAllPoints()
       if ns.Theme.Prism() then      -- 3A: a count badge sits on the tile's top-right corner: solid accent, dark bold text
-        b.bd:SetPoint("TOPRIGHT", b, "TOPRIGHT", 4, 4); b.bd:SetColorTexture(ns.Theme.C("accent"))
-        if ns.Fonts then ns.Fonts.Set(b.bt, "bold", 10, "") end; b.bt:SetTextColor(ns.Theme.C("onAccent"))
-        b.bd:SetSize(dcfg().bdot and 8 or math.max(14, math.min(w, math.ceil(tonumber(b.bt:GetStringWidth()) or 8) + 8)), dcfg().bdot and 8 or 14)
+        b.bd:SetPoint("TOPRIGHT", b, "TOPRIGHT", 3, 3); b.bd:SetColorTexture(ns.Theme.C("accent"))
+        if ns.Fonts then ns.Fonts.Set(b.bt, "bold", 9, "") end; b.bt:SetTextColor(ns.Theme.C("onAccent"))
+        local bw2, bh2 = dcfg().bdot and 8 or math.max(13, math.min(w, math.ceil(tonumber(b.bt:GetStringWidth()) or 8) + 7)), dcfg().bdot and 8 or 13
+        b.bd:SetSize(bw2, bh2)
+        b.bdr:ClearAllPoints(); b.bdr:SetPoint("CENTER", b.bd, "CENTER"); b.bdr:SetSize(bw2 + 3, bh2 + 3); do local pr, pg, pb = ns.Theme.C("panel"); b.bdr:SetColorTexture(pr * .55, pg * .55, pb * .55, 1) end
       else
         b.bd:SetPoint("BOTTOM", b, "BOTTOM", 0, 3); b.bd:SetColorTexture(0, 0, 0, 0); b.bt:SetTextColor(1, 1, 1)
         local face = (_G.GameFontHighlightSmall and _G.GameFontHighlightSmall:GetFont()) or _G.STANDARD_TEXT_FONT; if face then b.bt:SetFont(face, 11, "OUTLINE") end
@@ -583,7 +590,22 @@ function K.Layout()
   f.cap:SetShown(th > 0); f.cap:SetText("Azeroth Mentor"); if (tonumber(f.cap:GetStringWidth()) or 80) + 12 > (vert and sz + 10 or len) then f.cap:SetText("AM") end
   local W0 = vert and sz + 10 or len
   if vert then f:SetSize(math.max(W0, th > 0 and 36 or 0), len + th) else f:SetSize(len, sz + 10 + th + gridH) end
-  local dc = dcfg(); f.edge:SetShown(not dc.noborder); f.bg:SetShown(not dc.nobg)      -- Background and Border in the ... options
+  local dc = dcfg(); f.edge:SetShown(not dc.noborder); f.bg:SetShown(not dc.nobg)
+  -- 5.0.797 look: a soft shine across the top of the bar, an accent glow line along its bottom, and thin dividers that set the Mentor mark and the cog apart from the cards
+  if f.gloss then
+    local ar, ag, ab = ns.Theme.C("accent")
+    f.gloss:SetShown(not dc.nobg); f.gloss:SetHeight(math.max(6, math.floor((tonumber(f:GetHeight()) or 40) * .45)))
+    local half = math.max(8, math.ceil(((tonumber(f:GetWidth()) or 100) - 20) / 2))
+    f.glowL:SetWidth(half); f.glowR:SetWidth(half); ns.Window.Grad(f.glowL, "H", ar, ag, ab, 0, ar, ag, ab, .85); ns.Window.Grad(f.glowR, "H", ar, ag, ab, .85, ar, ag, ab, 0)
+    f.glowL:SetShown(not dc.nobg); f.glowR:SetShown(not dc.nobg)
+    local flat = (d == "right" or d == "left") and not cols and #list >= 3
+    local lr, lg, lb = ns.Theme.C("line")
+    for n, dv in ipairs(f.divs) do
+      dv:SetShown(flat); dv:SetColorTexture(lr + (ar - lr) * .5, lg + (ag - lg) * .5, lb + (ab - lb) * .5, .8); dv:SetSize(1, math.max(8, sz - 10)); dv:ClearAllPoints()
+      local x = (n == 1) and (5 + sz + gap / 2) or (5 + (#list - 1) * (sz + gap) - gap / 2)
+      if d == "right" then dv:SetPoint("TOPLEFT", math.floor(x), -5 - th - 5) else dv:SetPoint("TOPRIGHT", -math.floor(x), -5 - th - 5) end
+    end
+  end      -- Background and Border in the ... options
 end
 
 function K.ShowDock() local c = dcfg(); c.hidden = nil; K.Layout() end     -- NOT named Show: K.Show(key, spec) is the card function
@@ -596,6 +618,10 @@ ns.Ev.On("PLAYER_LOGIN", "dock", function()
   f.am5dock = true; if ns.Fonts then ns.Fonts.AddRoot(f) end      -- tooltips and fonts know this is ours (Prism)
   f.edge = ns.Window.fill(f, "BACKGROUND", "line", nil, "card", { plus = 1 }); f.edge:SetPoint("TOPLEFT", -1, 1); f.edge:SetPoint("BOTTOMRIGHT", 1, -1)
   f.bg = ns.Window.fill(f, "BORDER", "panel", .92, "card"); f.bg:SetAllPoints()
+  f.gloss = f:CreateTexture(nil, "ARTWORK", nil, -6); f.gloss:SetPoint("TOPLEFT", 7, -2); f.gloss:SetPoint("TOPRIGHT", -7, -2); f.gloss:SetHeight(14); ns.Window.Grad(f.gloss, "V", 1, 1, 1, 0, 1, 1, 1, .11)
+  f.glowL = f:CreateTexture(nil, "ARTWORK", nil, -5); f.glowL:SetPoint("BOTTOMLEFT", 10, 1); f.glowL:SetHeight(2)
+  f.glowR = f:CreateTexture(nil, "ARTWORK", nil, -5); f.glowR:SetPoint("BOTTOMRIGHT", -10, 1); f.glowR:SetHeight(2)
+  f.divs = { f:CreateTexture(nil, "ARTWORK", nil, -4), f:CreateTexture(nil, "ARTWORK", nil, -4) }
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", function(s) if not c.locked then s.am5moving = true; s:StartMoving() end end)
   f:SetScript("OnDragStop", function(s) s:StopMovingOrSizing(); s.am5moving = nil; saveCorner(); place() end)
