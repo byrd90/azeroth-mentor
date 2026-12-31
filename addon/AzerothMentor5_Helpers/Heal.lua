@@ -374,4 +374,229 @@ build({ mod = "food", api = "FoodItems", btn = "AM5FoodItemsButton", dx = -210, 
   end,
   rank = function(it, low) return 1000 + (low and it.lvl or -it.lvl) end,
   line = function(it) return "/use [nocombat] item:" .. it.id end })
+-- ---------- Stones (5.0.795): a Warlock bar. One icon each for Healthstone, Soulstone, Firestone and Spellstone, and your soul shard count ----------
+-- Click: with none in your bags it makes one (the highest rank you know); with one it uses it (Healthstone), puts it on a friend or you (Soulstone), or on your weapon (Firestone, Spellstone).
+-- Right-click always makes a new one. Every press is one action by you (secure buttons): nothing is made or used by itself, and the buttons change only out of combat.
+do
+  local T = {}
+  ns.Stones = T
+  local MOD = "stones"
+  local I = "Interface\\Icons\\"
+  local KINDS = {
+    { key = "health", word = "Healthstone", spell = "Create Healthstone", icon = I .. "INV_Stone_04", col = { .9, .3, .3 }, does = "use it (heals you)" },
+    { key = "soul", word = "Soulstone", spell = "Create Soulstone", icon = I .. "Spell_Shadow_SoulGem", col = { .72, .45, 1 }, does = "put it on the friend under your mouse, your friendly target, or you" },
+    { key = "fire", word = "Firestone", spell = "Create Firestone", icon = I .. "INV_Ammo_FireTar", col = { 1, .55, .15 }, weapon = true, does = "put it on your weapon" },
+    { key = "spell", word = "Spellstone", spell = "Create Spellstone", icon = I .. "INV_Misc_Gem_Sapphire_01", col = { .35, .65, 1 }, weapon = true, does = "put it on your weapon" },
+  }
+  local SUF = { " (Major)", " (Greater)", "", " (Lesser)", " (Minor)" }      -- the stone spells are named by rank on some clients; the plain name finds the highest rank on the others
+  local SHARD = 6265
+  local SIZE, GAP, GRIP = 34, 3, 24
+  local bar, btns, on = nil, {}, false
+  local function get(k) return S.Get(MOD, k) end
+  local function db() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m[MOD] or {}; AzerothMentor5DB.m[MOD] = d; return d end
+  local function isWarlock() local _, c = A.Safe(_G.UnitClass, "player"); return c == "WARLOCK" end
+  local function spellOf(k) for _, suf in ipairs(SUF) do local n = k.spell .. suf; if A.SpellName(n) ~= nil then return n end end end
+  -- the stones in your bags: per kind the count and the best one (highest level)
+  local function scan()
+    local out = {}
+    A.EachBagSlot(function(_, _, info)
+      local name = tostring(info.link):match("%[(.-)%]"); if not name then return end
+      for _, k in ipairs(KINDS) do
+        if name:find(k.word, 1, true) then
+          local i = A.ItemInfo(info.link); local lvl = i and math.max(tonumber(i.minLevel) or 0, tonumber(i.ilvl) or 0) or 0
+          local o = out[k.key]; if not o then o = { n = 0, lvl = -1 }; out[k.key] = o end
+          o.n = o.n + (tonumber(info.count) or 1)
+          local id = tonumber(info.id) or tonumber(tostring(info.link):match("item:(%d+)"))
+          if id and lvl > o.lvl then
+            o.lvl, o.id, o.name, o.icon, o.link = lvl, id, name, info.icon, info.link
+            o.equip = (i and type(i.loc) == "string" and i.loc:find("^INVTYPE_") and i.loc ~= "INVTYPE_NON_EQUIP_IGNORE") and true or false      -- an off-hand stone is equipped; the other kind is used on the weapon
+          end
+          return
+        end
+      end
+    end)
+    return out
+  end
+  local function useLine(k, it)
+    if k.key == "soul" then return "/use [@mouseover,help,nodead][help,nodead][@player] item:" .. it.id end
+    if k.weapon then return it.equip and ("/equip item:" .. it.id) or ("/use item:" .. it.id .. "\n/use 16") end
+    return "/use item:" .. it.id
+  end
+  local function weaponOn(k, it)
+    if it and it.equip then return A.Safe(_G.GetInventoryItemID, "player", 17) == it.id end
+    local has = _G.GetWeaponEnchantInfo and A.Safe(_G.GetWeaponEnchantInfo)
+    return (has == true or has == 1) and db().last == k.key
+  end
+  local function fill(f, layer, r, g, b, a) local t = f:CreateTexture(nil, layer or "BACKGROUND"); t:SetColorTexture(r, g, b, a or 1); return t end
+  local function edge(f, c)
+    f.bd = {}
+    for i = 1, 4 do f.bd[i] = fill(f, "OVERLAY", c[1], c[2], c[3], 1) end
+    f.bd[1]:SetPoint("TOPLEFT"); f.bd[1]:SetPoint("TOPRIGHT"); f.bd[1]:SetHeight(1)
+    f.bd[2]:SetPoint("BOTTOMLEFT"); f.bd[2]:SetPoint("BOTTOMRIGHT"); f.bd[2]:SetHeight(1)
+    f.bd[3]:SetPoint("TOPLEFT"); f.bd[3]:SetPoint("BOTTOMLEFT"); f.bd[3]:SetWidth(1)
+    f.bd[4]:SetPoint("TOPRIGHT"); f.bd[4]:SetPoint("BOTTOMRIGHT"); f.bd[4]:SetWidth(1)
+  end
+  local function coolOf(id)
+    local f = (_G.C_Container and _G.C_Container.GetItemCooldown) or _G.GetItemCooldown
+    if not f then return 0, 0 end
+    local s, d = A.Safe(f, id); return tonumber(s) or 0, tonumber(d) or 0
+  end
+  local function tipFor(b)
+    local GT = _G.GameTooltip; if not GT then return end
+    local k, it, sp = b.kind, b.it, b.sp
+    GT:SetOwner(b, "ANCHOR_TOP"); GT:AddLine(k.word, k.col[1], k.col[2], k.col[3])
+    if it then GT:AddLine(("In your bags: %s%s"):format(it.name, it.n > 1 and (" x" .. it.n) or ""), 1, 1, 1, true) else GT:AddLine("None in your bags.", .8, .8, .8, true) end
+    if k.weapon and weaponOn(k, it) then GT:AddLine("On your weapon now.", .35, .85, .45, true) end
+    local shards = A.ItemCount(SHARD)
+    if it then GT:AddLine("Click: " .. k.does .. ".", .6, .9, .6, true)
+    elseif sp then GT:AddLine(("Click: make one (%s). It needs a soul shard; you have %d."):format(sp, shards), shards > 0 and .6 or 1, shards > 0 and .9 or .5, shards > 0 and .6 or .4, true) end
+    if sp then GT:AddLine("Right-click: make a new one.", .6, .9, .6, true) else GT:AddLine("You do not know " .. k.spell .. " yet, so right-click does nothing.", .6, .6, .6, true) end
+    GT:AddLine("Changes only out of combat. Move the bar by dragging the shard.", .6, .6, .6, true)
+    GT:Show()
+    ns.Sched.After(0, function() if GT:IsShown() and GT:GetOwner() == b then GT:Show() end end)
+  end
+  local function place()
+    if not bar or bar.am5drag then return end
+    local p = db().pos; bar:ClearAllPoints()
+    if p and p.p then bar:SetPoint(p.p, _G.UIParent, p.r or p.p, p.x or 0, p.y or 0) else bar:SetPoint("BOTTOM", _G.UIParent, "BOTTOM", 0, 205) end
+  end
+  local function ensure()
+    if bar then return bar end
+    local ok, f = pcall(CreateFrame, "Frame", "AM5StoneBar", _G.UIParent); if not ok or not f then return nil end
+    f:SetSize(GRIP, SIZE); f:SetMovable(true); f:SetClampedToScreen(true); f:SetFrameStrata("MEDIUM")
+    -- the grip: your soul shards. Drag it to move the bar.
+    local g = CreateFrame("Button", nil, f); g:SetSize(GRIP, SIZE); g:SetPoint("TOPLEFT"); g:RegisterForDrag("LeftButton"); g:RegisterForClicks("AnyUp")
+    g.bg = fill(g, "BACKGROUND", .06, .07, .09, .94); g.bg:SetAllPoints(); edge(g, { .45, .3, .7 })
+    g.icon = g:CreateTexture(nil, "ARTWORK"); g.icon:SetSize(16, 16); g.icon:SetPoint("TOP", 0, -3); g.icon:SetTexCoord(.07, .93, .07, .93); g.icon:SetTexture(I .. "INV_Misc_Gem_Amethyst_02")
+    g.n = g:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); g.n:SetPoint("BOTTOM", 0, 3)
+    g.hl = g:CreateTexture(nil, "HIGHLIGHT"); g.hl:SetAllPoints(); g.hl:SetColorTexture(1, 1, 1, .08)
+    g:SetScript("OnDragStart", function() if not A.InCombat() and not get("locked") then f.am5drag = true; f:StartMoving() end end)
+    g:SetScript("OnDragStop", function() f:StopMovingOrSizing(); f.am5drag = nil; local p, _, r, x, y = f:GetPoint(); db().pos = { p = p, r = r, x = x, y = y } end)
+    g:SetScript("OnClick", function(_, which) if which == "RightButton" and ns.Shell and ns.Shell.OpenModule then pcall(ns.Shell.OpenModule, MOD) end end)
+    g:SetScript("OnEnter", function(s)
+      local GT = _G.GameTooltip; if not GT then return end
+      local n = A.ItemCount(SHARD)
+      GT:SetOwner(s, "ANCHOR_TOP"); GT:AddLine("Soul shards: " .. n, .72, .45, 1)
+      GT:AddLine("Every stone you make costs one. Kill something that gives experience with Drain Soul to get more.", .8, .8, .8, true)
+      GT:AddLine("Drag: move the bar. Right-click: Stones settings.", .6, .6, .6, true); GT:Show()
+    end)
+    g:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+    f.grip = g
+    for i, k in ipairs(KINDS) do
+      local ok2, b = pcall(CreateFrame, "Button", "AM5Stone" .. i, f, "SecureActionButtonTemplate")
+      if ok2 and b then
+        b:SetSize(SIZE, SIZE); b:RegisterForClicks("AnyDown", "AnyUp"); b.kind = k
+        b:SetAttribute("type1", "macro"); b:SetAttribute("macrotext1", "/stopmacro"); b:SetAttribute("type2", "macro"); b:SetAttribute("macrotext2", "/stopmacro")
+        b.bg = fill(b, "BACKGROUND", .06, .07, .09, .94); b.bg:SetAllPoints(); edge(b, k.col)
+        b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(SIZE - 6, SIZE - 6); b.icon:SetPoint("CENTER"); b.icon:SetTexCoord(.07, .93, .07, .93)
+        b.cnt = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.cnt:SetPoint("BOTTOMRIGHT", -3, 3)
+        b.plus = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); b.plus:SetPoint("CENTER", 0, 0); b.plus:SetText("+"); b.plus:SetTextColor(.45, 1, .55)      -- none in your bags: a click makes one
+        b.pip = fill(b, "OVERLAY", .35, .9, .45, 1); b.pip:SetSize(6, 6); b.pip:SetPoint("TOPLEFT", 3, -3); b.pip:Hide()      -- on your weapon
+        b.nm = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.nm:SetPoint("TOP", b, "BOTTOM", 0, -1); b.nm:SetTextColor(k.col[1], k.col[2], k.col[3]); b.nm:SetWidth(SIZE + GAP); b.nm:SetWordWrap(false)
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .1)
+        pcall(function() b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate"); b.cd:SetAllPoints(b.icon) end)
+        b:HookScript("PostClick", function(s, which)
+          if which ~= "RightButton" and s.kind.weapon and s.it and not A.InCombat() then db().last = s.kind.key end
+          ns.Sched.After(.3, T.Paint)
+        end)
+        b:SetScript("OnEnter", tipFor)
+        b:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+        btns[i] = b
+      end
+    end
+    bar = f; return f
+  end
+  -- what would show: { kind, index, spell known, stone in bags }
+  function T.List()
+    local have, out = scan(), {}
+    for i, k in ipairs(KINDS) do
+      local sp, it = spellOf(k), have[k.key]
+      if get(k.key) ~= false and (sp or it) then out[#out + 1] = { k = k, i = i, sp = sp, it = it } end
+    end
+    return out
+  end
+  function T.Paint()
+    if A.InCombat() then return end      -- secure buttons: no attribute, show, hide or move in combat; it is painted again when combat ends
+    if not ns.Modules.IsOn(MOD) or get("bar") == false or not isWarlock() then if bar then bar:Hide() end return end
+    local list = T.List()
+    if #list == 0 then if bar then bar:Hide() end return end
+    if not ensure() then return end
+    local col = get("dir") == "col"
+    for _, b in pairs(btns) do b:Hide() end
+    for n, e in ipairs(list) do
+      local b = btns[e.i]
+      if b then
+        b.it, b.sp = e.it, e.sp
+        local make = e.sp and ("/cast " .. e.sp) or "/stopmacro"
+        b:SetAttribute("macrotext1", e.it and useLine(e.k, e.it) or make); b:SetAttribute("macrotext2", make)
+        b:ClearAllPoints()
+        if col then b:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, -(SIZE + GAP) - (n - 1) * (SIZE + GAP)) else b:SetPoint("TOPLEFT", bar, "TOPLEFT", GRIP + GAP + (n - 1) * (SIZE + GAP), 0) end
+        b.icon:SetTexture((e.it and (e.it.icon or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, e.it.id)))) or (e.sp and A.SpellIcon(e.sp)) or e.k.icon)
+        b.icon:SetDesaturated(e.it == nil); b.icon:SetAlpha(e.it and 1 or .5)
+        b.cnt:SetText(e.it and e.it.n > 1 and tostring(e.it.n) or ""); b.plus:SetShown(e.it == nil and e.sp ~= nil)
+        b.pip:SetShown(e.k.weapon and weaponOn(e.k, e.it) and true or false)
+        b.nm:SetText(get("label") and e.k.word:gsub("stone$", "") or "")
+        if b.cd then local s, d = 0, 0; if e.it then s, d = coolOf(e.it.id) end; if d > 1.5 then b.cd:SetCooldown(s, d) else b.cd:SetCooldown(0, 0) end end
+        b:Show()
+      end
+    end
+    local g = bar.grip
+    g:SetSize(col and SIZE or GRIP, SIZE)
+    if col then bar:SetSize(SIZE, (#list + 1) * (SIZE + GAP) - GAP) else bar:SetSize(GRIP + #list * (SIZE + GAP), SIZE) end
+    local shards = A.ItemCount(SHARD); g.n:SetText(tostring(shards)); if shards > 0 then g.n:SetTextColor(.85, .7, 1) else g.n:SetTextColor(1, .35, .35) end
+    bar:SetScale(tonumber(get("scale")) or 1); place(); bar:Show()
+  end
+  function T.ResetPlace() db().pos = nil; if bar and not A.InCombat() then place() end end
+  local EVS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_COOLDOWN", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_EQUIPMENT_CHANGED" }
+  function T.Apply()
+    local want = ns.Modules.IsOn(MOD) and isWarlock()
+    local go = function() ns.Ev.Coalesce(MOD, .3, T.Paint) end
+    if want and not on then
+      on = true
+      for _, e in ipairs(EVS) do ns.Ev.On(e, MOD, go) end
+      ns.Ev.OnUnit("UNIT_INVENTORY_CHANGED", "player", MOD, go)
+      go()
+    elseif not want and on then
+      on = false
+      for _, e in ipairs(EVS) do ns.Ev.Off(e, MOD) end
+      if bar and not A.InCombat() then bar:Hide() end
+    elseif want then go() end
+  end
+  function T.OnLogin() T.Apply() end
+  function T.Report()
+    local L = { "=== Stones report ===", ("warlock %s, feature on %s, bar setting %s, in combat %s, soul shards %d, last weapon stone %s"):format(tostring(isWarlock()), tostring(ns.Modules.IsOn(MOD)), tostring(get("bar")), tostring(A.InCombat()), A.ItemCount(SHARD), tostring(db().last)) }
+    local have = scan()
+    for i, k in ipairs(KINDS) do
+      local sp, it, b = spellOf(k), have[k.key], btns[i]
+      L[#L + 1] = ("%s: setting %s | make spell %s | in bags %s | on weapon %s | click: %s | right-click: %s"):format(k.word, tostring(get(k.key)), tostring(sp), it and (("%s x%d (item %d%s)"):format(it.name, it.n, it.id, it.equip and ", equipped kind" or "")) or "none",
+        tostring(k.weapon and weaponOn(k, it) or false), b and tostring(b:GetAttribute("macrotext1")):gsub("\n", " / ") or "no button yet", b and tostring(b:GetAttribute("macrotext2")) or "no button yet")
+    end
+    local list = T.List()
+    L[#L + 1] = (not isWarlock()) and "HIDDEN because: this character is not a Warlock" or (not ns.Modules.IsOn(MOD)) and "HIDDEN because: the feature is off (or another addon does this)" or get("bar") == false and "HIDDEN because: Bar is off"
+      or #list == 0 and "HIDDEN because: you know no stone spell and carry no stone" or ("should be showing %d button(s)"):format(#list)
+    if bar then local x, y = bar:GetCenter(); L[#L + 1] = ("place: %s, %s | shown %s | scale %s"):format(tostring(x and math.floor(x)), tostring(y and math.floor(y)), tostring(bar:IsShown()), tostring(bar:GetScale())) end
+    return table.concat(L, "\n")
+  end
+  function T.Preview()
+    ns.Preview.Show(MOD, "Stones preview", function(p)
+      local list = T.List(); local n = math.max(1, #list)
+      p:Box(0, 0, GRIP + n * (SIZE + GAP) + 8, SIZE + 8, .05, .06, .08, .9)
+      p:Icon(8, 6, 16, I .. "INV_Misc_Gem_Amethyst_02"); p:Text(10, 24, tostring(A.ItemCount(SHARD)), .85, .7, 1)
+      if #list == 0 then p:Text(GRIP + 8, 12, "No stone spell known", .8, .8, .8) end
+      for i, e in ipairs(list) do p:Icon(4 + GRIP + GAP + (i - 1) * (SIZE + GAP), 4, SIZE - 4, (e.it and e.it.icon) or (e.sp and A.SpellIcon(e.sp)) or e.k.icon) end
+    end)
+  end
+  S.Define(MOD, {
+    { key = "bar", default = true, kind = "check", label = "Bar", tip = "A small movable bar for Warlocks: your soul shards, then one icon per stone. Click an icon to make the stone, or to use the one you carry. Right-click always makes a new one.", tab = "Bar", preview = true },
+    { key = "health", default = true, kind = "check", label = "Healthstone", tip = "Show the Healthstone icon. Click: use the one you carry, or make one.", tab = "Stones", preview = true },
+    { key = "soul", default = true, kind = "check", label = "Soulstone", tip = "Show the Soulstone icon. Click: put it on the friend under your mouse, your friendly target or you; or make one.", tab = "Stones", preview = true },
+    { key = "fire", default = true, kind = "check", label = "Firestone", tip = "Show the Firestone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
+    { key = "spell", default = true, kind = "check", label = "Spellstone", tip = "Show the Spellstone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
+    { key = "label", default = false, kind = "check", label = "Names", tip = "A short name under each icon.", tab = "Bar" },
+    { key = "dir", default = "row", kind = "choice", label = "Layout", choices = { { "row", "Row" }, { "col", "Column" } }, tip = "Icons side by side, or stacked.", tab = "Bar" },
+    { key = "scale", default = 1, kind = "slider", min = .6, max = 1.8, step = .1, label = "Scale", tip = "Size of the whole bar.", tab = "Bar" },
+    { key = "locked", default = false, kind = "check", label = "Lock", tip = "Lock the bar's place. On: dragging the shard does nothing.", tab = "Bar" },
+  })
+  S.OnChange(MOD, MOD, function() T.Apply() end)
+end
 ns.Mark("Helpers/Heal")

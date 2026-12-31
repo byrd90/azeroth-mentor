@@ -191,6 +191,9 @@ actions = { { "Preview", function() ns.Checks.Card(true) end }, { "Show Ready? b
 mod("pet", "Pet care", "combat", { status = "on", group = "helpers", icon = "Interface\\Icons\\Ability_Hunter_BeastCall", tips = { "unit", "item" },
   actions = { { "Open Feed macro", function() ns.PetWatch.Open() end }, { "Dungeon demon", function() ns.PetWatch.DungeonCard(true) end }, { "Demon pick check", function() ns.TestWin.Copy(ns.DemonPick.Report()) end }, { "Pet check", function() ns.TestWin.Copy(ns.PetWatch.Status()) end } }, preview = function() ns.PetWatch.Preview() end,
   relevant = function() local _, c = ns.Api.Safe(_G.UnitClass, "player"); return c == "HUNTER" or c == "WARLOCK" end, api = "PetWatch", onLogin = true })
+mod("stones", "Stones", "combat", { status = "on", group = "helpers", icon = "Interface\\Icons\\INV_Stone_04", api = "Stones", onLogin = true, detect = { "Necrosis", "NecrosisClassic", "Necrosis-Classic", "NecrosisLK" },
+  relevant = function() local _, c = ns.Api.Safe(_G.UnitClass, "player"); return c == "WARLOCK" end,
+  actions = { { "Reset place", function() ns.Stones.ResetPlace() end }, { "Stones check", function() ns.TestWin.Copy(ns.Stones.Report()) end } }, preview = function() ns.Stones.Preview() end })
 mod("gearstatus", "Gear status", "combat", { status = "on", group = "helpers", icon = "Interface\\Icons\\INV_Hammer_20", detect = { "Broker_DurabilityInfo", "DurabilityStatus", "ArmorDurability" },
   actions = { { "Show the card", function() ns.GearStatus.Card(true) end }, { "Show the colours", function() ns.GearStatus.Test() end }, { "Gear status check", function() ns.TestWin.Copy(ns.GearStatus.Status()) end } }, preview = function() ns.GearStatus.Preview() end,
   events = { "UPDATE_INVENTORY_DURABILITY", "MERCHANT_SHOW", "MERCHANT_UPDATE", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA" }, api = "GearStatus", onLogin = true })
