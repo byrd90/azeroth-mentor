@@ -58,7 +58,13 @@ local function paint()
   local wantW, wantH = small and 560 or 640, small and 336 or 470
   if f.fullH ~= wantH or math.abs((tonumber(f:GetWidth()) or 0) - wantW) > 1 then f.fullH = wantH; f:SetWidth(wantW); if f.Apply then f:Apply() end if W.PixelSnap then W.PixelSnap(f) end end
   f.over:SetShown(r.step > 1); f.text:SetWidth(small and 540 or 600)
-  f.title:SetText(("Step %d of %d: %s"):format(r.step, #list, st.label))
+  do local ar, ag, ab = ns.Theme.C("accent")
+    f.title:SetText(("Step %d of %d: |cff%02x%02x%02x%s|r"):format(r.step, #list, ar * 255, ag * 255, ab * 255, st.label))
+    -- 5.0.786: a bar under the title shows how far through the setup you are
+    if not f.pbarBg then f.pbarBg = f.body:CreateTexture(nil, "ARTWORK"); f.pbarBg:SetPoint("TOPLEFT", 0, -21); f.pbarBg:SetPoint("TOPRIGHT", 0, -21); f.pbarBg:SetHeight(3); f.pbarBg:SetColorTexture(0, 0, 0, .45)
+      f.pbar = f.body:CreateTexture(nil, "OVERLAY"); f.pbar:SetPoint("TOPLEFT", 0, -21); f.pbar:SetHeight(3) end
+    f.pbar:SetWidth(math.max(4, wantW * 0.94 * r.step / math.max(1, #list))); W.Grad(f.pbar, "H", ar * .45, ag * .45, ab * .45, 1, ar, ag, ab, 1)
+  end
   f.rowsF:Hide(); f.optF:Hide(); f.text:Hide(); f.presetF:Hide(); f.sc:Hide(); f.empty:Hide()      -- the "nothing applies" line belongs to the module steps only (it sat on top of the intro text)
   f.back:SetShown(r.step > 1); f.next:SetShown(r.step < #list)
   f.save:SetShown(st.key == "review")
@@ -110,6 +116,7 @@ local function paint()
   for i = 1, #list do
     local b = f.dots[i]; if not b then b = W.Button(f.body, "", function() root().step = i; paint() end, 22, 18); b:SetPoint("BOTTOMLEFT", 4 + (i - 1) * 26, 4); f.dots[i] = b end
     b:Show(); b:SetLabel(tostring(i)); b:SetSelected(i == r.step)
+    do local ar, ag, ab = ns.Theme.C("accent"); local pr, pg, pb = ns.Theme.C("btn"); b:SetColor(i < r.step and { pr + (ar - pr) * .35, pg + (ag - pg) * .35, pb + (ab - pb) * .35 } or nil) end      -- the steps behind you are tinted
   end
 end
 local function build()
@@ -150,7 +157,7 @@ local function build()
   f.sc:SetScript("OnMouseWheel", function(sc, dl) local max = math.max(0, (f.setf:GetHeight() or 0) - (sc:GetHeight() or 0)); sc:SetVerticalScroll(math.max(0, math.min(max, (sc:GetVerticalScroll() or 0) - dl * 40))) end)
   f.dots = {}
   f.back = W.Button(f.body, "Back", function() local r = root(); r.step = math.max(1, r.step - 1); paint() end, 80, 24); f.back:SetPoint("BOTTOMRIGHT", -180, 4)
-  f.next = W.Button(f.body, "Next", function() local r = root(); r.step = r.step + 1; paint() end, 90, 24); f.next:SetPoint("BOTTOMRIGHT", -84, 4)
+  f.next = W.Button(f.body, "Next", function() local r = root(); r.step = r.step + 1; paint() end, 90, 24); f.next:SetPoint("BOTTOMRIGHT", -84, 4); f.next.primary = true; if f.next.paint then f.next.paint(f.next, false) end
   f.save = W.Button(f.body, "Save my choices", function() St.Save(); paint() end, 150, 24); f.save:SetPoint("BOTTOMRIGHT", 0, 4)
   f.over = W.Button(f.body, "Start over", function() St.StartOver(); paint() end, 90, 24); f.over:SetPoint("BOTTOMRIGHT", 0, 32); f.over:SetFrameLevel(f.body:GetFrameLevel() + 2)
   f.tourBtn = W.Button(f.body, "Show me around (tour)", function() if ns.Tour then ns.Tour.Start() end end, 170, 24); f.tourBtn:SetPoint("TOPLEFT", 0, -300)
