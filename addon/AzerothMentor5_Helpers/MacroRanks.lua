@@ -8,7 +8,8 @@ local function get(k) return S.Get("macroranks", k) end
 local function db() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.macroranks or {}; AzerothMentor5DB.m.macroranks = d; d.log = d.log or {}; return d end
 local function say(t) if ns.Say then ns.Say(t) end end
 -- highest known rank of each spell: { ["Frostbolt"] = 4 }
-function R.Known()
+local spellNameRank, topId      -- defined below; R.Known asks them when the spellbook list gives nothing
+local function scanBook()
   local out = {}
   if not (_G.GetNumSpellTabs and _G.GetSpellTabInfo and _G.GetSpellBookItemName) then return out end
   local tabs = A.Safe(_G.GetNumSpellTabs)
@@ -25,7 +26,19 @@ function R.Known()
       end
     end
   end
+  -- 5.0.793: on this client the spellbook list can come back empty ("spells with ranks known: 0"), which switched the whole feature off.
+  -- A name not in the list is asked from the game directly: the highest rank you know of that name.
   return out
+end
+function R.Known()
+  local out = scanBook()
+  return setmetatable(out, { __index = function(t, nm)
+    if type(nm) ~= "string" or nm == "" then return nil end
+    local id = topId and topId(nm); local r
+    if id then local _, rk = spellNameRank(id); r = rk end
+    rawset(t, nm, r or false)
+    return r or false
+  end })
 end
 
 -- rewrite every "Name(Rank N)" in a body whose Name has a higher known rank. Returns newBody, changedList
@@ -56,7 +69,7 @@ end
 -- 5.0.270: the action bars. A spell on a bar stays at the rank it was put there at; learning a higher rank did not move it (the client does not on Forever).
 -- When a spell's highest rank went up since the last look, every bar slot that holds a lower rank of it gets the new rank. Never in combat.
 -- The first look after this arrives only remembers the ranks (nothing is moved); the "Fix bars now" button moves every lower rank at once.
-local function spellNameRank(id)
+spellNameRank = function(id)
   local C = _G.C_Spell
   local nm, sub
   if C and C.GetSpellInfo then local ok, inf = pcall(C.GetSpellInfo, id); if ok and type(inf) == "table" and not A.IsSecret(inf.name) then nm = inf.name end end
@@ -64,7 +77,7 @@ local function spellNameRank(id)
   if C and C.GetSpellSubtext then sub = A.Safe(C.GetSpellSubtext, id) elseif _G.GetSpellSubtext then sub = A.Safe(_G.GetSpellSubtext, id) end
   return type(nm) == "string" and nm or nil, type(sub) == "string" and tonumber(sub:match("(%d+)")) or nil
 end
-local function topId(name)
+topId = function(name)
   local C = _G.C_Spell
   if C and C.GetSpellInfo then local ok, inf = pcall(C.GetSpellInfo, name); if ok and type(inf) == "table" and not A.IsSecret(inf.spellID) then return tonumber(inf.spellID) end end
   if ns.Api.Old.GetSpellInfo then local _, _, _, _, _, _, id = A.Safe(ns.Api.Old.GetSpellInfo, name); if type(id) == "number" then return id end end
@@ -80,7 +93,7 @@ function R.Bars(force, show)
   if not ns.Modules.IsOn("macroranks") or (get("bars") == false and not force) then return 0 end
   if not (_G.GetActionInfo and _G.PlaceAction and _G.ClearCursor) then return 0 end
   if A.InCombat() then barsPending = true; return 0 end
-  local known = R.Known(); if next(known) == nil then return 0 end
+  local known = R.Known()
   local d = db(); local first = d.seen == nil
   d.seen = d.seen or {}
   local moved = 0
@@ -117,7 +130,7 @@ function R.Bars(force, show)
       end
     end
   end
-  for nm, top in pairs(known) do d.seen[nm] = top end
+  for nm, top in pairs(known) do if top then d.seen[nm] = top end end
   d.seenId = d.seenId or {}      -- the highest known spell of every name on the bars, for spells without a rank number
   for slot = 1, 180 do
     local kind, id = A.Safe(_G.GetActionInfo, slot)
@@ -133,7 +146,7 @@ function R.Update(show)
   if not ns.Modules.IsOn("macroranks") or get("auto") == false then return 0 end
   if not (_G.GetMacroInfo and _G.GetMacroBody and _G.EditMacro) then return 0 end
   if A.InCombat() then pending = true; return 0 end
-  local known = R.Known(); if next(known) == nil then return 0 end
+  local known = R.Known()
   local fixed, na, nc = 0, 0, 0
   if _G.GetNumMacros then na, nc = _G.GetNumMacros() end
   local maxA = _G.MAX_ACCOUNT_MACROS or 120
@@ -173,8 +186,8 @@ function R.OnLogin()
   ns.Sched.After(3, function() R.Update(); R.Bars() end)
 end
 function R.Status()
-  local known = R.Known(); local n = 0; for _ in pairs(known) do n = n + 1 end
-  local L = { ("macro ranks: auto %s, my own macros too %s, spells with ranks known: %d"):format(tostring(get("auto") ~= false), tostring(get("all") == true), n) }
+  local known = R.Known(); local n = 0; for _ in pairs(known) do n = n + 1 end      -- 0 here means the spellbook list is empty on this client; ranks are then asked per spell
+  local L = { ("macro ranks: auto %s, my own macros too %s, spells in the spellbook list: %d (0 = this client gives no list; ranks are asked per spell)"):format(tostring(get("auto") ~= false), tostring(get("all") == true), n) }
   local nm = 0
   for i = 1, (select(1, _G.GetNumMacros and _G.GetNumMacros()) or 0) + 0 do nm = nm + 1 end
   L[#L + 1] = ("action bars: move spells to new ranks %s, ranks remembered %s"):format(tostring(get("bars") ~= false), tostring(db().seen ~= nil))
@@ -185,13 +198,13 @@ function R.Status()
     if kind == "spell" and type(id) == "number" and not A.IsSecret(id) then
       bars = bars + 1
       local nm, rank = spellNameRank(id); local top = nm and known[nm]; local nid = nm and topId(nm)
-      if nm and ((rank and top and top > rank) or (nid and nid ~= id) or not rank) and shown < 30 then
+      if nm and ((rank and top and top > rank) or (nid and nid ~= id)) and shown < 30 then
         shown = shown + 1
-        L[#L + 1] = ("  slot %d: %s  bar rank %s (spell %d)  highest known rank %s (spell %s)  remembered %s"):format(slot, nm, tostring(rank), id, tostring(top), tostring(nid), tostring(db().seen and db().seen[nm]))
+        L[#L + 1] = ("  slot %d: %s  bar rank %s (spell %d)  highest known rank %s (spell %s)  remembered %s"):format(slot, nm, tostring(rank), id, tostring(top or "?"), tostring(nid), tostring(db().seen and db().seen[nm]))
       end
     end
   end end
-  L[#L + 1] = ("bar spells: %d, of them behind or without a rank number: %d (listed above)"):format(bars, shown)
+  L[#L + 1] = ("bar spells: %d, of them behind the highest rank you know: %d (listed above). Fix bars now moves them."):format(bars, shown)
   L[#L + 1] = "recent changes (macros and bars):"
   for _, l in ipairs(db().log) do L[#L + 1] = "  " .. l end
   if #db().log == 0 then L[#L + 1] = "  none yet" end
