@@ -80,6 +80,7 @@ local function coins(n, plain)
   n = math.floor(n)
   local g, s, c = math.floor(n / 10000), math.floor(n / 100) % 100, n % 100
   if plain then return group(g) .. "g " .. s .. "s " .. c .. "c" end
+  if g == 0 then return (s > 0 and ("|cffcbd5e1%d|rs "):format(s) or "") .. ("|cffcb9977%d|rc"):format(c) end      -- no "0g" in front of silver
   return ("|cffffd17a%s|rg |cffcbd5e1%d|rs |cffcb9977%d|rc"):format(group(g), s, c)
 end
 local function shown(key, v)
@@ -314,9 +315,9 @@ local function pageOpts()
 end
 
 -- ---------- Overview (the Summary tab): Mentor's own page: a gold card with where the gold came from, and small cards for the rest ----------
-local ov
+local ov, ovB
 local EMPTY = "Nothing saved yet. Open this window on each character, or target another player and press Target."
-local function ovReset() ov.nt = 0; ov.maxY = 0; for _, p in pairs(ov.fs) do p.n = 0; for _, x in ipairs(p) do x:Hide() end end for _, x in ipairs(ov.tx) do x:Hide() end end
+local function ovReset() for _, q in pairs(ov.gp or {}) do q.n = 0; for _, t in ipairs(q) do t:Hide() end end ov.nt = 0; ov.maxY = 0; for _, p in pairs(ov.fs) do p.n = 0; for _, x in ipairs(p) do x:Hide() end end for _, x in ipairs(ov.tx) do x:Hide() end end
 local function ovF(font, x, y, w, just, r, g, b)      -- one pool of text lines per font, so a reused line never changes its font
   local p = ov.fs[font]; if not p then p = { n = 0 }; ov.fs[font] = p end
   p.n = p.n + 1
@@ -354,14 +355,66 @@ local function ovR(x, y, w, h, r, g, b, a)      -- a rounded card (Mentor's own 
   ov.maxY = math.max(ov.maxY or 0, y + h)      -- how far down the cards reach: the window is cut to this (no big empty strip under them)
   t:ClearAllPoints(); t:SetPoint("TOPLEFT", ov, "TOPLEFT", x, -(y - (ov.dy or 0))); t:SetSize(w, h); t:SetColorTexture(r, g, b, a or 1); t:Show(); return t
 end
-local function card(x, y, w, h, title, r, g, b)
-  ovR(x, y, w, h, .105, .11, .15, 1)
-  ovT(x + 10, y + 22, w - 20, 2, r, g, b, .85)
-  ovF("GameFontNormalSmall", x + 10, y + 8, w - 20, "LEFT", r, g, b):SetText(title:upper())
+-- 5.0.827 the looks: fading washes and bars, small rounded tiles, a picture on every row. Pools again: kind "wash" lies on the card, "fill" on the bars, "chip" is a rounded tile
+local IC = "Interface\\Icons\\"
+local KIC = { kills = "Ability_Creature_Cursed_02", killingBlows = "Ability_Rogue_Ambush", deaths = "INV_Misc_Bone_HumanSkull_01", quests = "INV_Misc_Note_01", honorKills = "INV_BannerPVP_02", ratio = "Ability_DualWield",
+  damage = "Ability_Warrior_BattleShout", healing = "Spell_Holy_FlashHeal", bigHit = "Ability_Warrior_DecisiveStrike", bigHitTaken = "Ability_Defend", bigHeal = "Spell_Holy_GreaterHeal",
+  dungeons = "INV_Misc_Key_03", raids = "INV_Misc_Head_Dragon_01", flights = "Ability_Mount_WhiteTiger", hearth = "INV_Misc_Rune_01", summons = "Spell_Shadow_Twilight", factions = "INV_Misc_Note_02",
+  bgWon = "INV_BannerPVP_01", duelsWon = "Ability_DualWield", duelsLost = "Ability_Rogue_FeignDeath", factionDeaths = "Ability_Creature_Cursed_03", wsgFlags = "INV_BannerPVP_02",
+  looted = "INV_Misc_Bag_10", questGold = "INV_Misc_Note_01", vendors = "INV_Misc_Coin_01", auctions = "INV_Hammer_15", travel = "Ability_Mount_WhiteTiger", acquired = "INV_Misc_Coin_02",
+  alchemy = "Trade_Alchemy", blacksmithing = "Trade_BlackSmithing", enchanting = "Trade_Engraving", engineering = "Trade_Engineering", herbalism = "Trade_Herbalism", leatherworking = "Trade_LeatherWorking", mining = "Trade_Mining",
+  skinning = "INV_Misc_Pelt_Wolf_01", tailoring = "Trade_Tailoring", firstAid = "Spell_Holy_SealOfSacrifice", cooking = "INV_Misc_Food_15", fishing = "Trade_Fishing" }
+local TIC = { ["Gold"] = "INV_Misc_Coin_02", ["Combat"] = "Ability_DualWield", ["Adventure"] = "INV_Misc_Map_01", ["PvP"] = "INV_BannerPVP_01", ["Crafts"] = "Trade_BlackSmithing", ["Kills and deaths"] = "INV_Misc_Bone_HumanSkull_01", ["Records"] = "Ability_Warrior_BattleShout",
+  ["Consumed and collected"] = "INV_Misc_Food_15", ["Social"] = "Ability_Warrior_RallyingCry", ["Player vs player"] = "INV_BannerPVP_01", ["Professions"] = "Trade_BlackSmithing", ["Skill levels"] = "INV_Misc_Gear_01", ["Recipes known"] = "INV_Scroll_03",
+  ["Gathering and more"] = "Trade_Herbalism", ["Entered"] = "INV_Misc_Key_03", ["Final bosses"] = "INV_Misc_Head_Dragon_01", ["Warsong Gulch"] = "INV_BannerPVP_02", ["Arathi Basin"] = "INV_BannerPVP_01", ["Alterac Valley"] = "INV_BannerPVP_02", ["Darkspear Islands"] = "INV_BannerPVP_01", ["Records (yours only)"] = "INV_Misc_Note_02" }
+local function ovP(kind, x, y, w, h)
+  ov.gp = ov.gp or {}; local q = ov.gp[kind]; if not q then q = { n = 0 }; ov.gp[kind] = q end
+  q.n = q.n + 1; local t = q[q.n]
+  if not t then
+    if kind == "chip" or kind == "fillr" then local ok, rt = pcall(ns.Window.RTex, ov, "BORDER", kind == "chip" and 2 or 4, "chip", { always = kind == "chip" and 5 or 3 }); t = ok and rt or ov:CreateTexture(nil, "BORDER")
+    else t = ov:CreateTexture(nil, kind == "wash" and "BORDER" or "ARTWORK", nil, kind == "wash" and 1 or 3) end
+    q[q.n] = t
+  end
+  t:ClearAllPoints(); t:SetPoint("TOPLEFT", ov, "TOPLEFT", x, -(y - (ov.dy or 0))); t:SetSize(w, h); t:Show(); return t
 end
-local function line(x, y, w, label, val)
-  ovF("GameFontHighlightSmall", x + 10, y, w * 0.6, "LEFT", GRAY[1], GRAY[2], GRAY[3]):SetText(label)
+local function ovG(kind, x, y, w, h, dir, r, g, b, a, r2, g2, b2, a2) local t = ovP(kind, x, y, w, h); ns.Window.Grad(t, dir, r, g, b, a, r2 or r, g2 or g, b2 or b, a2 or 0); return t end
+local function bar(x, y, w, h, part, r, g, b)      -- a track, its fading fill, a light upper half and a bright end
+  ovP("chip", x, y, w, h):SetColorTexture(.05, .055, .08, 1)
+  local f = math.max(2, math.floor((w - 2) * math.max(0, math.min(1, part))))
+  ovG("fill", x + 1, y + 1, f, h - 2, "H", r * .5, g * .5, b * .5, 1, math.min(1, r * 1.1), math.min(1, g * 1.1), math.min(1, b * 1.1), 1)
+  local sh = ovP("fill", x + 1, y + 1, f, math.max(1, math.floor((h - 2) / 2))); ns.Window.Grad(sh, "V", 1, 1, 1, .04, 1, 1, 1, .24)
+end
+local function pic(x, y, sz, tex, r, g, b)      -- an icon with a thin edge in the card's colour
+  ovT(x - 1, y - 1, sz + 2, sz + 2, r or .3, g or .32, b or .4, .8); ovT(x, y, sz, sz, 0, 0, 0, 1, tex)
+end
+local function card(x, y, w, h, title, r, g, b)
+  ovR(x, y, w, h, .095 + r * .018, .1 + g * .018, .14 + b * .018, 1)
+  ovG("wash", x + 3, y + 3, w - 6, 22, "H", r, g, b, .26, r, g, b, .02)
+  ovG("wash", x + 3, y + 25, w - 6, 2, "H", r, g, b, 1, r, g, b, .1)
+  local ic = TIC[title]; if ic then pic(x + 9, y + 7, 14, IC .. ic, r, g, b) end
+  ovF("GameFontNormalSmall", x + (ic and 29 or 10), y + 8, w - 40, "LEFT", r, g, b):SetText(title:upper())
+end
+local function line(x, y, w, label, val, n, ic, r, g, b)
+  if n and n % 2 == 1 then ovG("wash", x + 4, y - 2, w - 8, ic and 17 or 14, "H", 1, 1, 1, .055, 1, 1, 1, .015) end
+  if ic then pic(x + 10, y - 1, 13, IC .. ic, r, g, b) end
+  local lx = ic and 29 or 10
+  ovF("GameFontHighlightSmall", x + lx, y, w * 0.66, "LEFT", .74, .76, .83):SetText(label)
   ovF("GameFontHighlightSmall", x + 10, y, w - 20, "RIGHT", 1, 1, 1):SetText(val)
+end
+-- who this is: the class colour over the whole strip, the class picture in a ring, name, level and when the numbers were read. Returns where the next thing starts
+local function hero(c, mine, right)
+  local cc = c.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c.class:upper()]
+  local r, g, b = cc and cc.r or .6, cc and cc.g or .6, cc and cc.b or 1
+  ovR(0, 0, 748, 52, .09 + r * .05, .095 + g * .05, .13 + b * .05, 1)
+  ovG("wash", 3, 3, 742, 46, "H", r, g, b, .42, r, g, b, .03); ovG("wash", 6, 1, 736, 2, "H", r, g, b, 1, r, g, b, 0)
+  ovP("chip", 9, 6, 40, 40):SetColorTexture(r, g, b, 1); local ic = icon(c.class); if ic then ovT(11, 8, 36, 36, 0, 0, 0, 1, ic) end
+  ovF("GameFontNormalLarge", 60, 9, 380, "LEFT", r, g, b):SetText(c.name or "?")
+  local cls = c.class and (c.class:sub(1, 1):upper() .. c.class:sub(2):lower()) or ""
+  ovF("GameFontHighlightSmall", 60, 30, 380, "LEFT", .86, .88, .94):SetText((c.level and ("Level " .. c.level .. "  ") or "") .. cls .. (mine and "" or ("  |cff9a9da8seen " .. ago(c.seen) .. "|r")))
+  local carried = mine and (tonumber(A.Safe(_G.GetMoney)) or 0) or (c.snaps[#c.snaps] and c.snaps[#c.snaps].money)
+  if carried then ovF("GameFontNormal", 430, 9, 306, "RIGHT", 1, 1, 1):SetText("|cffb8bcc8Carried|r  " .. coins(carried)) end
+  if right and right ~= "" then ovF("GameFontHighlightSmall", 430, carried and 30 or 20, 306, "RIGHT", .4, .92, .45):SetText(right) end
+  return 60, r, g, b
 end
 function Lg.PaintOverview()
   if not win then return end
@@ -379,84 +432,87 @@ function Lg.PaintOverview()
   if not c then ovF("GameFontDisable", 8, 8, 500, "LEFT"):SetText(EMPTY); ov:Show(); return end
   local mine = (g == Lg.myGuid)
   if mine and (not Lg.lastRead or now() - Lg.lastRead > 20) then Lg.lastRead = now(); Lg.SnapSelf(true); c = db().chars[g] end
-  local cc = c.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c.class:upper()]
-  local ar, ag, ab = cc and cc.r or .6, cc and cc.g or .6, cc and cc.b or 1
-  -- identity strip
-  ovR(0, 0, 748, 38, .105, .11, .15, 1); ovT(0, 0, 4, 38, ar, ag, ab, 1)
-  local ic = icon(c.class); if ic then ovT(14, 6, 26, 26, 0, 0, 0, 1, ic) end
-  ovF("GameFontNormalLarge", 48, 4, 300, "LEFT", ar, ag, ab):SetText(c.name or "?")
-  local cls = c.class and (c.class:sub(1, 1):upper() .. c.class:sub(2):lower()) or ""
-  ovF("GameFontDisableSmall", 48, 22, 300, "LEFT"):SetText((c.level and ("Level " .. c.level .. "  ") or "") .. cls .. (mine and "" or ("  -  seen " .. ago(c.seen))))
-  local carried = mine and (tonumber(A.Safe(_G.GetMoney)) or 0) or (c.snaps[#c.snaps] and c.snaps[#c.snaps].money)
-  if carried then ovF("GameFontHighlightSmall", 380, 6, 358, "RIGHT"):SetText("Carried  " .. coins(carried)) end
-  ovF("GameFontDisableSmall", 380, 22, 358, "RIGHT", .4, .9, .4):SetText(c.prevAt and ("changes since " .. ago(c.prevAt)) or "")
   local V = c.vals or {}
-  local top = 46
-  -- Gold card
-  card(0, top, 214, 166, "Gold", 1, .82, .3)
+  local top = hero(c, mine, c.prevAt and ("Green: new since " .. ago(c.prevAt)) or "")
+  ov.nb = 0; if ov.bt then for _, b in ipairs(ov.bt) do b:Hide() end end
+  -- the big numbers: one tile each
+  local function plus(key) return (delta(c, key, V[key]):gsub("^%s+", "")) end
+  local kd = type(V.kills) == "number" and type(V.deaths) == "number" and V.deaths > 0 and V.kills / V.deaths or nil
+  local big = { { "kills", "Killed", 1, .62, .3, "Creatures killed" }, { "killingBlows", "Blows", 1, .42, .38, "Killing blows" }, { "deaths", "Deaths", .72, .74, .84, "Deaths" }, { "ratio", "Per death", .35, .8, .85, "How many creatures you kill for every time you die" }, { "quests", "Quests", 1, .82, .3, "Quests completed" }, { "honorKills", "Honor", .85, .5, .95, "Honorable kills" } }
+  for i, e in ipairs(big) do
+    local x, w, r, g, b = (i - 1) * 126, 118, e[3], e[4], e[5]
+    ovR(x, top, w, 58, .095 + r * .03, .1 + g * .03, .14 + b * .03, 1); ovG("wash", x + 3, top + 3, w - 6, 52, "V", r, g, b, .02, r, g, b, .24); ovG("wash", x + 6, top + 1, w - 12, 2, "H", r, g, b, 1, r, g, b, .15)
+    pic(x + 9, top + 11, 24, IC .. KIC[e[1]], r, g, b)
+    local v = V[e[1]]; local txt = e[1] == "ratio" and (kd and (kd >= 100 and group(kd) or ("%.1f"):format(kd)) or nil) or type(v) == "number" and group(v) or nil
+    ovF("GameFontNormalLarge", x + 41, top + 8, w - 44, "LEFT", 1, 1, 1):SetText(txt or "|cff6a6d78-|r")
+    ovF("GameFontHighlightSmall", x + 41, top + 26, w - 44, "LEFT", r, g, b):SetText(e[2])
+    local d = e[1] ~= "ratio" and plus(e[1]) or ""; ovF("GameFontHighlightSmall", x + 9, top + 41, w - 18, "RIGHT", 1, 1, 1):SetText(d)
+    ovB(x, top, w, 58, { tip = { e[6], (txt or "The game gave no number for this.") .. (d ~= "" and ("  " .. d .. " since " .. ago(c.prevAt)) or "") } })
+  end
+  top = top + 66
+  -- Gold: the most ever owned, where the gold came from as one bar, and each source with its share
+  local gw = 292; card(0, top, gw, 196, "Gold", 1, .82, .3)
   local peak = V.peakGold
-  ovF("GameFontNormalLarge", 10, top + 30, 194, "LEFT", 1, 1, 1):SetText(type(peak) == "number" and coins(peak) or "-")
-  ovF("GameFontDisableSmall", 10, top + 50, 194, "LEFT"):SetText("most gold owned" .. delta(c, "peakGold", peak))
-  line(0, top + 66, 214, "Earned in total", type(V.acquired) == "number" and coins(V.acquired) or "-")
-  line(0, top + 80, 214, "Spent on travel", type(V.travel) == "number" and coins(V.travel) or "-")
-  local SRC = { { "looted", "Looted", .95, .75, .25 }, { "questGold", "Quests", .4, .8, .5 }, { "vendors", "Vendors", .45, .65, 1 }, { "auctions", "Auctions", .8, .5, .9 } }
+  ovF("GameFontNormalLarge", 10, top + 33, gw - 20, "LEFT", 1, 1, 1):SetText(type(peak) == "number" and coins(peak) or "|cff6a6d78-|r")
+  ovF("GameFontHighlightSmall", 10, top + 36, gw - 20, "RIGHT", 1, 1, 1):SetText(plus("peakGold"))
+  ovF("GameFontHighlightSmall", 10, top + 51, gw - 20, "LEFT", .74, .76, .83):SetText("Most owned at once")
+  local SRC = { { "looted", "Looted", 1, .78, .25 }, { "questGold", "Quests", .4, .85, .5 }, { "vendors", "Vendors", .45, .65, 1 }, { "auctions", "Auctions", .82, .5, .95 } }
   local tot = 0; for _, e in ipairs(SRC) do if type(V[e[1]]) == "number" then tot = tot + V[e[1]] end end
-  ovT(10, top + 100, 194, 6, 1, 1, 1, .08)
+  ovP("chip", 10, top + 68, gw - 20, 12):SetColorTexture(.05, .055, .08, 1)
   if tot > 0 then
-    local x = 10
+    local x, W0 = 11, gw - 22
     for _, e in ipairs(SRC) do
       local v = V[e[1]]
-      if type(v) == "number" and v > 0 then local w = math.max(1, math.floor(194 * v / tot)); ovT(x, top + 100, w, 6, e[3], e[4], e[5], 1); x = x + w end
+      if type(v) == "number" and v > 0 then
+        local w = math.max(2, math.min(11 + W0 - x, math.floor(W0 * v / tot + .5))); ovG("fill", x, top + 69, math.max(1, w - 1), 10, "V", e[3] * .55, e[4] * .55, e[5] * .55, 1, e[3], e[4], e[5], 1); x = x + w
+      end
     end
   end
   for i, e in ipairs(SRC) do
-    local y = top + 112 + (i - 1) * 13
-    ovT(10, y + 2, 7, 7, e[3], e[4], e[5], 1)
-    ovF("GameFontDisableSmall", 22, y, 80, "LEFT"):SetText(e[2])
-    ovF("GameFontDisableSmall", 90, y, 114, "RIGHT"):SetText(type(V[e[1]]) == "number" and coins(V[e[1]]) or "-")
+    local y, v = top + 88 + (i - 1) * 17, V[e[1]]; local num = type(v) == "number"
+    line(0, y, gw, e[2], num and coins(v) or "|cff6a6d78-|r", i, KIC[e[1]], e[3], e[4], e[5])
+    if num and tot > 0 then ovF("GameFontHighlightSmall", 96, y, 50, "RIGHT", e[3], e[4], e[5]):SetText(("%d%%"):format(math.floor(v / tot * 100 + .5))) end
   end
-  -- Life card
-  local ly = top + 174
-  card(0, ly, 214, 92, "Life", ar, ag, ab)
-  for i, e in ipairs({ { "kills", "Creatures killed" }, { "quests", "Quests done" }, { "deaths", "Deaths" } }) do
-    local y = ly + 28 + (i - 1) * 20
-    ovF("GameFontDisableSmall", 10, y + 3, 110, "LEFT"):SetText(e[2])
-    ovF("GameFontNormal", 80, y, 124, "RIGHT", 1, 1, 1):SetText(vtext(c, e[1]))
+  ovG("wash", 10, top + 158, gw - 20, 1, "H", 1, .82, .3, .5, 1, .82, .3, 0)
+  line(0, top + 163, gw, "Earned in total", type(V.acquired) == "number" and coins(V.acquired) or "|cff6a6d78-|r", nil, KIC.acquired, 1, .82, .3)
+  line(0, top + 179, gw, "Spent on travel", type(V.travel) == "number" and coins(V.travel) or "|cff6a6d78-|r", nil, KIC.travel, .6, .62, .7)
+  -- the rest in two columns, each card under the shorter one. A number the game does not give is left out, and counted at the top of its card (point at it for the names)
+  local colX, colW, colY = { 300, 528 }, 220, { top, top }
+  local function put(title, r, g, b, h, paint) local k = colY[2] < colY[1] and 2 or 1; local x, y = colX[k], colY[k]; card(x, y, colW, h, title, r, g, b); paint(x, y); colY[k] = y + h + 8 end
+  local function list(title, r, g, b, rows)
+    local have, none = {}, {}
+    for _, e in ipairs(rows) do if e[3] then have[#have + 1] = e else none[#none + 1] = e[2] end end
+    if #have == 0 then return end
+    put(title, r, g, b, 34 + #have * 17, function(x, y)
+      for i, e in ipairs(have) do line(x, y + 33 + (i - 1) * 17, colW, e[2], e[3], i, KIC[e[1]], r, g, b) end
+      if #none > 0 then ovF("GameFontDisableSmall", x + 10, y + 8, colW - 20, "RIGHT"):SetText(#none .. " empty"); ovB(x + colW - 60, y + 4, 56, 18, { tip = { "No number from the game yet", table.concat(none, ", ") } }) end
+    end)
   end
-  -- Combat and Adventure
-  local x2, w2 = 222, 262
-  card(x2, top, w2, 100, "Combat", .95, .45, .4)
-  for i, k in ipairs({ "damage", "healing", "bigHit", "bigHeal", "killingBlows" }) do line(x2, top + 29 + (i - 1) * 14, w2, D.byKey[k].label, vtext(c, k)) end
-  local ay = top + 108
-  card(x2, ay, w2, 116, "Adventure", .4, .8, .6)
-  local raids = sumKeys(c, { "raids10", "raids20", "raids40" })
-  local adv = { { "Dungeons entered", vtext(c, "dungeons") }, { "Raids entered", raids and group(raids) or "|cff555555-|r" }, { D.byKey.flights.label, vtext(c, "flights") }, { D.byKey.hearth.label, vtext(c, "hearth") }, { D.byKey.summons.label, vtext(c, "summons") }, { D.byKey.factions.label, vtext(c, "factions") } }
-  for i, e in ipairs(adv) do line(x2, ay + 29 + (i - 1) * 14, w2, e[1], e[2]) end
-  -- PvP and Crafts
-  local x3, w3 = 492, 256
-  card(x3, top, w3, 116, "PvP", .85, .5, .9)
-  local bw, bp = V.bgWon, V.bgPlayed
-  local pvp = { { D.byKey.honorKills.label, vtext(c, "honorKills") }, { "BGs won", (type(bw) == "number" and type(bp) == "number") and (bw .. " of " .. bp) or vtext(c, "bgWon") }, { D.byKey.duelsWon.label, vtext(c, "duelsWon") },
-    { D.byKey.duelsLost.label, vtext(c, "duelsLost") }, { D.byKey.factionDeaths.label, vtext(c, "factionDeaths") }, { D.byKey.wsgFlags.label, vtext(c, "wsgFlags") } }
-  for i, e in ipairs(pvp) do line(x3, top + 29 + (i - 1) * 14, w3, e[1], e[2]) end
-  local cy = top + 124
-  card(x3, cy, w3, 98, "Crafts", .5, .7, 1)
-  local list = {}
-  for _, k in ipairs(PROFS) do local v = V[k]; if type(v) == "number" and v > 0 then list[#list + 1] = { k, v } end end
-  table.sort(list, function(p, q) return p[2] > q[2] end)
-  if #list == 0 then ovF("GameFontDisableSmall", x3 + 10, cy + 30, w3 - 20, "LEFT"):SetText("No profession numbers yet.") end
-  for i = 1, math.min(4, #list) do
-    local y = cy + 29 + (i - 1) * 16
-    ovF("GameFontHighlightSmall", x3 + 10, y, 120, "LEFT", GRAY[1], GRAY[2], GRAY[3]):SetText(D.byKey[list[i][1]].label)
-    ovT(x3 + 112, y + 4, 100, 5, 1, 1, 1, .1); ovT(x3 + 112, y + 4, math.max(1, math.min(100, list[i][2] / 3)), 5, .5, .7, 1, 1)
-    ovF("GameFontHighlightSmall", x3 + 10, y, w3 - 20, "RIGHT", 1, 1, 1):SetText(list[i][2])
+  local function val(k) return V[k] ~= nil and vtext(c, k) or nil end
+  local function row(k, label) return { k, label or D.byKey[k].label, val(k) } end
+  local raids = sumKeys(c, { "raids10", "raids20", "raids40" }); local bw, bp = V.bgWon, V.bgPlayed
+  list("Adventure", .4, .85, .6, { row("dungeons"), { "raids", "Raids entered", raids and group(raids) }, row("flights"), row("hearth"), row("summons"), row("factions") })
+  local pro = {}
+  for _, k in ipairs(PROFS) do local v = V[k]; if type(v) == "number" and v > 0 then pro[#pro + 1] = { k, v } end end
+  table.sort(pro, function(p, q) return p[2] > q[2] end)
+  if #pro > 0 then
+    local n = math.min(8, #pro)
+    put("Crafts", .5, .72, 1, 34 + n * 17, function(x, y)
+      for i = 1, n do
+        local yy, e = y + 33 + (i - 1) * 17, pro[i]
+        line(x, yy, colW, D.byKey[e[1]].label, e[2], i, KIC[e[1]], .5, .72, 1)
+        bar(x + 104, yy + 2, 78, 9, e[2] / 300, .5, .72, 1); for t = 1, 3 do ovG("fill", x + 104 + math.floor(78 * t / 4), yy + 3, 1, 7, "V", 0, 0, 0, .5, 0, 0, 0, .5) end      -- a notch at 75, 150 and 225: where a trainer is due
+      end
+    end)
   end
+  list("PvP", .85, .5, .95, { { "bgWon", "BGs won", type(bw) == "number" and type(bp) == "number" and (bw .. " of " .. bp) or val("bgWon") }, row("duelsWon"), row("duelsLost"), row("factionDeaths", "Killed by enemies"), row("wsgFlags") })
+  list("Combat", 1, .45, .4, { row("damage"), row("healing"), row("bigHit"), row("bigHeal") })
   ov:Show()
 end
 
 -- ---------- Details / PvP / Skills / Dungeons: the same card look, laid out in three columns ----------
 local PAL = { { 1, .82, .3 }, { .95, .45, .4 }, { .4, .8, .6 }, { .5, .7, 1 }, { .85, .5, .9 }, { .35, .8, .85 } }
-local function ovB(x, y, w, h, e)
+function ovB(x, y, w, h, e)
   ov.nb = (ov.nb or 0) + 1
   local b = ov.bt[ov.nb]
   if not b then
@@ -507,26 +563,23 @@ function Lg.PaintGrid(tab)
   if not c then ovF("GameFontDisable", 8, 8, 500, "LEFT"):SetText(EMPTY); ov:Show(); return end
   local mine = (g == Lg.myGuid)
   if mine and (not Lg.lastRead or now() - Lg.lastRead > 20) then Lg.lastRead = now(); Lg.SnapSelf(true); c = db().chars[g] end
-  local cc = c.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c.class:upper()]
-  local ar, ag, ab = cc and cc.r or .6, cc and cc.g or .6, cc and cc.b or 1
-  local ic = icon(c.class); if ic then ovT(2, 2, 20, 20, 0, 0, 0, 1, ic) end
-  ovF("GameFontNormal", 28, 5, 300, "LEFT", ar, ag, ab):SetText((c.name or "?") .. (c.level and ("  L" .. c.level) or ""))
   local secs = sectionsFor(tab, c)
   local right = c.prevAt and ("changes since " .. ago(c.prevAt)) or ""
   if secs.killed then right = ("%d of %d final bosses defeated"):format(secs.killed, secs.total) end
-  ovF("GameFontDisableSmall", 380, 6, 368, "RIGHT", .4, .9, .4):SetText(right)
-  if #secs == 0 then ovF("GameFontDisable", 8, 40, 600, "LEFT"):SetText(mine and "The game gave no numbers here yet." or "No numbers saved for them here. Press Target while they are near."); ov:Show(); return end
-  local colW, gap, base = 244, 8, 28
+  if not secs.killed and right ~= "" then right = "Green: new since " .. ago(c.prevAt) end
+  local base = hero(c, mine, right)
+  if #secs == 0 then ovF("GameFontDisable", 8, 70, 600, "LEFT"):SetText(mine and "The game gave no numbers here yet." or "No numbers saved for them here. Press Target while they are near."); ov:Show(); return end
+  local colW, gap = 244, 8
   local colY = { base, base, base }
   for i, sec in ipairs(secs) do
     local col = 1; for k = 2, 3 do if colY[k] < colY[col] then col = k end end
     local x, y = (col - 1) * (colW + gap), colY[col]
-    local h = 30 + #sec[2] * 14 + 4
+    local h = 33 + #sec[2] * 14 + 4
     local pal = PAL[(i - 1) % #PAL + 1]
     card(x, y, colW, h, sec[1], pal[1], pal[2], pal[3])
     for j, e in ipairs(sec[2]) do
-      local ry = y + 29 + (j - 1) * 14
-      line(x, ry, colW, e[1], e[2])
+      local ry = y + 32 + (j - 1) * 14
+      line(x, ry, colW, e[1], e[2], j)
       if e[3] then ovB(x + 4, ry - 1, colW - 8, 14, { tip = e[3] }) end
     end
     colY[col] = y + h + 8
@@ -631,7 +684,9 @@ function Lg.PaintCmp()
   local function ccol(c) local cc = c.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c.class:upper()]; if cc then return cc.r, cc.g, cc.b end return .6, .65, 1 end
   local ar, ag, ab = ccol(R.A); local br, bg, bb = ccol(R.B)
   local W = 748
-  local function short(n) return (tostring(n or "?"):match("^%S+")) or "?" end
+  local function first(n) return (tostring(n or "?"):match("^%S+")) or "?" end
+  local sameFirst = R.A and R.B and first(R.A.name) == first(R.B.name)      -- "Byrds Warlock" against "Byrds Paladin": the second word tells them apart
+  local function short(n) return sameFirst and tostring(n or ""):match("%s(%S+)$") or first(n) end
   local function player(x, w, c, which, r, g, b)
     ovR(x, 0, w, 44, .105, .11, .15, 1); ovT(x, 0, 4, 44, r, g, b, 1)
     local ic = icon(c.class); if ic then ovT(x + 12, 9, 26, 26, 0, 0, 0, 1, ic) end
