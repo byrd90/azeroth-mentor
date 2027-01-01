@@ -28,7 +28,7 @@ function G.Items()
     for _, sec in ipairs(D.TIP_SECTIONS or {}) do
       local first = true
       for _, t in ipairs(D.TIPS or {}) do
-        if t.sec == sec.key then
+        if t.sec == sec.key and not (t.cls and P.tok and not t.cls[P.tok]) then      -- a tip for other classes is left out
           if first then out[#out + 1] = { head = sec.label }; first = false end
           local tag = t.lv and (t.lv[1] .. "-" .. t.lv[2] .. ((P.level >= t.lv[1] and P.level <= t.lv[2]) and "  (you)" or "")) or nil
           if t.pre then tag = tag and (tag .. "  Guide notes") or "Guide notes" end

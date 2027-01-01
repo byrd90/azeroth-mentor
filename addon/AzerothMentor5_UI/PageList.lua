@@ -62,7 +62,7 @@ local function paintHero(r, e, W, rgb)
   local hasBar = type(e.bar) == "number"
   local tx = e.icon and 100 or 16
   h.t:ClearAllPoints(); h.t:SetPoint("TOPLEFT", tx, hasBar and -12 or -22); h.t:SetText(e.a or ""); h.t:SetTextColor(1, 1, 1)
-  h.s:ClearAllPoints(); h.s:SetPoint("TOPLEFT", tx + 2, hasBar and -40 or -52); h.s:SetText(e.b or ""); h.s:SetTextColor(ns.Theme.C("dim"))
+  h.s:ClearAllPoints(); h.s:SetPoint("TOPLEFT", tx + 2, hasBar and -40 or -52); h.s:SetHeight(18); if h.s.SetJustifyV then h.s:SetJustifyV("TOP") end; h.s:SetText(e.b or ""); h.s:SetTextColor(ns.Theme.C("dim"))
   local chips = e.chips or {}; local n = math.min(4, #chips); local cw = 104
   for i = 1, n do
     local f = h.chips[i]
@@ -165,7 +165,7 @@ local function tall(e)
   local ix = RH + 6; local aw = math.floor(W * (cur.split or .5))
   local h = hh("GameFontHighlightSmall", e.a, e.b and (aw - ix) or (W - 20 - ix - (e.tag and tagW(e) or 0)))
   if e.b then h = math.max(h, hh("GameFontDisableSmall", e.b, W - 8 - aw - 8 - tagW(e))) end
-  m:SetText(""); e.mw, e.mh = W, h > 18 and math.ceil(h) + 10 or RH; return e.mh
+  m:SetText(""); e.mw, e.mh = W, h > 34 and math.ceil(h) + 18 or h > 18 and math.ceil(h) + 12 or RH; return e.mh      -- a row of three lines or more gets more air above and below
 end
 local function hOf(e) return e and (e.empty and 64 or e.h or (e.head and HH) or (e.card and 48 or (e.bar and 28 or (not e.head and cur and tall(e) or RH)))) or RH end
 local function fitFrom(list, off, avail)

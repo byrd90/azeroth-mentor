@@ -301,16 +301,24 @@ function U.Grid(p, items, y, w, h, gap, cols)
   for i, o in ipairs(items) do o.h = h; U.Row(p, o, ((i - 1) % cols) * (cw + gap), y + math.floor((i - 1) / cols) * (h + gap), cw) end
   return y + math.ceil(#items / cols) * (h + gap) + 4
 end
+-- a short answer to a click, shown on the thing you clicked for a few seconds (never only in chat)
+local note
+function S.noteFor(id) if note and note[1] == id and (tonumber(_G.GetTime and GetTime()) or 0) - note[3] < 5 then return note[2] end end
+function S.Note(id, text)
+  note = { id, text, tonumber(_G.GetTime and GetTime()) or 0 }; local mine = note; S.Layout()
+  ns.Sched.After(5.1, function() if note == mine then note = nil; if S.win and S.win:IsShown() then S.Layout() end end end)
+end
 -- a feature as a row: click opens it, the cogwheel its settings, the switch turns it on or off
 function U.Feature(key)
   local M = ns.Modules; local d = M.Get(key); local st, en = M.Status(key), M.Enabled(key); local tg = S.Tags[key] or {}
   local a = S.AreaOf(({ items = "gear", qol = "tools", party = "tools" })[d.area] or d.area)
-  local other = st == "other"
-  return { t = tg[1] or d.label, name = d.label or key, s = other and "Another addon does this" or st == "soon" and "Soon" or tg[2], icon = d.icon or a.ic, area = a, dim = not en or st ~= "on", new = ns.News and ns.News.Module(key),
-    tip = (d.features and #d.features > 0 and table.concat(d.features, ". ", 1, math.min(6, #d.features)) or M.StatusText(key)) .. "\n|cff9aa0b5Click: open. Cogwheel: settings.|r",
-    tog = st ~= "soon" and en or nil, onTog = function(v) M.SetEnabled(key, v); S.Layout() end,
+  local other = st == "other"; local off = st ~= "soon" and not en; local page = not S.Thin(key)
+  local tog; if st ~= "soon" then tog = en and true or false end      -- 5.0.810: "x and false or nil" gave nil, so a feature that was off had no switch to turn it on again
+  return { t = tg[1] or d.label, name = d.label or key, s = S.noteFor("mod:" .. key) or other and "Another addon does this" or st == "soon" and "Soon" or off and "Off" or tg[2], v = page and not off and st ~= "soon" and ">" or nil, icon = d.icon or a.ic, area = a, dim = not en or st ~= "on", new = ns.News and ns.News.Module(key),
+    tip = (d.features and #d.features > 0 and table.concat(d.features, ". ", 1, math.min(6, #d.features)) or M.StatusText(key)) .. "\n|cff9aa0b5" .. (off and "Switched off: use its switch first." or page and "Click: opens its page here (>)." or "Click: opens its own window.") .. " Cogwheel: settings.|r",
+    tog = tog, onTog = function(v) M.SetEnabled(key, v); S.Layout() end,
     cog = st ~= "soon" and function() M.Load(key, true); S.SettingsWindow(key, d.label or key) end or nil,
-    click = function(_, btn) if st == "soon" then return end if btn == "RightButton" or (_G.IsShiftKeyDown and IsShiftKeyDown()) then M.Load(key, true); S.SettingsWindow(key, d.label or key) else S.OpenModule(key) end end }
+    click = function(_, btn) if st == "soon" then return end if off and btn ~= "RightButton" and not (_G.IsShiftKeyDown and IsShiftKeyDown()) then S.Note("mod:" .. key, "Switch it on first") return end if btn == "RightButton" or (_G.IsShiftKeyDown and IsShiftKeyDown()) then M.Load(key, true); S.SettingsWindow(key, d.label or key) else local from = cfg().page; S.OpenModule(key); if from == "features" and page then S.backTo = { page = "features" } end end end }
 end
 local function features(keys, only) local l = {}; for _, k in ipairs(keys) do local d = ns.Modules.Get(k); if d and ns.Modules.Status(k) ~= "notrelevant" and (not only or only[k]) then l[#l + 1] = U.Feature(k) end end return l end
 
@@ -504,6 +512,7 @@ end
 
 -- ---------- the area pages: a few sub-pages, each with its features as rows ----------
 local SUB = {
+  profs = { { "mine", "Yours", "hammer", {} }, { "help", "Helpers", "grid", { "professions", "profplan", "crafts", "profit", "disenchant", "fishing", "sparkle", "tracking" } } },
   combat = { { "fight", "Fight", "combat", { "nextpress", "lab", "dothint", "coach", "combattext" } }, { "review", "Review", "list", { "combat", "stats", "improve" } }, { "alerts", "Alerts", "bell", { "alerts", "manaalert", "checks", "gearstatus", "dungeonbar" } }, { "use", "Supplies", "bag", { "heal", "manaitems", "food", "boosts" } }, { "class", "Class", "person", { "pet", "druid", "stones" } } },
   world = { { "map", "Map", "mappin", { "places", "adventure", "journal", "mapicons", "travel", "pvpzone", "sleepbag" } }, { "units", "Creatures", "target", { "nameplates", "world", "mobwhy", "worth" } }, { "party", "Party", "person", { "partybuffs", "revive" } }, { "alerts", "Alerts", "bell", { "smartalerts", "toasts" } } },
   gear = { { "up", "Upgrades", "shield", { "gear", "gearfind", "upgrades", "rollwin", "dropup" } }, { "bags", "Bags", "bag", { "items", "bags", "bankmove", "account", "wanted", "loot" } }, { "shop", "Shopping", "coin", { "gold", "vendor", "prices", "auction", "ahadvisor", "sellwhere", "bestfor", "ledger" } }, { "sets", "Sets", "grid", { "style", "track", "rarecard" } } },
@@ -533,22 +542,44 @@ local function slotRows()
   end
   return out
 end
+-- Me > Class and Me > Alts: what is waiting for this character above the features (they were a few rows over an empty page)
+function S.MeMore(p, sel, y, w)
+  if sel[1] == "alts" then
+    local alts = U.Alts(); if #alts == 0 then return y end
+    local l = {}
+    for i, e in ipairs(alts) do
+      if i > 12 then break end
+      local r = e.r; l[i] = { t = altName(r, alts) .. "  " .. tostring(r.level or "?"), s = (r.zone and r.zone ~= "" and r.zone) or r.class or "", v = altNote(r), c = classRGB(r.classKey), glyph = "person", tip = ("Level %s %s. Click for this character's page."):format(tostring(r.level or "?"), r.class or ""),
+        click = function() S.OpenModule("altview"); if ns.AltsView then ns.AltsView.sel = e.g; S.Layout() end end }
+    end
+    y = U.Sec(p, "Characters  " .. #alts, 0, y, w); return U.Grid(p, l, y, w, 42)
+  end
+  local l = {}; local un = N(G("GetUnspentTalentPoints")) or 0
+  if un > 0 then l[1] = { t = un .. (un == 1 and " talent point" or " talent points"), s = "To spend", glyph = "talents", area = S.AreaOf("me"), click = function() S.OpenModule("talents") end } end
+  if ns.Modules.IsOn("trainer") and ns.Modules.Load("trainer") and ns.PageRows and ns.PageRows.trainer then
+    local ok, rows = pcall(ns.PageRows.trainer)
+    for _, e in ipairs(ok and type(rows) == "table" and rows or {}) do if not e.head and #l < 10 then l[#l + 1] = { t = e.a, s = e.b, v = e.tag, icon = e.icon, area = S.AreaOf("me"), tip = "At your trainer. Click for the whole list.", click = function() S.OpenModule("trainer") end } end end
+  end
+  if #l == 0 then return y end
+  y = U.Sec(p, "Waiting for you", 0, y, w); return U.Grid(p, l, y, w, 42)
+end
 function S.PageArea(f, a, w, h)
   local p = U.Begin(f, "area"); p:SetWidth(w); local mods = {}; for _, k in ipairs(S.ModulesOf(a.key)) do if ns.Modules.Status(k) ~= "notrelevant" then mods[#mods + 1] = k end end
   local have, seen, subs = {}, {}, {}; for _, k in ipairs(mods) do have[k] = true end
-  for _, s in ipairs(SUB[a.key] or {}) do local keys = {}; for _, k in ipairs(s[4]) do if have[k] then keys[#keys + 1] = k; seen[k] = true end end; if #keys > 0 or s[1] == "char" then subs[#subs + 1] = { s[1], s[2], s[3], nil, keys = keys } end end
+  for _, s in ipairs(SUB[a.key] or {}) do local keys = {}; for _, k in ipairs(s[4]) do if have[k] then keys[#keys + 1] = k; seen[k] = true end end; if #keys > 0 or s[1] == "char" or s[1] == "mine" then subs[#subs + 1] = { s[1], s[2], s[3], nil, keys = keys } end end
   local rest = {}; for _, k in ipairs(mods) do if not seen[k] then rest[#rest + 1] = k end end; if #rest > 0 then subs[#subs + 1] = { "more", "More", "grid", nil, keys = rest } end
   cfg().sub = cfg().sub or {}; local cur = cfg().sub[a.key]; local sel; for _, s in ipairs(subs) do if s[1] == cur then sel = s end end; sel = sel or subs[1]
-  for _, s in ipairs(subs) do local n = {}; for _, k in ipairs(s.keys) do local d = ns.Modules.Get(k); n[#n + 1] = (S.Tags[k] or {})[1] or d.label end; s[4] = #n > 0 and table.concat(n, ", ") or "Your numbers and your gear."; for _, k in ipairs(s.keys) do if ns.News and ns.News.Module(k) then s.new = true end end end
+  for _, s in ipairs(subs) do local n = {}; for _, k in ipairs(s.keys) do local d = ns.Modules.Get(k); n[#n + 1] = (S.Tags[k] or {})[1] or d.label end; s[4] = #n > 0 and table.concat(n, ", ") or s[1] == "mine" and "Your professions, what to do next and what you can learn." or "Your numbers and your gear."; for _, k in ipairs(s.keys) do if ns.News and ns.News.Module(k) then s.new = true end end end
   local y = 0
   if not sel then U.End(p, 1); S.EmptyCard(f, a, w, "Nothing here for your character", "Features that fit your class and game appear on this page.", 8); return end
   if f.empty then f.empty:Hide() end
   if #subs > 1 then y = U.Subs(p, subs, sel[1], function(k) cfg().sub[a.key] = k; S.Layout() end, 2, w) end
+  if a.key == "profs" and sel[1] == "mine" then if p.areaH then p.areaH:Hide() end; U.End(p, y); S.PageProfs(f, a, w, y); return end
   -- 5.0.776: a banner under the tabs of a feature page: the page's picture and colour, how many of its features are on, and what this tab holds
   if p.areaH then p.areaH:Hide() end
   do
     local PLs = ns.PageList
-    if PLs and PLs.Hero and a.key ~= "me" and a.key ~= "profs" and not (a.key == "gear" and sel[1] == "up") and #sel.keys > 0 then
+    if PLs and PLs.Hero and not (a.key == "me" and sel[1] == "char") and not (a.key == "gear" and sel[1] == "up") and #sel.keys > 0 then
       local on, off, tot = 0, 0, 0
       for _, k in ipairs(mods) do tot = tot + 1; if ns.Modules.Enabled(k) then on = on + 1 else off = off + 1 end end
       local hh = p.areaH; if not hh then hh = CreateFrame("Frame", nil, p); p.areaH = hh end
@@ -567,6 +598,7 @@ function S.PageArea(f, a, w, h)
     y = U.Grid(p, rows, y, w, 30, 6, w >= 760 and 3 or nil)
     for i, o in ipairs(rows) do local b = p.pool.row[p.used.row - #rows + i]; b.link, b.upc = o.link, o.up; if not b.slotTip then b.slotTip = true; b:HookScript("OnEnter", function(s) if not (GameTooltip and (s.link or s.upc)) or s.tt then return end S.TipAt(s); pcall(GameTooltip.SetHyperlink, GameTooltip, s.upc and s.upc.link or s.link); if s.upc then GameTooltip:AddLine("In your bags. Click for the list.", .4, 1, .4) end GameTooltip:Show() end) end end
   end
+  if a.key == "me" and sel[1] ~= "char" and #sel.keys > 0 then y = S.MeMore(p, sel, y, w) end
   if a.key == "me" and sel[1] == "char" then U.End(p, y); local nb = S.CharInfo(f, a, w, y + 2); S.CharDoll(f, a, w, (nb or y) + 8); return end
   local l = features(sel.keys); if #l > 0 then if y > 60 or #subs < 2 then y = U.Sec(p, #subs < 2 and a.label or "Features", 0, y, w) end; y = U.Grid(p, l, y, w, 42) end
   if a.key ~= "me" then S.HiddenNote(f, a, S.ModulesOf(a.key)) end
@@ -575,7 +607,7 @@ end
 
 -- ---------- Settings: Look, Windows, Screen, Alerts, Detect, All ----------
 -- cfg().sec stays the one thing that says where you are (links from elsewhere use it): every section belongs to one of the six buttons
-local TOP = { { "general", "Look", "star", "Theme, colour, text and sizes." }, { "cards", "Windows", "grid", "The dock, the cards and where messages go." }, { "tips", "Screen", "target", "Tooltips, nameplates, combat text and what is drawn over the game." }, { "alerts", "Alerts", "bell", "Everything that warns you, and what Mentor does by itself." }, { "detect", "Detect", "shield", "Step aside when another addon does the same." }, { "more", "All", "list", "Every feature, what you changed and what is off." } }
+local TOP = { { "general", "Look", "star", "Theme, colour, text and sizes." }, { "cards", "Windows", "grid", "The dock, the cards and where messages go." }, { "tips", "Screen", "target", "Tooltips, nameplates, combat text and what is drawn over the game." }, { "alerts", "Alerts", "bell", "Everything that warns you, and what Mentor does by itself." }, { "detect", "Detect", "shield", "Step aside when another addon does the same." } }
 local OF = { looks = "general", plates = "tips", ctext = "tips", profs = "tips", auto = "tips" }
 local ALERTS = { "alerts", "smartalerts", "manaalert", "checks", "partybuffs", "revive", "gearstatus", "rarecard", "levelup", "upgrades", "groupwins", "rolltrack", "castwatch", "pvpzone", "remind", "custom", "errorlog", "toasts" }
 local AUTO = { "autoask", "qol", "smallhelp", "manadrink", "macroranks", "mailmove", "gatherturn", "sleepbag" }
@@ -614,7 +646,7 @@ local function lookPage(f, p, w, y)
   y = U.Grid(p, g, y, w, 36); y = U.Sec(p, "More", 0, y, w)
   local function go(t, glyph, tip, fn) return { t = t, glyph = glyph, tip = tip, v = "Open", click = S.PopT("set:" .. t, fn) } end
   return U.Grid(p, { go("Fonts and tooltips", "star", "The font, the tooltip edge and the rest of the looks.", function() ns.Look.Show() end), go("Setup", "check", "The guided setup, step by step.", function() if ns.Load("tools") and ns.Setup then ns.Setup.Open() end end), go("What's new", "bulb", "What changed in each version.", function() ns.Dev.Notes() end), go("Profiles", "person", "Save your settings, or use them on another character.", function() S.OpenModule("profiles") end),
-    go("Move over from 4.6", "book", "Takes your settings over from the old Mentor.", function() if ns.Load("tools") and ns.Migrate then ns.Migrate.Show() end end), go("Reset", "list", "What you changed from its default, each with a way back.", function() if S.win then S.win.flt = "changed" end cfg().sec = "more"; S.Layout() end) }, y, w, 36)
+    go("Move over from 4.6", "book", "Takes your settings over from the old Mentor.", function() if ns.Load("tools") and ns.Migrate then ns.Migrate.Show() end end), go("Reset", "list", "What you changed from its default, each with a way back.", function() if S.win then S.win.flt = "changed" end S.Go("features") end) }, y, w, 36)
 end
 local function windowsPage(p, w, y)
   local D = W.cfg("dock"); local K = ns.Dock; y = U.Sec(p, "Dock", 0, y, w); local tm = ns.Settings.Get("toasts", "mentor") or "card"; local names = { card = "Card", chat = "Chat", off = "Off" }; local nxt = { card = "chat", chat = "off", off = "card" }
@@ -645,20 +677,56 @@ local function detectPage(p, w, y)
   table.sort(l, function(x, y2) if x.first ~= y2.first then return x.first end return x.t < y2.t end)
   y = U.Sec(p, "Step aside for other addons", 0, y, w); return U.Grid(p, l, y, w, 42)
 end
-local function allPage(f, p, w, y)
-  y = U.Subs(p, { { "all", "All", "list" }, { "changed", "Changed", "check", "What you changed from its default." }, { "off", "Off", "code", "Features that are switched off." } }, "all", function(k) f.flt = k; S.Layout() end, y, w)
-  for _, ak in ipairs({ "combat", "world", "gear", "profs", "me", "learn", "tools" }) do
-    local l = features(S.ModulesOf(ak)); table.sort(l, function(a, b) return a.t < b.t end); if #l > 0 then y = U.Sec(p, S.AreaOf(ak).label .. "  " .. #l, 0, y, w); y = U.Grid(p, l, y, w, 40, 6, w >= 760 and 3 or nil) end
+-- ---------- Features: the one list of everything, with its switches (5.0.810: Settings > All was the same list a second time; its switches and filters live here now) ----------
+local FEATAREAS = { "combat", "world", "gear", "profs", "me", "learn", "tools" }
+function S.PageFeatures(f, a, w, h)
+  local M = ns.Modules; local flt = f.flt or "all"; if f.empty then f.empty:Hide() end
+  S.Head(f, a, w, "Features", "Open one, switch it on or off, or see what you changed.")
+  local p = U.Begin(f, "feat"); p:SetWidth(w)
+  local groups, nAll, nOff, nNew = {}, 0, 0, 0
+  for _, ak in ipairs(FEATAREAS) do
+    local keys = {}
+    for _, k in ipairs(S.ModulesOf(ak)) do
+      if M.Status(k) ~= "notrelevant" then
+        local off = M.Status(k) ~= "soon" and not M.Enabled(k); local nw = ns.News and ns.News.Module(k)
+        nAll = nAll + 1; if off then nOff = nOff + 1 end; if nw then nNew = nNew + 1 end
+        if flt == "all" or (flt == "off" and off) or (flt == "new" and nw) then keys[#keys + 1] = k end
+      end
+    end
+    groups[#groups + 1] = { ak, keys }
   end
-  return y
+  local y = U.Subs(p, { { "all", "All " .. nAll, "list", "Every feature for your character." }, { "off", "Off " .. nOff, "code", "Features that are switched off." }, { "new", "New " .. nNew, "star", "The newest features you have not opened yet." }, { "changed", "Changed", "check", "Every setting you changed from its default, each with a way back." } }, flt, function(k) f.flt = k; f.featSeen = nil; S.Layout() end, 48, w)
+  if flt == "changed" then if f.fsc then f.fsc:Hide(); if f.fsc.am5bar then f.fsc.am5bar:Hide() end end; U.End(p, y); S.SettingsBody(f, a, w, h, y); return end
+  if f.sarea then f.sarea:Hide() end
+  if not f.fsc then
+    f.fsc = CreateFrame("ScrollFrame", nil, f.page); f.fsc:EnableMouseWheel(true); f.fch = CreateFrame("Frame", nil, f.fsc); f.fch.pool, f.fch.used = {}, {}; f.fsc:SetScrollChild(f.fch)
+    f.fwheel = function(_, dl) S.Wheel(f.fsc, f.fch, dl, 50) end; f.fsc:SetScript("OnMouseWheel", f.fwheel)
+  end
+  local b = f.fch; for k in pairs(b.used) do b.used[k] = 0 end; local bw = w - 14
+  f.fsc:ClearAllPoints(); f.fsc:SetPoint("TOPLEFT", f.page, "TOPLEFT", 0, -y); f.fsc:SetSize(w - 4, math.max(60, h - y)); b:SetWidth(bw); f.fsc:Show()
+  local fold = f.ffold or {}; f.ffold = fold      -- 5.0.810: what you fold stays folded until you log out, not for ever (one group came back closed while the rest were open)
+  local y2, any = 0, false
+  for _, g in ipairs(groups) do
+    local l = features(g[2]); table.sort(l, function(x, z) return x.t < z.t end)
+    if #l > 0 then
+      any = true; local shut = fold[g[1]] == true and flt == "all"
+      local hb = take(b, "fold", function() local o = CreateFrame("Button", nil, b); o:SetHeight(18); tipSetup(o); tipOn(o, "Fold", "Click to fold or unfold this group."); return o end)
+      hb:ClearAllPoints(); hb:SetPoint("TOPLEFT", 0, -y2); hb:SetWidth(bw); hb:SetScript("OnClick", function() fold[g[1]] = (not fold[g[1]]) or nil; S.Layout() end)
+      y2 = U.Sec(b, (shut and "+  " or "-  ") .. S.AreaOf(g[1]).label .. "  " .. #l, 0, y2, bw)
+      if not shut then y2 = U.Grid(b, l, y2, bw, 40, 6, bw >= 740 and 3 or nil) end
+    end
+  end
+  if not any then S.EmptyCard(f, a, w, flt == "off" and "Nothing is switched off" or "Nothing new", flt == "off" and "Every feature for your character is on." or "You have opened every new feature.", y + 4) end
+  U.End(b, y2 + 6); U.End(p, y)
+  for _, pl in pairs(b.pool) do for _, o in ipairs(pl) do for _, x in ipairs({ o, o.sw or o, o.cog or o }) do if not x.am5wh and x.EnableMouseWheel and x.EnableMouse then x.am5wh = true; x:EnableMouseWheel(true); x:SetScript("OnMouseWheel", f.fwheel) end end end end      -- the wheel works over the rows, their switches and cogwheels too
+  local mx = math.max(0, y2 + 6 - (h - y)); f.fsc:SetVerticalScroll(f.featSeen and math.min(tonumber(f.fsc:GetVerticalScroll()) or 0, mx) or 0); f.featSeen = true; S.ScrollBar(f.fsc, b)
 end
 function S.PageSettings(f, a, w, h)
-  local sec = cfg().sec or "general"; local flt = f.flt or "all"; if flt ~= "all" then sec = "more"; cfg().sec = sec end; sec = sec == "looks" and "general" or sec; local cur = OF[sec] or sec
+  local sec = cfg().sec or "general"; f.flt = "all"; if sec == "more" or sec == "looks" then sec = "general"; cfg().sec = sec end; local cur = OF[sec] or sec      -- the All tab moved to Features
   local p = U.Begin(f, "set"); p:SetWidth(w); local top = {}; for i, t in ipairs(TOP) do top[i] = t end
   local y = U.Subs(p, top, cur, function(k) f.flt = "all"; cfg().sec = k; S.Layout() end, 2, w, true)
-  if cur == "tips" or flt ~= "all" then      -- these have their own body: each feature's settings laid out open, or the list of what you changed
-    if flt ~= "all" then y = U.Subs(p, { { "all", "All", "list" }, { "changed", "Changed", "check" }, { "off", "Off", "code" } }, flt, function(k) f.flt = k; S.Layout() end, y, w)
-    else y = U.Subs(p, { { "tips", "Tooltips", "bulb" }, { "plates", "Nameplates", "target" }, { "ctext", "Combat text", "combat" }, { "profs", "Professions", "hammer" }, { "auto", "Helpers", "code" } }, sec, function(k) cfg().sec = k; S.Layout() end, y, w) end
+  if cur == "tips" then      -- these have their own body: each feature's settings laid out open, or the list of what you changed
+    y = U.Subs(p, { { "tips", "Tooltips", "bulb" }, { "plates", "Nameplates", "target" }, { "ctext", "Combat text", "combat" }, { "profs", "Professions", "hammer" }, { "auto", "Helpers", "code" } }, sec, function(k) cfg().sec = k; S.Layout() end, y, w)
     if p.sc then p.sc:Hide(); if p.sc.am5bar then p.sc.am5bar:Hide() end end; U.End(p, y); S.SettingsBody(f, a, w, h, y); return
   end
   if f.sarea then f.sarea:Hide() end
@@ -666,7 +734,7 @@ function S.PageSettings(f, a, w, h)
   if not p.sc then p.sc = CreateFrame("ScrollFrame", nil, p); p.sc:EnableMouseWheel(true); p.sb = CreateFrame("Frame", nil, p.sc); p.sb.pool, p.sb.used = {}, {}; p.sc:SetScrollChild(p.sb); p.sc:SetScript("OnMouseWheel", function(sc, dl) S.Wheel(sc, p.sb, dl, 44) end) end
   local b = p.sb; for k in pairs(b.used) do b.used[k] = 0 end; local bw = w - 14; p.sc:ClearAllPoints(); p.sc:SetPoint("TOPLEFT", 0, -y); p.sc:SetSize(w - 4, math.max(60, h - y)); b:SetWidth(bw); p.sc:Show()
   local y2 = 0
-  if cur == "cards" then y2 = windowsPage(b, bw, 0) elseif cur == "detect" then y2 = detectPage(b, bw, 0) elseif cur == "more" then y2 = allPage(f, b, bw, 0)
+  if cur == "cards" then y2 = windowsPage(b, bw, 0) elseif cur == "detect" then y2 = detectPage(b, bw, 0)
   elseif cur == "alerts" then y2 = U.Sec(b, "Alerts", 0, 0, bw); y2 = U.Grid(b, features(ALERTS), y2, bw, 42); y2 = U.Sec(b, "Does it for you", 0, y2, bw); y2 = U.Grid(b, features(AUTO), y2, bw, 42)
   else y2 = lookPage(f, b, bw, 0) end
   U.End(b, y2 + 6); U.End(p, h); local mx = math.max(0, y2 + 6 - (h - y)); if p.was ~= cur then p.was = cur; p.sc:SetVerticalScroll(0) elseif (tonumber(p.sc:GetVerticalScroll()) or 0) > mx then p.sc:SetVerticalScroll(mx) end; S.ScrollBar(p.sc, b)

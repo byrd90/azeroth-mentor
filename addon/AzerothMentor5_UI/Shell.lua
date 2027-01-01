@@ -10,7 +10,7 @@ ns.Shell = S
 local AREAS = {
   { key = "home", label = "Home", c = nil, ic = "Interface\\Icons\\INV_Misc_Note_01", hint = "Everything you need now, on one page." },
   { key = "pinned", label = "Pinned", c = { .914, .725, .286 }, ic = "Interface\\Icons\\INV_Misc_Gem_01", sh = "Guides and tools", hint = "Your pinned guides and tools." },
-  { key = "features", label = "Features", c = { .42, .8, .93 }, ic = "Interface\\Icons\\INV_Misc_Spyglass_02", sh = "Everything it does", hint = "Everything Mentor can do. Click a tile to go to it." },
+  { key = "features", label = "Features", c = { .42, .8, .93 }, ic = "Interface\\Icons\\INV_Misc_Spyglass_02", sh = "Everything it does", hint = "Everything Mentor can do: open it, switch it, see what you changed." },
   { key = "combat", label = "Combat", c = { .937, .545, .482 }, ic = "Interface\\Icons\\INV_Sword_04", sh = "Press, recap", hint = "What to press, recap, coach, alerts.", test = "nextpress" },
   { key = "world", label = "World", c = { .31, .765, .69 }, ic = "Interface\\Icons\\INV_Misc_Map_01", sh = "Quests, vendors", hint = "Quests, zones, vendors, fishing, loot.", test = "vendor" },
   { key = "gear", label = "Gear", c = { .941, .627, .353 }, ic = "Interface\\Icons\\INV_Misc_Bag_08", sh = "Upgrades, bags", hint = "Upgrade arrows, bags, sell and buy plans.", test = "gear" },
@@ -18,7 +18,7 @@ local AREAS = {
   { key = "me", label = "Me", c = { .498, .698, .969 }, ic = "Interface\\Icons\\Spell_Holy_PowerWordShield", sh = "Talents, trainer", hint = "Talents, trainer, class pages, keybinds.", test = "talents" },
   { key = "learn", label = "Learn", c = { .576, .824, .494 }, ic = "Interface\\Icons\\INV_Misc_Book_09", sh = "Guides, tour", hint = "Guides and the tour.", test = "classguide" },
   { key = "tools", label = "Tools", c = { .651, .729, .839 }, ic = "Interface\\Icons\\Trade_Engineering", sh = "Checks, reminders", hint = "Mail, addons, party, macros, reports and utilities.", test = "checks" },
-  { key = "settings", label = "Settings", c = { .749, .765, .812 }, ic = "Interface\\Icons\\INV_Misc_Gear_01", hint = "Look, windows, features." },
+  { key = "settings", label = "Settings", c = { .749, .765, .812 }, ic = "Interface\\Icons\\INV_Misc_Gear_01", hint = "Look, windows, alerts." },
   { key = "dev", label = "Dev tools", c = { .9, .4, .78 }, ic = "Interface\\Icons\\INV_Misc_Gear_02", hint = "Testing and debug tools." },
 }
 S.areas = AREAS
@@ -509,6 +509,7 @@ end
 function S.OpenThin(key, options)
   local M = ns.Modules; local d = M.Get(key); if not d then return end
   M.Load(key, true)      -- the feature is about to be used: load it now (its settings and its window exist only after that)
+  if ns.News and ns.News.Module(key) then ns.News.Seen(key); ns.Sched.After(0, function() if S.win and S.win:IsShown() then S.Layout() end end) end      -- 5.0.810: most features open a window, and only a page cleared the New mark, so it never went away
   local ok, l = pcall(ns.Settings.List, key); local n = ok and type(l) == "table" and #l or 0
   if not options and M.Enabled(key) then
     local act = S.OpenAction(key)
@@ -575,7 +576,7 @@ function S.HomeSteps(pl)
   local L = {}
   local function add(text, area, fn) L[#L + 1] = { text, fn, area } end
   if ns.Api.Safe(_G.HasNewMail) == true then add("You have unread mail. Open Mail.", "tools", function() if ns.Modules.Load("mail") and ns.MailInbox then ns.MailInbox.Open() end end) end
-  local rec = ns.DevMode() and ns.Lab and ns.Lab.Recording and ns.Lab.Recording(); if rec then add("A Rotation Lab test is running. Open the Lab.", "combat", function() if ns.Modules.Load("lab") and ns.Lab then ns.Lab.Open() end end) end
+  local rec = ns.DevMode() and ns.Lab and ns.Lab.Recording and ns.Lab.Recording(); if rec and ns.Modules.IsOn("lab") then add("A Rotation Lab test is running. Open the Lab.", "combat", function() if ns.Modules.Load("lab") and ns.Lab then ns.Lab.Open() end end) end
   local bu, bt = ns.State.Bags(); if bt and bt > 0 and bt - bu <= 4 then add(("Bags nearly full (%d of %d). Open Gear."):format(bu, bt), "gear", function() S.Go("gear") end) end
   -- ported from the 4.6 Today steps: talent points, a class quest, a zone and a dungeon for your level (the data loads only here, and each line has its own switch in Did you know? > Home steps)
   if ns.Load and ns.Load("zd") and ns.NextData then
@@ -607,11 +608,12 @@ function S.HomeSteps(pl)
 end
 
 -- the page head every area page shares: the area's colour chip and icon, then the title and its one line
-local function head(f, a, w, title, sub, ico)      -- ico: a feature page shows the feature's own icon, not the one of its area
+local function head(f, a, w, title, sub, ico, dy)      -- ico: a feature page shows the feature's own icon, not the one of its area
   if not f.achip then
     f.achip = RT(f.page, "ARTWORK", nil, "chipL"); f.achip:SetSize(30, 30); f.achip:SetPoint("TOPLEFT", 0, 0)
     f.aico = f.page:CreateTexture(nil, "OVERLAY"); f.aico:SetSize(20, 20); f.aico:SetPoint("CENTER", f.achip)
   end
+  dy = dy or 0; f.achip:ClearAllPoints(); f.achip:SetPoint("TOPLEFT", 0, -dy)
   f.achip:SetColorTexture(tint(a, .45)); f.achip:Show(); if ico then local r, g, b = chip(a); local ir, ig, ib = icoRGB(r, g, b); unmask(f.aico); f.aico.isClass = nil; setIconTex(f.aico, ico, title and TITLEKEY[title], ir, ig, ib, title and ("i:" .. title) or nil) else setIco(f.aico, a) end; f.aico:Show()
   -- 5.0.768: the head of every page has a soft glow behind its picture, a wash of the page's colour that fades out, and a rule under it
   do
@@ -621,12 +623,13 @@ local function head(f, a, w, title, sub, ico)      -- ico: a feature page shows 
       f.awash = f.page:CreateTexture(nil, "BACKGROUND", nil, 1); f.awash:SetPoint("TOPLEFT", -6, 4); f.awash:SetHeight(42)
       f.arule = f.page:CreateTexture(nil, "ARTWORK"); f.arule:SetPoint("TOPLEFT", 0, -40); f.arule:SetHeight(2)
     end
+    f.awash:ClearAllPoints(); f.awash:SetPoint("TOPLEFT", -6, 4 - dy); f.arule:ClearAllPoints(); f.arule:SetPoint("TOPLEFT", 0, -40 - dy)
     if f.aglow.SetVertexColor then f.aglow:SetVertexColor(cr, cg, cb, .8) end f.aglow:Show()
     f.awash:SetWidth(math.min(420, w * .6)); ns.Window.Grad(f.awash, "H", cr, cg, cb, .20, cr, cg, cb, 0); f.awash:Show()
     f.arule:SetWidth(math.max(60, w)); ns.Window.Grad(f.arule, "H", cr, cg, cb, .85, cr, cg, cb, 0); f.arule:Show()
   end
   f.hello:SetText(title or a.label); f.hello:Show(); f.helloSub:SetText(sub or a.hint); f.helloSub:Show()
-  f.hello:ClearAllPoints(); f.hello:SetPoint("TOPLEFT", 38, -1); f.helloSub:ClearAllPoints(); f.helloSub:SetPoint("TOPLEFT", 38, -22); f.helloSub:SetWidth(w - 38)
+  f.hello:ClearAllPoints(); f.hello:SetPoint("TOPLEFT", 38, -1 - dy); f.helloSub:ClearAllPoints(); f.helloSub:SetPoint("TOPLEFT", 38, -22 - dy); f.helloSub:SetWidth(w - 38)
 end
 
 local function pageText(f, a, w)
@@ -639,16 +642,17 @@ local function pageText(f, a, w)
   end
 end
 
-local function pageProfs(f, a, w, icons)
+local function pageProfs(f, a, w, oy)      -- oy: how far down it starts (under the tabs)
+  oy = oy or 0
   -- 3D: a tile for every profession this character has (icon, rank, a bar towards the maximum, what to do now); a click opens that profession's tab in the Professions window
   local have, P = {}, nil
   if ns.Modules.IsOn("professions") and ns.Modules.Load("professions") then P = ns.Professions; have = (P and P.Have and P.Have()) or {} end
   local names = {}; for _, h in ipairs(have) do names[#names + 1] = h.name end
-  head(f, a, w, "Professions", #have > 0 and (#have .. (#have == 1 and " profession: " or " professions") .. (#have <= 3 and (#have == 1 and "" or ": ") .. table.concat(names, ", ") or "")) or "No profession yet. Learn one from a trainer and it appears here.")
+  head(f, a, w, "Professions", #have > 0 and (#have .. (#have == 1 and " profession: " or " professions") .. (#have <= 3 and (#have == 1 and "" or ": ") .. table.concat(names, ", ") or "")) or "No profession yet. Learn one from a trainer and it appears here.", nil, oy)
   local list = {}
   local PH = P and ns.ProfHome; local function pick(k) if f.profPick == k then f.profPick = nil else f.profPick = k end S.Layout() end
-  local y0 = -48 - (PH and PH.Top(f, w, -48, have, f.profPick, pick) or 0)
-  if #have > 0 and y0 == -48 then list[1] = { key = "ALL", name = "All professions", icon = "Interface\\Icons\\INV_Misc_Book_09", sub = "One line per profession", ov = true, slots = true } end
+  local y0 = -48 - oy - (PH and PH.Top(f, w, -48 - oy, have, f.profPick, pick) or 0)
+  if #have > 0 and y0 == -48 - oy then list[1] = { key = "ALL", name = "All professions", icon = "Interface\\Icons\\INV_Misc_Book_09", sub = "One line per profession", ov = true, slots = true } end
   for _, h in ipairs(have) do
     local what = P and P.WhatNow and P.WhatNow(h) or ""
     list[#list + 1] = { key = h.key, name = h.name, icon = P.Icon(h.key), rank = h.rank, max = h.max, sub = what }
@@ -778,10 +782,11 @@ local function pageProfs(f, a, w, icons)
     t.badge:ClearAllPoints(); t.badge:SetPoint("TOPRIGHT", -10, -9)
     t.sub:ClearAllPoints(); t.sub:SetPoint("TOPLEFT", t, "TOPLEFT", 50, -21); t.sub:SetWidth(tw - 62)
     t:SetAlpha(e.full and .55 or 1)
+    if S.noteFor and S.noteFor("learn:" .. tostring(e.key)) then t.sub:SetText(S.noteFor("learn:" .. tostring(e.key))); t.sub:SetTextColor(.4, .9, .45) end      -- the click answers on the tile itself
     local bar = f.pbar[i]; if bar then bar.bg:Hide(); bar.fg:Hide() end
     t.tipTitle = e.name
     t.tip = e.full and "You already use both primary profession slots. Unlearn one at a trainer to make room." or (tr and "Click to pin this trainer on your map. First Aid, Fishing and Cooking can be learned any time, next to any two primaries." or "")
-    t:SetScript("OnClick", function() if tr and not e.full and P.LeadTrainer then P.LeadTrainer(tr) end end)
+    t:SetScript("OnClick", function() if tr and not e.full and P.LeadTrainer then S.Note("learn:" .. tostring(e.key), P.LeadTrainer(tr) and ("Arrow set: " .. tostring(tr.name) .. ", " .. tostring(tr.zone)) or "No map position known for this trainer") end end)
   end
   local total = #list + #openL
   for i = total + 1, #f.tiles do f.tiles[i]:Hide() end
@@ -1016,7 +1021,7 @@ local TAGS = {
   professions = { "Professions", "Guide" }, qol = { "Quality of life", "Helpers" }, talents = { "Talents", "Build" }, nameplates = { "Nameplates", "Icons" }, nextpress = { "NextPress", "Rotation" }, lab = { "Rotation Lab", "Testing" },
   combat = { "Combat recap", "Recap" }, party = { "Party", "Group" }, keys = { "Keys", "Hotkeys" }, combattext = { "Combat text", "Numbers" }, classguide = { "My class", "Guide" }, tames = { "Beast notebook", "Pets" },
   tipcursor = { "Cursor tooltip", "Tooltips" }, unittip = { "Unit tips", "Tooltips" }, manaalert = { "Mana alert", "Alert" }, manadrink = { "Mana drink", "Macro" }, heal = { "Health items", "Button" }, manaitems = { "Mana items", "Button" }, food = { "Food", "Button" }, boosts = { "Boosts", "Buffs" }, prices = { "Auction scan", "Prices" },
-  stats = { "Statistics", "Numbers" }, ledger = { "Gold ledger", "Gold" }, improve = { "Improve", "Review" }, coach = { "Coach", "Advice" }, mobwhy = { "Creature tips", "Tooltips" }, journal = { "Dungeon journal", "Dungeons" }, disenchant = { "Disenchant", "Advice" },
+  stats = { "Statistics", "Numbers" }, ledger = { "Gold ledger", "Gold" }, gold = { "Gold", "Plan" }, improve = { "Improve", "Review" }, coach = { "Coach", "Advice" }, mobwhy = { "Creature tips", "Tooltips" }, journal = { "Dungeon journal", "Dungeons" }, disenchant = { "Disenchant", "Advice" },
   crafts = { "Craftable now", "Crafting" }, bestfor = { "Supplies", "Food, Potions, Ammo" }, auction = { "Auction list", "Buy" }, track = { "Track materials", "Drops" }, rolltrack = { "Roll tracker", "Rolls" }, dropup = { "Upgrade drops", "Drops" }, dothint = { "Dot next", "Panel" }, castwatch = { "Cast tracker", "Party" }, sleepbag = { "Sleeping bag", "Timer" },
   stones = { "Stones", "Button" }, history = { "History", "Log" }, adventure = { "Adventure", "Guide" }, frames = { "Frames", "Move" }, mood = { "Mood", "Colours" }, sparkle = { "Beacon", "Gather" }, itemtip = { "Item tips", "Tooltips" }, gamemenu = { "Esc menu", "Menu" }, macroranks = { "Macro ranks", "Macros" }, setup = { "Setup guide", "Setup" }, tour = { "Tour", "Intro" }, gems = { "Did you know?", "Tips" },
   showcase = { "Showcase", "Tour" }, guides = { "Learn guides", "Guides" }, glossary = { "Glossary", "Words" }, autoask = { "Automatic", "Actions" }, old46 = { "Old 4.6 notice", "Notice" }, remind = { "Reminders", "Reminders" },
@@ -1054,13 +1059,13 @@ local function charInfo(f, a, w, y)
     local xp0, mx0 = tonumber(g("UnitXP", "player")), tonumber(g("UnitXPMax", "player")); local rest0 = tonumber(g("GetXPExhaustion"))
     local has = xp0 and mx0 and mx0 > 0
     local chips = {}
-    if m0 then chips[#chips + 1] = { "Money", (m0 >= 10000 and (math.floor(m0 / 10000) .. "g ") or "") .. (math.floor(m0 / 100) % 100) .. "s", { 1, .82, .3 }, { "Money", ("%dg %ds %dc"):format(math.floor(m0 / 10000), math.floor(m0 / 100) % 100, m0 % 100) } } end
+    if m0 then chips[#chips + 1] = { "Money", m0 >= 10000 and ("%dg %ds"):format(math.floor(m0 / 10000), math.floor(m0 / 100) % 100) or ("%ds %dc"):format(math.floor(m0 / 100), m0 % 100), { 1, .82, .3 }, { "Money", ("%dg %ds %dc"):format(math.floor(m0 / 10000), math.floor(m0 / 100) % 100, m0 % 100) } } end
     if tonumber(il0) and tonumber(il0) > 0 then chips[#chips + 1] = { "Item level", tostring(math.floor(tonumber(il0) + .5)), { .45, .72, 1 }, { "Item level", "The average of what you wear." } } end
     if has then chips[#chips + 1] = { "Rested", rest0 and rest0 > 0 and (math.floor(rest0 / mx0 * 100 + .5) .. "%") or "none", rest0 and rest0 > 0 and { .38, .85, .42 } or { .5, .5, .5 }, { "Rested", rest0 and rest0 > 0 and (rest0 .. " experience at double speed.") or "Rest in an inn or a city to build it up." } } end
     local tintc = cc and { cc.r or .6, cc.g or .6, cc.b or .7 } or nil
     banner(hh, { icon = key and ("Interface\\Icons\\ClassIcon_" .. key:sub(1, 1) .. key:sub(2):lower()) or nil, tint = tintc,
       a = P.name or "?", b = ("Level %s %s %s   %s%s"):format(tostring(P.level or 0), race or "", P.class or "", P.zone ~= "" and P.zone or "", (g("IsResting") == true) and " (resting)" or ""), chips = chips,
-      bar = has and xp0 / mx0 or nil, barl = has and (math.floor(xp0 / mx0 * 100 + .5) .. "% to level " .. ((tonumber(P.level) or 0) + 1)) or nil, barr = has and ((mx0 - xp0) .. " experience to go") or nil }, w, tintc)
+      bar = has and xp0 / mx0 or nil, barl = has and (math.floor(xp0 / mx0 * 100) .. "% to level " .. ((tonumber(P.level) or 0) + 1)) or nil, barr = has and ((mx0 - xp0) .. " experience to go") or nil }, w, tintc)
     y = y + 104
   else
     if f.chero then f.chero:Hide() end
@@ -1300,6 +1305,9 @@ local function dollSlot(pn, id, label, side, src)
     end
     b.il:SetText(il and il > 0 and il or ""); b.il:SetTextColor(c[1], c[2], c[3])
     b.needE, b.needG = gaps(id, lk)
+    if b.needE and (q or 1) < 3 then      -- 5.0.810: gear you will replace in a few levels is not worth an enchant: below level 40 only rare and better items are marked
+      local lvl = tonumber(src and src.level) or tonumber(ns.State.Player().level) or 60; if lvl < 40 then b.needE = false end
+    end
     b.mE:SetShown(b.needE and true or false); b.mG:SetShown(b.needG > 0)
     if side then
       local fx = (not src or info) and slotFx(id, lk, b.needE, src) or ""
@@ -1452,73 +1460,7 @@ function S.AltDoll(parent, w, d)
 end
 function S.AltDollH(w) return w < 560 and 10 + 8 * 24 + 7 * 3 + 8 + 24 + 10 or 10 + 8 * 30 + 7 * 4 + 8 + 30 + 10 end
 -- Features: one page with a tile for everything Mentor can do (for the features your character can use), grouped by the page each belongs to. A tile goes straight to its feature.
-local FEATAREAS = { "combat", "world", "gear", "profs", "me", "learn", "tools" }
-local function pageFeatures(f, a, w, h)
-  head(f, a, w, "Features", "Every feature. Click one to open it.")
-  if not f.fsc then
-    f.fsc = CreateFrame("ScrollFrame", nil, f.page); f.fsc:EnableMouseWheel(true)
-    f.fch = CreateFrame("Frame", nil, f.fsc); f.fsc:SetScrollChild(f.fch)
-    f.fsc:SetScript("OnMouseWheel", function(sc, dl) S.Wheel(sc, f.fch, dl, 50) end)
-    f.fwheel = function(x) x:EnableMouseWheel(true); x:SetScript("OnMouseWheel", function(_, dl) S.Wheel(f.fsc, f.fch, dl, 50) end) end      -- 5.0.699: the tiles take the wheel themselves and turn the page
-    f.ftiles, f.fhdr = {}, {}
-  end
-  f.fsc:ClearAllPoints(); f.fsc:SetPoint("TOPLEFT", f.page, "TOPLEFT", 0, -46); f.fsc:SetPoint("BOTTOMRIGHT", f.page, "BOTTOMRIGHT", -8, 0); f.fsc:Show()
-  local cw = w - 32; f.fch:SetWidth(cw)
-  local cols = cw >= 540 and 3 or 2; local gap = 6; local tw = math.floor((cw - (cols - 1) * gap) / cols); local th = 44
-  local y, ti, hi = 0, 0, 0
-  for _, ak in ipairs(FEATAREAS) do
-    local ar = areaOf(ak)
-    local keys = {}
-    for _, key in ipairs(modulesOf(ak)) do if ns.Modules.Status(key) ~= "notrelevant" then keys[#keys + 1] = key end end
-    if #keys > 0 then
-      hi = hi + 1
-      local hd = f.fhdr[hi]; if not hd then hd = { t = f.fch:CreateFontString(nil, "OVERLAY", "GameFontNormal"), ln = f.fch:CreateTexture(nil, "ARTWORK") }; hd.ln:SetHeight(2); f.fhdr[hi] = hd end
-      local fc = cfg().fcol or {}; cfg().fcol = fc
-      local folded = fc["f" .. ak] == true
-      hd.t:ClearAllPoints(); hd.t:SetPoint("TOPLEFT", f.fch, "TOPLEFT", 2, -y); hd.t:SetText((folded and "+  " or "-  ") .. ar.label .. "   " .. #keys); hd.t:SetTextColor(chip(ar)); hd.t:Show()
-      hd.ln:ClearAllPoints(); hd.ln:SetPoint("TOPLEFT", f.fch, "TOPLEFT", 0, -(y + 19)); hd.ln:SetWidth(cw); hd.ln:SetColorTexture(tint(ar, .45)); hd.ln:Show()
-      if not hd.btn then
-        hd.btn = CreateFrame("Button", nil, f.fch); hd.btn:SetHeight(22); f.fwheel(hd.btn)
-        hd.btn:SetScript("OnEnter", function(s2) if GameTooltip then S.TipAt(s2); GameTooltip:SetText("Collapse"); GameTooltip:AddLine("Click to fold or unfold this group.", .8, .8, .8, true); GameTooltip:Show() end end)
-        hd.btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-      end
-      hd.btn:ClearAllPoints(); hd.btn:SetPoint("TOPLEFT", f.fch, "TOPLEFT", 0, -y); hd.btn:SetWidth(cw); hd.btn:Show()
-      hd.btn:SetScript("OnClick", function() fc["f" .. ak] = (not fc["f" .. ak]) or nil; S.Layout() end)
-      y = y + 26
-      for i, key in ipairs(keys) do if folded then break end
-        ti = ti + 1
-        local t = f.ftiles[ti]; if not t then t = newTile(f.fch); f.ftiles[ti] = t; f.fwheel(t) end
-        local d = ns.Modules.Get(key); local st = ns.Modules.Status(key); local en = ns.Modules.Enabled(key)
-        local TG = TAGS[key] or {}
-        local desc = d.features and #d.features > 0 and table.concat(d.features, ". ", 1, math.min(8, #d.features)) or ns.Modules.StatusText(key)
-        t:Show(); t:SetSize(tw, th); t:ClearAllPoints(); t:SetPoint("TOPLEFT", f.fch, "TOPLEFT", ((i - 1) % cols) * (tw + gap), -(y + math.floor((i - 1) / cols) * (th + gap)))
-        local badge = (st == "soon" and "Soon") or (st == "other" and "Other") or (not en and "Off") or ""
-        paintTile(t, ar, TG[1] or d.label, TG[2] or ns.Modules.StatusText(key), false, false, badge, true, d.icon, true)
-        newTag(t, ns.News and ns.News.Module(key))
-        homeStyle(t, ar, .045)
-        t.chip:ClearAllPoints(); t.chip:SetPoint("LEFT", 8, 0)
-        t.title:ClearAllPoints(); t.title:SetPoint("TOPLEFT", t, "TOPLEFT", 50, -9); t.title:SetWidth(tw - 50 - 36)
-        t.sub:ClearAllPoints(); t.sub:SetPoint("TOPLEFT", t, "TOPLEFT", 50, -25); t.sub:SetWidth(tw - 58)
-        do local sr, sg, sb = chip(ar); t.sub:SetTextColor(sr * .8 + .15, sg * .8 + .15, sb * .8 + .15) end
-        t.badge:ClearAllPoints(); t.badge:SetPoint("TOPRIGHT", -8, -9); t.badge:SetTextColor(ns.Theme.C("dim"))
-        t:SetAlpha(en and st ~= "soon" and 1 or .6)
-        t.tipTitle = d.label or key
-        t.tip = desc .. (st == "soon" and " Coming soon." or (not en and " It is switched off." or "")) .. "\nClick: go to it. Pages: " .. ar.label .. "."
-        t:SetScript("OnClick", function()
-          if st ~= "on" then return end
-          if S.Thin(key) then S.OpenThin(key, _G.IsShiftKeyDown and _G.IsShiftKeyDown() == true); return end
-          S.OpenModule(key); S.backTo = { page = "features" }
-        end)
-      end
-      y = y + (folded and 0 or (math.ceil(#keys / cols) * (th + gap))) + 8
-    end
-  end
-  for i = ti + 1, #f.ftiles do f.ftiles[i]:Hide() end
-  for i = hi + 1, #f.fhdr do f.fhdr[i].t:Hide(); f.fhdr[i].ln:Hide(); if f.fhdr[i].btn then f.fhdr[i].btn:Hide() end end
-  f.fch:SetHeight(y + 8)
-  -- a redraw while you read keeps your place (it jumped back to the top on every redraw); only coming from another page starts at the top
-  local mx = math.max(0, y + 8 - (tonumber(f.fsc:GetHeight()) or 0)); f.fsc:SetVerticalScroll(f.featSeen and math.min(tonumber(f.fsc:GetVerticalScroll()) or 0, mx) or 0); f.featSeen = true; scrollBar(f.fsc, f.fch)
-end
+-- the Features page is drawn in UI/Tabs (S.PageFeatures)
 local function pageMods(f, a, w, h)
   local c = cfg()
   if f.mpage then f.mpage:Hide() end
@@ -1530,7 +1472,7 @@ local function pageMods(f, a, w, h)
 end
 -- what the pages in UI/Tabs use from here
 S.Chip, S.SetIco, S.AreaOf, S.ModulesOf, S.PopT, S.HiddenNote, S.CharInfo, S.CharDoll, S.ScrollBar, S.SettingsWindow = chip, setIco, areaOf, modulesOf, popT, hiddenNote, charInfo, charDoll, scrollBar, settingsWindow
-S.EmptyCard = emptyCard
+S.EmptyCard, S.Head, S.PageProfs = emptyCard, head, pageProfs
 function S.NewTag(b, on) if b.chip then newTag(b, on) end end
 S.PROFSET = {}; for _, n in ipairs(PROFS) do S.PROFSET[n] = true end
 S.GLYPHOF = { home = "home", pinned = "pinned", features = "target", combat = "combat", world = "world", gear = "bag", profs = "hammer", me = "person", learn = "book", tools = "grid", settings = "sun", dev = "code" }
@@ -1623,7 +1565,7 @@ function S.SettingsBody(f, a, w, h, y0)
     f.note:SetText(#list == 0 and (flt == "changed" and "Nothing changed. Everything is as it came." or "Every feature is on.") or (flt == "changed" and (#list .. " changed") or (#list .. " off"))); f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", P, "TOPLEFT", 2, 0); f.note:SetWidth(w - 8); f.note:Show()
     f.ssc:ClearAllPoints(); f.ssc:SetPoint("TOPLEFT", P, "TOPLEFT", 0, -20); f.ssc:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", 0, 0); f.ssc:Show(); local rw = w - 12; f.sbody:SetWidth(rw); f.sbody:Show(); f.clist = f.clist or {}
     local function say(sp, v)
-      if type(v) == "boolean" then return v and "On" or "Off" elseif type(v) == "table" then return ("|cff%02x%02x%02x#####|r"):format((tonumber(v[1]) or 1) * 255, (tonumber(v[2]) or 1) * 255, (tonumber(v[3]) or 1) * 255):gsub("#####", "colour") end
+      if type(v) == "boolean" then return v and "On" or "Off" elseif type(v) == "table" and not (tonumber(v[1]) and tonumber(v[2]) and tonumber(v[3])) then return "Set" elseif type(v) == "table" then return ("|cff%02x%02x%02x#####|r"):format((tonumber(v[1]) or 1) * 255, (tonumber(v[2]) or 1) * 255, (tonumber(v[3]) or 1) * 255):gsub("#####", "colour") end
       for _, ch in ipairs(sp.choices or {}) do if ch[1] == v then return tostring(ch[2]) end end
       return v == nil and "-" or tostring(v)
     end
@@ -1631,14 +1573,14 @@ function S.SettingsBody(f, a, w, h, y0)
     for i, it in ipairs(list) do
       local c = f.clist[i]
       if not c then
-        c = CreateFrame("Button", nil, f.sbody); c:SetHeight(32); f.clist[i] = c; c.bg = RT(c, "BACKGROUND", nil, "field"); c.bg:SetAllPoints()
-        c.t = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); c.t:SetPoint("TOPLEFT", 9, -4); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(false); c.s = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c.s:SetPoint("BOTTOMLEFT", 9, 4); c.s:SetJustifyH("LEFT"); c.s:SetWordWrap(false)
+        c = CreateFrame("Button", nil, f.sbody); c:SetHeight(38); f.clist[i] = c; c.bg = RT(c, "BACKGROUND", nil, "field"); c.bg:SetAllPoints()
+        c.t = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); c.t:SetPoint("TOPLEFT", 9, -5); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(false); c.s = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); c.s:SetPoint("BOTTOMLEFT", 9, 4); c.s:SetJustifyH("LEFT"); c.s:SetWordWrap(false)
         c.b = ns.Window.Button(c, "Reset", nil, 52, 20); c.b:SetPoint("RIGHT", -5, 0); c.b.noIcon = true
         c:SetScript("OnEnter", function(x) x.bg:SetColorTexture(ns.Theme.C("btnHot")); if GameTooltip then S.TipAt(x); GameTooltip:SetText(x.tt or ""); if x.tx then GameTooltip:AddLine(x.tx, 1, 1, 1, true) end GameTooltip:Show() end end)
         c:SetScript("OnLeave", function(x) x.bg:SetColorTexture(ns.Theme.C("btn")); if GameTooltip then GameTooltip:Hide() end end)
       end
       local d = ns.Modules.Get(it.feature or it.module) or {}
-      c:ClearAllPoints(); c:SetPoint("TOPLEFT", 0, -y2); c:SetWidth(rw); c.bg:SetColorTexture(ns.Theme.C("btn")); c.t:SetWidth(rw - 78); c.s:SetWidth(rw - 78); c.t:SetTextColor(ns.Theme.C("text")); c:Show(); y2 = y2 + 35
+      c:ClearAllPoints(); c:SetPoint("TOPLEFT", 0, -y2); c:SetWidth(rw); c.bg:SetColorTexture(ns.Theme.C("btn")); c.t:SetWidth(rw - 78); c.s:SetWidth(rw - 78); c.t:SetTextColor(ns.Theme.C("text")); c:Show(); y2 = y2 + 42; c.s:SetTextColor(ns.Theme.C("dim"))
       if it.feature then
         c.t:SetText(d.label or it.feature); c.s:SetText(areaOf(d.area).label .. "  -  off"); c.tt, c.tx = d.label, d.features and d.features[1]; c.b:SetLabel("Turn on")
         c:SetScript("OnClick", function() S.OpenModule(it.feature) end); c.b:SetScript("OnClick", function() ns.Modules.SetEnabled(it.feature, true); S.Layout() end)
@@ -2245,11 +2187,11 @@ function S.Layout()
   elseif page == "profs" then
     if cfg().mod and S.Thin(cfg().mod) then local k = cfg().mod; cfg().mod = nil; pcall(S.OpenThin, k) end
     local pm = cfg().mod and ns.Modules.Get(cfg().mod)
-    if pm and areaKey(pm) == "profs" then pageMod(f, a, pw, bh, cfg().mod) else if f.mpage then f.mpage:Hide() end pageProfs(f, a, pw, icons) end
+    if pm and areaKey(pm) == "profs" then pageMod(f, a, pw, bh, cfg().mod) else if f.mpage then f.mpage:Hide() end S.PageArea(f, a, pw, bh) end
   elseif page == "settings" then S.PageSettings(f, a, pw, f.viewH)
   elseif page == "dev" then pageDev(f, a, pw, icons)
   elseif page == "pinned" then pagePinned(f, a, pw, icons)
-  elseif page == "features" then pageFeatures(f, a, pw, bh)
+  elseif page == "features" then S.PageFeatures(f, a, pw, f.viewH)
   elseif #modulesOf(a.key) > 0 then pageMods(f, a, pw, bh)
   else pageText(f, a, pw) end
   end)
@@ -2339,7 +2281,7 @@ local ALSO = {
   minimap = { { "mod", "tracking" }, { "set", "gamemenu", "btn" } }, tooltip = { { "act", "Tooltips", "Settings", function() cfg().sec = "tips"; S.Go("settings") end }, { "mod", "itemtip" }, { "mod", "unittip" } },
   bag = { { "mod", "bags" }, { "mod", "items" } }, loot = { { "mod", "loot" }, { "mod", "rollwin" } }, quest = { { "mod", "adventure" }, { "mod", "gear" } }, sound = { { "set", "alerts", "sound" }, { "set", "smartalerts", "rareSound" }, { "set", "qol", "bgSound" } },
   theme = { lookAct("Theme and accent") }, colour = { lookAct("Theme and accent") }, dark = { lookAct("Theme and accent") }, font = { lookAct("Font") }, text = { lookAct("Font and text size") }, opacity = { { "act", "Opacity", "Settings > Look", function() cfg().sec = "general"; S.Go("settings") end } },
-  reset = { { "act", "Reset", "Settings > All > Changed", function() if S.win then S.win.flt = "changed" end; S.Go("settings") end } }, changed = { { "act", "Changed settings", "Settings", function() if S.win then S.win.flt = "changed" end; S.Go("settings") end } },
+  reset = { { "act", "Reset", "Features > Changed", function() if S.win then S.win.flt = "changed" end; S.Go("features") end } }, changed = { { "act", "Changed settings", "Features", function() if S.win then S.win.flt = "changed" end; S.Go("features") end } },
 }
 for a, b in pairs({ size = "scale", bigger = "scale", smaller = "scale", zoom = "scale", color = "colour", accent = "theme", letter = "font", bags = "bag", inventory = "bag", tooltips = "tooltip", sounds = "sound", volume = "sound", mute = "sound", audio = "sound", drag = "move", position = "move", transparency = "opacity", transparent = "opacity", alpha = "opacity", default = "reset", defaults = "reset", merchant = "vendor", shop = "vendor", selling = "sell", trash = "junk", grey = "junk", quests = "quest" }) do ALSO[a] = ALSO[b] end
 -- pages and features first, then settings, then what only mentions the word; people and items of the game come last, so they never push a setting out of the list

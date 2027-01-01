@@ -291,8 +291,8 @@ end
 local function makeLoot(c)
   row(c); c.ed = c:CreateTexture(nil, "BORDER", nil, 2); c.ed:SetSize(36, 36); c.ed:SetPoint("LEFT", 6, 0)
   c.ic = c:CreateTexture(nil, "ARTWORK"); c.ic:SetSize(34, 34); c.ic:SetPoint("CENTER", c.ed, "CENTER"); c.ic:SetTexCoord(.07, .93, .07, .93)
-  c.name = txt(c, 12); c.name:SetPoint("TOPLEFT", 50, -8); c.name:SetPoint("RIGHT", -8, 0)
-  c.sub = txt(c, 11, "dim"); c.sub:SetPoint("BOTTOMLEFT", 50, 8); c.sub:SetPoint("RIGHT", -8, 0)
+  c.name = txt(c, 12); c.name:SetPoint("TOPLEFT", 50, -8); c.name:SetPoint("TOPRIGHT", -8, -8)
+  c.sub = txt(c, 11, "dim"); c.sub:SetPoint("BOTTOMLEFT", 50, 8); c.sub:SetPoint("BOTTOMRIGHT", -8, 8)
   c.p = pill(c); c.p:SetPoint("BOTTOMRIGHT", -7, 7)
   c.Tip = function(s) tip(s, s.it.name, { s.it.chance and ("Drops about %s of the time."):format(s.it.chance) or nil, "Shift-click to link it, Ctrl-click to try it on." }, "item:" .. s.it.id) end
   c:SetScript("OnClick", function(s) local l = select(2, A.Safe(ns.Api.Old.GetItemInfo, s.it.id)); if type(l) == "string" and _G.HandleModifiedItemClick then pcall(_G.HandleModifiedItemClick, l) end end)
@@ -305,8 +305,9 @@ local function lootItems(d, b)
     if id and id > 0 then
       local r = X.itemRow(id, l[i + 1]); local e = D and D.item and D.item[id]
       local q = select(3, A.Safe(ns.Api.Old.GetItemInfo, id)) or (e and tonumber(e[2])) or 1
-      local cls, sub = e and e[5], e and tonumber(e[6])
-      local ok = cls ~= 4 or not e or X.wearable(sub, cls, 60)
+      local cls, sub = e and tonumber(e[5]), e and tonumber(e[6])
+      if not cls then local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or ns.Api.Old.GetItemInfoInstant; if gi then local _, _, _, _, _, c6, c7 = A.Safe(gi, id); cls, sub = tonumber(c6), tonumber(c7) end end      -- not in Mentor's item data: ask the game
+      local ok = X.canUse(cls, sub)      -- 5.0.810: weapons too (a paladin was shown crossbows and fist weapons)
       local cp = X.compare(id); local up
       if ok and cp then up = cp.kind == "empty" and "Empty slot" or ("+%d%%"):format((tonumber(cp.pct) or 0) + .5) end
       local ch
@@ -323,7 +324,8 @@ local function paintLoot(c, it)
   c.ed:SetColorTexture(q[1], q[2], q[3], .9); c.ic:SetTexture(it.icon); c.name:SetText(it.name); c.name:SetTextColor(q[1], q[2], q[3])
   local s = it.what ~= "" and it.what or "Item"; if it.chance then s = s .. "   " .. it.chance end
   c.sub:SetText(s); c:Pick(sel.item == it.id); c:SetAlpha(it.no and .45 or 1)
-  c.p:Set(it.up or (it.req and ("Level " .. it.req)) or nil, it.up and GREEN or GOLD)
+  local pw = c.p:Set(it.up or (it.req and ("Level " .. it.req)) or nil, it.up and GREEN or GOLD) or 0
+  c.sub:ClearAllPoints(); c.sub:SetPoint("BOTTOMLEFT", 50, 8); c.sub:SetPoint("BOTTOMRIGHT", pw > 0 and -(pw + 13) or -8, 8); if c.sub.SetWordWrap then c.sub:SetWordWrap(false) end      -- the kind of item ends before the pill
 end
 
 -- ---------- a dungeon: quests ----------
@@ -510,7 +512,7 @@ local TOP = { { "dungeons", "Dungeons", I .. "INV_Misc_Book_09" }, { "pickup", "
 local SUB = { { "bosses", "Route", I .. "Ability_Tracking" }, { "quests", "Quests", I .. "INV_Misc_Note_01" }, { "map", "Map", I .. "INV_Misc_Map_01" } }
 local TIPS = { dungeons = "Every dungeon with its levels on a ruler. The white mark is you. Green: it fits your level.", pickup = "Every dungeon quest you can pick up now, in the order to do them.", ahead = "Dungeon armor that beats yours and unlocks in the next levels.", runs = "Your past runs: time, group and drops.",
   bosses = "The bosses in order, and what each can drop.", quests = "The quests for this dungeon, who gives them and what you get.", map = "The floor map with the bosses on it.",
-  all = "Every dungeon.", fits = "Dungeons for your level, and the ones within 3 levels.", stars = "The dungeons you starred.", usable = "Only show drops your class can wear.", entrance = "An arrow leads you to the entrance." }
+  all = "Every dungeon.", fits = "Dungeons for your level, and the ones within 3 levels.", stars = "The dungeons you starred.", usable = "Only show drops your class can use: armor and weapons.", entrance = "An arrow leads you to the entrance." }
 local function iconButton(p, e, fn, w)
   local b = W.Button(p, e[2], fn, w or 92, 24); b.key = e[1]; b.noIcon = true; b.alignLeft = 27
   b.ic = b:CreateTexture(nil, "OVERLAY"); b.ic:SetSize(16, 16); b.ic:SetPoint("LEFT", 6, 0); b.ic:SetTexture(e[3]); b.ic:SetTexCoord(.08, .92, .08, .92); if b.place then pcall(b.place, b) end

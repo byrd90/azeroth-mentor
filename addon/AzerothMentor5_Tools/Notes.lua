@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.810", lines = { { "f", "Features is now the one list of everything: switches, cogwheels and the filters All, Off, New and Changed (Settings > All is gone). A feature that is off has its switch again. Dungeon journal: Usable also hides weapons your class cannot use. Professions has tabs: Yours and Helpers, gathering lines stop at your skill cap and name the next rank, and a Can learn tile says when the arrow is set. Me > Class shows what waits at your trainer, Me > Alts shows your characters. Only the 6 newest features are marked New." } } },
   { v = "5.0.809", lines = { { "f", "Fixes from your reports: the quest-object tooltip no longer fails in a fight; live previews no longer raise tooltip errors (account, quest where, disenchant, stack buy); the talent marks no longer touch a protected frame; the Addon manager, Mail and Looks windows get their 'What is wrong' button back." } } },
   { v = "5.0.808", lines = { { "f", "Skill: herb and ore nodes are coloured by the skill they need (red too low, orange, yellow, green, grey). World-map gather pins get a coloured edge and their tooltip says the skill needed; the minimap tooltip colours the node's name and adds the skill. Worth settings, Map tab: Skill." } } },
   { v = "5.0.807", lines = { { "f", "Docks: cards are now split over docks that belong together (Combat, Bags, World and the Mentor dock). Each dock moves on its own and has its own cog options. Shift+right-click an icon to move that card to any dock or to a new one. Settings > Windows > Docks: Split, Add, Reset, Check." } } },
@@ -3529,4 +3530,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.809"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.810"      -- the version of these files (Core/Lazy.lua: Disk)

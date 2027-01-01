@@ -222,6 +222,21 @@ local function wearable(sub, cls, lv)       -- armor only: the weapon types diff
   for _, k in ipairs(list) do if k == sub then return true end end
   return (tok == "SHAMAN" or tok == "HUNTER") and lv >= 40 and sub == 3 or ((tok == "PALADIN" or tok == "WARRIOR") and lv >= 40 and sub == 4) or false
 end
+-- can this class use the item at all: armor by kind (shields and relics by class), weapons by the list in Core/Api. nil = not worn (a quest item, a recipe): always shown
+local function canUse(cls, sub)
+  local tok = _G.UnitClass and select(2, _G.UnitClass("player")); sub = tonumber(sub)
+  if cls == 2 then
+    local l = tok and ns.WEAPON_USE[tok]; if not l or not sub then return true end
+    if sub == 14 or sub == 20 then return true end      -- miscellaneous and fishing poles: anyone
+    for _, k in ipairs(l) do if k == sub then return true end end
+    return false
+  elseif cls == 4 then
+    if sub == 6 then return tok == "WARRIOR" or tok == "PALADIN" or tok == "SHAMAN" end
+    if sub == 7 then return tok == "PALADIN" elseif sub == 8 then return tok == "DRUID" elseif sub == 9 then return tok == "SHAMAN" end
+    if sub and sub >= 1 and sub <= 4 then return wearable(sub, cls, 60) end
+  end
+  return true
+end
 local upc = {}
 function J.Upgrades(d, lv, load)       -- { now = n, ahead = { {req=, id=, name=, boss=} ... } }   load = true only from the journal window itself
   local k = tostring(d.name) .. ":" .. lv; if upc[k] then return upc[k] end
@@ -442,7 +457,7 @@ local function fetch(d)
 end
 local function plain(a, nm) a = tostring(a or nm or ""):gsub("|cff%x%x%x%x%x%x", ""):gsub("|r.*$", ""):gsub("  Fills a slot$", ""):gsub("  %+%d+%%$", ""); return a end
 J.Data = data
-J.X = { norm = norm, level = level, compare = compare, itemRow = itemRow, jx = jx, cacheOf = cacheOf, seen = seen, questsOf = questsOf, doneQuest = doneQuest, inQuestLog = inQuestLog, side = side, lootOf = lootOf, wearable = wearable, giverSpot = giverSpot, lead = lead, fetch = fetch, plain = plain }
+J.X = { norm = norm, level = level, compare = compare, itemRow = itemRow, jx = jx, cacheOf = cacheOf, seen = seen, questsOf = questsOf, doneQuest = doneQuest, inQuestLog = inQuestLog, side = side, lootOf = lootOf, canUse = canUse, wearable = wearable, giverSpot = giverSpot, lead = lead, fetch = fetch, plain = plain }
 function J.Report()
   local n, b, l = 0, 0, 0
   for _, e in ipairs(J.Dungeons()) do n = n + 1; for _, x in ipairs(e.d.boss) do b = b + 1; l = l + (type(x[3]) == "table" and #x[3] / 2 or 0) end end
@@ -452,7 +467,7 @@ function J.Preview() ns.Preview.Show("journal", "Dungeon journal preview", funct
 S.Define("journal", {
   { key = "art", default = true, kind = "check", label = "Pictures", tip = "The game's own paintings on the tiles and the header. Off: plain dark tiles." },
   { key = "show", default = "all", kind = "choice", label = "Show", choices = { { "all", "All" }, { "fits", "Fits" }, { "stars", "Starred" } }, tip = "Which dungeons the Dungeons page shows: all, the ones for your level, or your starred ones." },
-  { key = "usable", default = true, kind = "check", label = "Usable", tip = "Only show drops your class can wear." },
+  { key = "usable", default = true, kind = "check", label = "Usable", tip = "Only show drops your class can use: armor and weapons." },
   { key = "aheadLevels", default = 5, kind = "slider", min = 2, max = 10, step = 1, label = "Look-ahead levels", tip = "How many levels ahead the Look-ahead tab looks for dungeon armor that unlocks." },
 })
 ns.Mark("Extras/Journal")

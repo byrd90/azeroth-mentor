@@ -2,6 +2,12 @@
 local _, ns = ...
 local A = {}
 ns.Api = A
+-- which weapon kinds (item subclass) each class can ever learn to use: one list, for the party gear card and the Dungeon journal's Usable filter
+ns.WEAPON_USE = {
+  WARRIOR = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }, PALADIN = { 0, 1, 4, 5, 6, 7, 8 }, HUNTER = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 },
+  ROGUE = { 0, 2, 3, 4, 7, 13, 15, 16, 18 }, SHAMAN = { 0, 4, 10, 13, 15 }, PRIEST = { 4, 10, 15, 19 },
+  MAGE = { 7, 10, 15, 19 }, WARLOCK = { 7, 10, 15, 19 }, DRUID = { 4, 5, 6, 10, 13, 15 },
+}
 
 local function ret(ok, a, ...) if ok then return a, ... end return nil end   -- every value the game gave back (item info has 17: Safe used to keep only the first four)
 function A.Safe(f, ...) if type(f) ~= "function" then return nil end return ret(pcall(f, ...)) end

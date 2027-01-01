@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Dungeon boss lists and boss loot. Loads only when a dungeon is entered or looked up. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.809
+## Version: 5.0.810
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

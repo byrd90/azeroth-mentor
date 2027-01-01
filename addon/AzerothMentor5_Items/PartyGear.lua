@@ -13,11 +13,7 @@ local SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = {
 -- what each class can wear (the same rules as 4.6)
 local ARMOR_BEST = { PRIEST = 1, MAGE = 1, WARLOCK = 1, ROGUE = 2, DRUID = 2, HUNTER = 2, SHAMAN = 2, WARRIOR = 3, PALADIN = 3 }
 local SHIELD = { WARRIOR = true, PALADIN = true, SHAMAN = true }
-local WEAPONS = {
-  WARRIOR = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }, PALADIN = { 0, 1, 4, 5, 6, 7, 8 }, HUNTER = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 },
-  ROGUE = { 0, 2, 3, 4, 7, 13, 15, 16, 18 }, SHAMAN = { 0, 4, 10, 13, 15 }, PRIEST = { 4, 10, 15, 19 },
-  MAGE = { 7, 10, 15, 19 }, WARLOCK = { 7, 10, 15, 19 }, DRUID = { 4, 5, 6, 10, 13, 15 },
-}
+local WEAPONS = ns.WEAPON_USE      -- Core/Api.lua
 -- Forever (ForeverDB + Eternadex, Nov 2026): rogues use 1H axes; shaman 2H axes and maces are not counted (no way to learn them is known); mail comes at 40 for hunters and shamans, plate at 40 for warriors and paladins
 local LATE_ARMOR = { HUNTER = true, SHAMAN = true, WARRIOR = true, PALADIN = true }
 local function classCanUse(cls, classID, sub, level)

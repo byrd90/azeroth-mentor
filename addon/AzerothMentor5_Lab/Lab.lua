@@ -278,7 +278,7 @@ function Lab.OnLogin()
   end
 end
 -- the dock tile asks these: is a test or recording running, open the window, start / stop the test
-function Lab.Recording() local d = DL(); local r = L4.NPRec; return (d and d.On and d.On() == true) or (r and r.On and r.On() == true) or false end
+function Lab.Recording() if not ns.Modules.IsOn("lab") then return false end local d = DL(); local r = L4.NPRec; return (d and d.On and d.On() == true) or (r and r.On and r.On() == true) or false end
 function Lab.Toggle()
   local d = DL(); if not d then return end
   if d.On and d.On() then d.Stop() else d.Start() end

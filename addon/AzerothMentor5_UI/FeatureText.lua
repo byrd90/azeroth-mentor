@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "journal", 810, { "usable" }, "Usable: weapons your class cannot use are hidden too" },
     { "worth", 808, { "nodeSkill" }, "Skill: herb and ore nodes coloured by the skill they need, on map pins and the minimap tooltip" },
     { "dock", 807, { "split" }, "Docks: cards split over Combat, Bags, World and Mentor docks; move any card to any dock" },
     { "partybuffs", 806, { "quick", "quickKey" }, "Buff: a button and a key to buff the players you meet" },
@@ -233,7 +234,13 @@ do
     -- now none of its switches are marked (the feature carries the one mark), and only switches added after you first opened it get their own.
     return not (type(D) == "table" and type(D.modOpened) == "table" and D.modOpened[e[1]] and D.modOpened[e[1]] < e[2])
   end
-  local function live(e) local D = db(); return D and e[2] > (tonumber(D.newBase) or 0) and ns.Modules and ns.Modules.Get(e[1]) ~= nil end
+  -- 5.0.810: only the 6 newest features carry a mark. With a release every few hours the old marks piled up (20 and more) and said nothing.
+  local recent
+  local function isRecent(key)
+    if not recent then recent = {}; local n = 0; for _, e in ipairs(N.LIST) do if #e[3] > 0 and not recent[e[1]] and n < 6 then recent[e[1]] = true; n = n + 1 end end end
+    return recent[key]
+  end
+  local function live(e) local D = db(); return D and isRecent(e[1]) and e[2] > (tonumber(D.newBase) or 0) and ns.Modules and ns.Modules.Get(e[1]) ~= nil end
   local function unseen(e) local D = db(); if not (D and live(e)) then return false end for _, k in ipairs(e[3]) do if not D.newSeen[e[1] .. ":" .. k] then return true end end return false end
   -- a feature that still has something you have not opened
   function N.Module(key) for _, e in ipairs(N.LIST) do if e[1] == key and unseen(e) then return true, e[4] end end return false end
@@ -269,4 +276,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.809"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.810"      -- the version of these files (Core/Lazy.lua: Disk)

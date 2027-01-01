@@ -575,7 +575,17 @@ function P.WhatNow(h)   -- the one line the main window shows under a profession
   if not cur then return "Nothing left in the plan for your skill.", "done" end
   if cur.train then return ("%s at skill %d"):format(trainVerb(h.key, cur), cur.at), "train" end
   local k = data()[h.key].kind
-  if k == "fish" or k == "gather" or k == "skin" then return ("%s to skill %d"):format(k == "fish" and "Fish" or k == "skin" and "Skin" or "Gather", tonumber(cur.t) or h.max), k end
+  if k == "fish" or k == "gather" or k == "skin" then
+    -- 5.0.810: a gathering step can reach past the cap of your rank; then the line stops at the cap and names the rank to train next
+    local hmax, rank, verb = tonumber(h.max) or 0, tonumber(h.rank) or 0, k == "fish" and "Fish" or k == "skin" and "Skin" or "Gather"
+    local nt = hmax > 0 and (tonumber(cur.t) or 0) > hmax and P.NextTrain(h.key, hmax) or nil
+    if nt then
+      local name = tostring(nt.train):match("^(%a+)") or tostring(nt.train); local need, lv = tonumber(nt.need) or nt.at, tonumber(_G.UnitLevel and A.Safe(_G.UnitLevel, "player")) or 0
+      if lv < (tonumber(nt.lvl) or 0) then return ("%s to %d, %s at level %d"):format(verb, hmax, name, nt.lvl), k end
+      if rank < need then return ("%s to %d, then train %s"):format(verb, need, name), k end
+      return trainVerb(h.key, nt) .. " now", k
+    end
+    return ("%s to skill %d"):format(k == "fish" and "Fish" or k == "skin" and "Skin" or "Gather", tonumber(cur.t) or h.max), k end
   return ("Craft %s x%d"):format(cur.r, P.Remaining(cur, h.rank)), "craft"
 end
 function P.Open()
