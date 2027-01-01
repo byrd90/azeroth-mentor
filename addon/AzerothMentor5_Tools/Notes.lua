@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.812", lines = { { "f", "Docks: the extra docks now take the Mentor dock's look (icon size, spacing, scale, title bar), so they are all the same height. Cog options: Docks: match on the Mentor dock, Look: match Mentor on each extra dock." } } },
   { v = "5.0.811", lines = { { "f", "Pinned: each pinned feature has its switch, cogwheel and > like everywhere else, and a pin button that takes it off the page. The Pinned number counts everything on the page. Me > Alts: the banner counts your characters. Home: full bags show once in Next. The New tooltips no longer repeat a feature's name." } } },
   { v = "5.0.810", lines = { { "f", "Features is now the one list of everything: switches, cogwheels and the filters All, Off, New and Changed (Settings > All is gone). A feature that is off has its switch again. Dungeon journal: Usable also hides weapons your class cannot use. Professions has tabs: Yours and Helpers, gathering lines stop at your skill cap and name the next rank, and a Can learn tile says when the arrow is set. Me > Class shows what waits at your trainer, Me > Alts shows your characters. Only the 6 newest features are marked New." } } },
   { v = "5.0.809", lines = { { "f", "Fixes from your reports: the quest-object tooltip no longer fails in a fight; live previews no longer raise tooltip errors (account, quest where, disenchant, stack buy); the talent marks no longer touch a protected frame; the Addon manager, Mail and Looks windows get their 'What is wrong' button back." } } },
@@ -3531,4 +3532,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.811"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.812"      -- the version of these files (Core/Lazy.lua: Disk)

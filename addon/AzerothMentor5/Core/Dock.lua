@@ -493,6 +493,16 @@ local function tile(f, n)
   b:SetScript("OnDragStop", function() f:StopMovingOrSizing(); f.am5moving = nil; saveCorner(nil, f); place(f) end)
   f.it[n] = b; return b
 end
+-- 5.0.812: an extra dock starts with the Mentor dock's look (icon size, spacing, scale, title bar, background), so they all have the same height. It came with a title strip and bigger icons.
+-- Copied once, and only where that dock has no setting of its own; after that each dock is yours to change. force = copy everything again (Match in the options)
+local LOOK = { "iconSz", "gap", "scale", "alpha", "notitle", "nobg", "noborder", "mini", "icons" }
+local function matchLook(fc, force)
+  if fc.matched and not force then return end
+  local m = dcfg(); fc.matched = true
+  for _, k in ipairs(LOOK) do if force or fc[k] == nil then fc[k] = m[k] end end
+  if force then fc.preset, fc.cols = nil, nil end
+end
+function K.MatchDocks() for _, d in ipairs(K.Docks()) do matchLook(ns.Window.cfg("dock_" .. d.id), true) end K.Layout() end
 -- draws one dock: its tiles, title strip, size and look, from that dock's own settings
 local function draw(f, list, c)
   f:SetScale(tonumber(c.scale) or 1); f:SetAlpha(tonumber(c.alpha) or 1)
@@ -682,7 +692,7 @@ function K.Layout()
     if items and #items > 0 and not c.hidden then
       local fr = K.DockFrame(dk.id)
       if fr then
-        local fc = fr.am5cfg()
+        local fc = fr.am5cfg(); matchLook(fc)
         items[#items + 1] = { cog = true, title = dk.name .. " options", lines = { "Size, opacity, lock, which way it opens, its name." }, onClick = function() ns.Window.Options(fr) end }
         fr.capText = dk.name; fr.title:SetText(dk.name)
         draw(fr, items, fc); fr:Show()
@@ -731,6 +741,7 @@ local function makeDock(id)
     add({ label = function() return "Badge: " .. (c().bdot and "Dot" or "Count") end, click = function() c().bdot = (not c().bdot) or nil end })
     add({ label = function() return "Badges: " .. (c().badges == false and "Off" or "On") end, click = function() if c().badges == false then c().badges = nil else c().badges = false end end })
     add({ label = function() return "Docks: " .. (ns.Settings.Get("dock", "split") == false and "One" or "Split") end, click = function() ns.Settings.Set("dock", "split", ns.Settings.Get("dock", "split") == false) end })
+    add({ label = function() return "Docks: match" end, click = function() K.MatchDocks() end })
     add({ label = function() return "Docks: reset" end, click = function() K.ResetDocks() end })
   else
     add({ label = function() local d = dockById(id); return "Name: " .. (d and d.name or id) end, click = function()
@@ -740,6 +751,7 @@ local function makeDock(id)
         EditBoxOnEnterPressed = function(eb, data) local p = eb:GetParent(); if data then K.RenameDock(data, eb:GetText()) end p:Hide() end }
       local p = _G.StaticPopup_Show("AM5_DOCKNAME"); if p then p.data = id end
     end })
+    add({ label = function() return "Look: match Mentor" end, click = function() matchLook(c(), true) end })
     add({ label = function() return "Place: under Mentor" end, click = function() local cc = c(); cc.cx, cc.cy = nil, nil end })
     add({ label = function() return "Remove dock" end, click = function() K.RemoveDock(id) end })
   end
