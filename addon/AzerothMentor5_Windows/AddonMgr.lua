@@ -487,7 +487,7 @@ function M.Paint()
   local f = win; if not (f and f:IsShown()) then return end
   local v = M.View(); local n = #v
   view.off = math.max(0, math.min(view.off, math.max(0, n - ROWS)))
-  for _, b in ipairs(f.fb) do b:SetSelected(b.key == view.filter) end
+  for _, b in ipairs(f.filterBtns) do b:SetSelected(b.key == view.filter) end
   for i = 1, ROWS do
     local r, e = f.rows[i], v[view.off + i]
     if e and e.hdr then
@@ -545,11 +545,11 @@ function M.Open()
   if not win then
     local f = W.New({ key = "addons", title = "Addon manager", w = 620, h = 126 + ROWS * RH + 96 })
     win = f
-    f.fb, f.rows, f.setb = {}, {}, {}
+    f.filterBtns, f.rows, f.setb = {}, {}, {}
     local fx = 0
     for i, fl in ipairs(FILTERS) do
       local w = #fl[2] * 6 + 18
-      local b = W.Button(f.body, fl[2], function() view.filter = fl[1]; view.off = 0; M.Paint() end, w, 20); b.key = fl[1]; f.fb[i] = b; if W.FitButton then W.FitButton(b, w, 30); w = tonumber(b:GetWidth()) or w end; b:SetPoint("TOPLEFT", fx, 0); fx = fx + w + 4
+      local b = W.Button(f.body, fl[2], function() view.filter = fl[1]; view.off = 0; M.Paint() end, w, 20); b.key = fl[1]; f.filterBtns[i] = b; if W.FitButton then W.FitButton(b, w, 30); w = tonumber(b:GetWidth()) or w end; b:SetPoint("TOPLEFT", fx, 0); fx = fx + w + 4
       W.Tip(b, fl[2], ({ pending = "Addons whose on/off will change at the next reload.", lod = "Addons that load only when something asks for them.", outdate = "Made for a different game version. They may still work.", errors = "Addons that raised Lua errors, or that were on but could not start." })[fl[1]] or "Shows these addons.", "ANCHOR_BOTTOM")
     end
     do local need = fx + 100 + 20; if (tonumber(f:GetWidth()) or 0) < need then f:SetWidth(need) end end      -- the filter row needs room beside the Sort button (a window saved narrower grows to fit)
@@ -646,4 +646,4 @@ function M.Status() return ("addons %d, enable-state call %s, on %d, need a relo
 S.Define("addons", {
   { key = "autoApply", default = false, kind = "check", label = "Match set", tip = "Apply the matching set at login and on spec change. Off by default. On: Mentor switches your addons to the set tied to your spec (Sets per spec) at login and when you change spec. You still press Reload, and nothing happens in a fight. Takes effect from the next login.", tab = "Sets" }, { key = "warn", default = true, kind = "check", label = "Addon warning", tip = "Warn before turning off an addon others need. Asks for a second click and names the addons that need it, because turning it off turns them off too.", tab = "Addons" } })
 ns.Mark("Helpers/AddonMgr")
-AzerothMentor5NS.disk = "5.0.808"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.809"      -- the version of these files (Core/Lazy.lua: Disk)

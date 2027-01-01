@@ -49,9 +49,11 @@ local function iconsOf(f)
   return out
 end
 local function walk(f, depth, fn)
-  if depth > 9 or not f or (f.IsForbidden and f:IsForbidden()) then return end      -- a protected frame is never touched
+  if depth > 9 or not f then return end
+  local okF, forb = pcall(function() return f.IsForbidden and f:IsForbidden() end); if not okF or forb then return end      -- a protected frame is never touched (asking one can itself fail)
   if fn(f, depth) == false then return end   -- false = do not look inside this frame
-  for _, k in ipairs({ f:GetChildren() }) do walk(k, depth + 1, fn) end
+  local kids = { pcall(f.GetChildren, f) }; if not kids[1] then return end
+  for i = 2, #kids do walk(kids[i], depth + 1, fn) end
 end
 -- the game's talent window under a name we do not know (WoW Forever's is a custom one): a big shown frame that has an "Unspent Talents" text in it
 local found
@@ -76,8 +78,11 @@ local function discover()
   if now - lastScan < 5 then return nil end           -- the screen scan is costly: at most once every 5 seconds
   lastScan = now
   for _, c in ipairs({ UIParent:GetChildren() }) do
+    local okF, forb = pcall(function() return c.IsForbidden and c:IsForbidden() end); if not okF or forb then c = nil end
+    if c then
     local okS, big = pcall(function() local w, h = c:GetWidth(), c:GetHeight(); if A.IsSecret(w) or A.IsSecret(h) then return false end return (tonumber(w) or 0) > 300 and (tonumber(h) or 0) > 250 end)   -- sizes of protected frames can be secret values
     if okS and big and vis(c) and hasUnspentText(c) then found = c; break end
+    end
   end
   return found
 end

@@ -329,11 +329,11 @@ function MI.Build()
   end
   local g = CreateFrame("Frame", nil, f.body); g:SetPoint("TOPLEFT", 0, -28); g:SetPoint("BOTTOMRIGHT", 0, 0); f.inb = g
   -- filter row: one icon per filter, the search box, and the sort button
-  f.fb = {}
+  f.filterBtns = {}
   local x = 0
   for i, fl in ipairs(FILTERS) do
     local w = (i == 1) and 96 or 26
-    local b = W.Button(g, (i == 1) and "Inbox" or "", function() view.filter = fl[1]; view.off = 0; MI.Paint() end, w, 24); b.key = fl[1]; f.fb[i] = b
+    local b = W.Button(g, (i == 1) and "Inbox" or "", function() view.filter = fl[1]; view.off = 0; MI.Paint() end, w, 24); b.key = fl[1]; f.filterBtns[i] = b
     b:SetPoint("TOPLEFT", x, 0); x = x + w + 3
     b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetSize(16, 16); b.ic:SetTexture(I .. FICON[fl[1]]); b.ic:SetTexCoord(.07, .93, .07, .93)
     if i == 1 then b.ic:SetPoint("LEFT", 6, 0); b.text:ClearAllPoints(); b.text:SetPoint("LEFT", b.ic, "RIGHT", 5, 0) else b.ic:SetPoint("CENTER") end
@@ -734,8 +734,8 @@ function MI.Paint()
   local run = ns.Mail.Running()
   local all = ns.Mail.Read()
   if open then ns.Mail.RememberBox(all) end
-  for _, b in ipairs(f.fb) do b:SetSelected(b.key == view.filter) end
-  f.fb[1]:SetLabel("Inbox (" .. #all .. ")")
+  for _, b in ipairs(f.filterBtns) do b:SetSelected(b.key == view.filter) end
+  f.filterBtns[1]:SetLabel("Inbox (" .. #all .. ")")
   local K = ns.Mail.KIND
   for i = 1, ROWS do
     local r, L = f.rows[i], list[view.off + i]

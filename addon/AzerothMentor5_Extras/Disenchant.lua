@@ -202,6 +202,7 @@ end
 -- ---------- tooltip ----------
 -- the game prints "Cannot be disenchanted" on such an item: learn it from the tooltip, so no list is needed
 local function tipSaysNo(tt, link)
+  if not tt then return false end      -- a live preview has no tooltip
   local want = _G.ITEM_DISENCHANT_NOT_DISENCHANTABLE or "Cannot be disenchanted"
   local name = tt.GetName and tt:GetName(); if not name then return false end
   local n = tt.NumLines and tt:NumLines() or 0

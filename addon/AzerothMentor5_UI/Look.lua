@@ -133,14 +133,14 @@ function L.Show()
     local _, zy = row(f.zb, 76, y)
     y = zy + 30
     f.shd = W.text(body, "GameFontNormal", "accent"); f.shd:SetPoint("BOTTOMLEFT", 0, y + 4); f.shd:SetText("Font")
-    f.fb = {}
+    f.fontBtns = {}
     for _, o in ipairs({ { "", "Game" }, { "Fonts\\ARIALN.TTF", "Narrow" }, { "Fonts\\2002.TTF", "Clean" }, { "Fonts\\MORPHEUS.TTF", "Serif" }, { "Fonts\\SKURRI.TTF", "Skurri" }, { "Interface\\AddOns\\AzerothMentor5\\Media\\Fonts\\NunitoSans-Regular.ttf", "Nunito" }, { "Interface\\AddOns\\AzerothMentor5\\Media\\Fonts\\Outfit-SemiBold.ttf", "Outfit" } }) do
-      local b = mk(o[2], "Font", "The font Mentor text uses (" .. o[2] .. "). New text picks it up at once.", function() L.SetOpt("font", o[1]) end, 54); b.v = o[1]; f.fb[#f.fb + 1] = b
+      local b = mk(o[2], "Font", "The font Mentor text uses (" .. o[2] .. "). New text picks it up at once.", function() L.SetOpt("font", o[1]) end, 54); b.v = o[1]; f.fontBtns[#f.fontBtns + 1] = b
       if o[1] ~= "" then pcall(b.text.SetFont, b.text, o[1], 11, "") end
     end
     do local lsm = _G.LibStub and _G.LibStub.GetLibrary and _G.LibStub:GetLibrary("LibSharedMedia-3.0", true)
-      if lsm then local m = mk("More", "More fonts", "Every font from LibSharedMedia that another addon brings.", function(s) L.Drop(s, L.FontItems(), cur("font"), function(v) L.SetOpt("font", v) end) end, 54); m.more = true; f.fb[#f.fb + 1] = m end end
-    local _, fy = row(f.fb, 76, y)
+      if lsm then local m = mk("More", "More fonts", "Every font from LibSharedMedia that another addon brings.", function(s) L.Drop(s, L.FontItems(), cur("font"), function(v) L.SetOpt("font", v) end) end, 54); m.more = true; f.fontBtns[#f.fontBtns + 1] = m end end
+    local _, fy = row(f.fontBtns, 76, y)
     local lift = fy - 110 - 30      -- the layout above is four rows from y = 50; every extra row of buttons that wrapped makes the window taller by as much
     lift = math.max(0, fy - 140)
     if lift > 0 and f.fullH then f.fullH = f.fullH + lift; if f.Apply then f:Apply() end end
@@ -238,7 +238,7 @@ function L.Paint()
   local T = ns.Theme
   if f.sb then for _, b in ipairs(f.sb) do b:SetSelected(b.k == "fade" and cur("fade") == true or (b.k ~= "fade" and cur(b.k) ~= true)) end end
   if f.zb then local z = tonumber(tg("tsize", 100)) or 100; for _, b in ipairs(f.zb) do b:SetSelected(b.v == z) end end
-  if f.fb then local cf = cur("font"); local known; for _, b in ipairs(f.fb) do if not b.more and b.v == cf then known = true end end; for _, b in ipairs(f.fb) do b:SetSelected(b.more and not known or (not b.more and b.v == cf)) end end
+  if f.fontBtns then local cf = cur("font"); local known; for _, b in ipairs(f.fontBtns) do if not b.more and b.v == cf then known = true end end; for _, b in ipairs(f.fontBtns) do b:SetSelected(b.more and not known or (not b.more and b.v == cf)) end end
   if f.tb then
     for _, b in ipairs(f.tb) do
       if b.v == "toggle" then b:SetSelected(tg(b.k, "theme") == "theme") elseif b.k ~= "tipA" then b:SetSelected(tg(b.k, "line") == b.v) end

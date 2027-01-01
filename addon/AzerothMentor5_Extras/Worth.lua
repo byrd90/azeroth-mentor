@@ -434,7 +434,7 @@ do
   end
   -- the goal a world object belongs to: the one sharing the most words with its name (at least two), an open goal before a finished one
   function Wt.GoalFor(name)
-    if type(name) ~= "string" or name == "" or A.IsSecret(name) then return nil end
+    if A.IsSecret(name) or type(name) ~= "string" or name == "" then return nil end      -- 5.0.809: the secret check comes first (in a fight the name is hidden and cannot even be compared)
     local nw = words(name); if #nw < 2 then return nil end
     local has = {}; for _, w in ipairs(nw) do has[w] = true end
     local best, bs

@@ -233,6 +233,7 @@ function V.TipLines(id, more)
 end
 -- another addon already lists per-character or bank counts on this tooltip: do not repeat it
 local function otherShows(tt)
+  if not tt then return false end      -- a live preview has no tooltip
   local name = (tt.GetName and tt:GetName()) or "GameTooltip"
   for i = 2, math.min(tt:NumLines() or 0, 30) do
     local fs = _G[name .. "TextLeft" .. i]; local s = fs and fs:GetText()
@@ -263,7 +264,7 @@ local function idByName(name)
   end
 end
 ns.Tips.Add("unit", "questwhere", function(tt, data, out)
-  if not (ns.Modules.IsOn("account") and S.Get("account", "questWhere") ~= false) then return end
+  if not tt or not (ns.Modules.IsOn("account") and S.Get("account", "questWhere") ~= false) then return end      -- it reads the tooltip's own lines: nothing to do in a live preview
   local name = (tt.GetName and tt:GetName()) or "GameTooltip"
   local done = {}
   for i = 2, math.min(tt:NumLines() or 0, 30) do

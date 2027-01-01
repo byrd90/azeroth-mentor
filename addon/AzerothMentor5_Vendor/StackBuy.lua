@@ -67,7 +67,7 @@ hook()
 -- tooltip line on a vendor item
 ns.Tips.Add("item", "stackbuy", function(tt, data, out)
   if not (on() and S.Get("vendor", "stackTip")) then return end
-  local owner = tt.GetOwner and tt:GetOwner(); local nm = owner and owner.GetName and owner:GetName()
+  local owner = tt and tt.GetOwner and tt:GetOwner(); local nm = owner and owner.GetName and owner:GetName()
   if type(nm) ~= "string" or not nm:find("^MerchantItem%d+ItemButton") then return end
   local id = owner.GetID and owner:GetID(); local p = id and SB.Plan(id); if not p then return end
   ns.Tips.Line(out, ("Mentor: %s-click buys %d for %s."):format(S.Get("vendor", "stackKey") == "ctrl" and "Ctrl" or "Alt", p.items, coins(p.total)), nil, .6, .85, 1)
