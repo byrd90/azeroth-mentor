@@ -492,11 +492,11 @@ function LR.Paint(r)
       if ns.PartyGear.Wearers then
         local okW, wl, tn = pcall(ns.PartyGear.Wearers, r.link)
         if okW and type(wl) == "table" then
-          gf = gf .. "\n" .. ((tn and ("Can wear " .. tn .. ": ")) or "Can use it: ") .. (#wl > 0 and table.concat(wl, ", ", 1, math.min(5, #wl)) or "nobody in your group")
+          gf = gf .. "\n|cff9aa0ae" .. ((tn and ((iclass == 2 and "Can use " or "Can wear ") .. tn .. ": ")) or "Can use it: ") .. (#wl > 0 and table.concat(wl, ", ", 1, math.min(5, #wl)) or "nobody in your group") .. "|r"      -- grey: being able to wear it does not make it good for them
         end
       end
     end
-    r.good:SetText(gf); if gf:find("nobody", 1, true) then r.good:SetTextColor(.62, .65, .7) else r.good:SetTextColor(.55, 1, .65) end
+    r.good:SetText(gf); if gf:find("^Good for: nobody") then r.good:SetTextColor(.62, .65, .7) else r.good:SetTextColor(.55, 1, .65) end
   end
   local lines, pending = LR.StatLines(r.link, c)
   r.statLines = lines

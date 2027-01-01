@@ -82,10 +82,18 @@ local function wornScore(rec, slot, w)
   return ns.Gear.Score(st, w)
 end
 -- better ("empty" | a number | nil), known, note, unit ("%" = better stats, nil = item levels)
+-- what a member does in the group: a healer's and a tank's gear is not a damage dealer's. A druid with a rage bar is a bear (remembered: between pulls he may be in another shape). nil = not known
+local bears = {}
+function PG.GoalOf(unit, cls)
+  local role = clean(A.Safe(_G.UnitGroupRolesAssigned, unit)); local goal = role == "TANK" and "TANK" or role == "HEALER" and "HEAL" or nil
+  if cls == "DRUID" then local g = guidOf(unit); if g and A.Num(A.Safe(_G.UnitPowerType, unit)) == 1 then bears[g] = true end if g and bears[g] and goal ~= "HEAL" then goal = "TANK" end end
+  local W = ns.Data and ns.Data.WEIGHTS and ns.Data.WEIGHTS[cls or ""]
+  return goal and W and W[goal] and goal or "SOLO"
+end
 function PG.Compare(unit, equipLoc, ilvl, link)
   local guid = guidOf(unit); local rec = guid and PG.cache[guid]
   local _, cls = A.Safe(_G.UnitClass, unit)
-  return PG.CompareRec(rec, clean(cls), equipLoc, ilvl, link)
+  cls = clean(cls); return PG.CompareRec(rec, cls, equipLoc, ilvl, link, type(cls) == "string" and PG.GoalOf(unit, cls) or nil)      -- 5.0.829: their own job, not the one you picked for yourself
 end
 PG.CanUse, PG.SLOTS = classCanUse, SLOTS
 -- the same comparison for a saved record (a group member's inspect, or another of your characters' worn gear): rec = { slots = { [slot] = item level or 0 }, links, twoHand }
@@ -103,6 +111,7 @@ function PG.CompareRec(rec, cls, equipLoc, ilvl, link, goal)
     if type(cls) == "string" then
       w = ns.Gear.Weights(cls, goal)
       local st = w and ns.Gear.Read(link)
+      if st and ns.Gear.Fits and not ns.Gear.Fits(st, w) then return nil, true end      -- 5.0.829: made for another class
       if st then nscore = ns.Gear.Score(st, w) end
     end
   end
@@ -164,12 +173,13 @@ function PG.Upgrades(link)
     if type(cls) == "string" and type(nm) == "string" then
       -- mail for hunters and shamans, plate for warriors and paladins come at level 40
       local tooSoon = classID == 4 and lv < 40 and ((sub == 4 and (cls == "WARRIOR" or cls == "PALADIN" or cls == "HUNTER" or cls == "SHAMAN")) or (sub == 3 and (cls == "HUNTER" or cls == "SHAMAN")))
-      if not tooSoon and skillProven(unit, classID, sub) and classCanUse(cls, classID, sub, lv) == true and (tonumber(reqLevel) or 0) <= lv then
+      local proven = skillProven(unit, classID, sub)      -- 5.0.829: a weapon type they do not carry now is still listed (a druid who could use the polearm was left out), with a word about the skill
+      if not tooSoon and classCanUse(cls, classID, sub, lv) == true and (tonumber(reqLevel) or 0) <= lv then
         local better, _, note, unitL = PG.Compare(unit, loc, tonumber(ilvl), link)
         local who = nm .. " (" .. cls:sub(1, 1) .. cls:sub(2):lower() .. ")"
-        local skillNote = (classID == 2) and " (weapon skill not checked)" or ""
-        if better == "empty" then ups[#ups + 1] = who .. ": empty slot" .. skillNote; keys[#ups] = 1000
-        elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. better .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") .. skillNote; keys[#ups] = (unitL == "%") and better or (better * 0.5) end
+        local skillNote = proven and "" or " (if they learned the weapon)"
+        if better == "empty" then ups[#ups + 1] = who .. ": empty slot" .. skillNote; keys[#ups] = proven and 1000 or 500
+        elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. better .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") .. skillNote; keys[#ups] = ((unitL == "%") and better or (better * 0.5)) * (proven and 1 or .5) end
       end
     end
   end

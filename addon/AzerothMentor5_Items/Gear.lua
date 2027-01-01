@@ -245,6 +245,18 @@ function G.Score(stats, w)
   return s
 end
 
+-- 5.0.829 is this item made for this class at all? Every class gives armor a tiny value, so a cloth belt with only spell power and intellect "beat" a Rogue's belt by its armor ("+26% better stats").
+-- REF: what a point of a stat is worth to the class it is made for. An item fits when this class gets at least a fifth of that out of it. Stamina, armor and weapon damage fit everybody and do not count either way.
+local REF = { STR = 1, AGI = 1, AP = .5, RAP = .5, FAP = .5, CRIT = 2.2, HIT = 2.5, INT = .5, SPI = .4, SP = 1, SPF = 1, SPFR = 1, SPS = 1, SPA = 1, SPN = 1, SPH = 1, HEAL = .6, MP5 = 1, SCRIT = 1.2, SHIT = 2.2, MANA = .02,
+  DEF = 1.5, DODGE = 2, PARRY = 2, BLOCK = 1.5, BLOCKVAL = .25 }
+function G.Fits(stats, w)
+  if not stats or not w then return true end
+  local all, mine = 0, 0
+  for k, v in pairs(stats) do local r = REF[k]; if r and type(v) == "number" and v > 0 then all = all + v * r; mine = mine + v * math.min(w[k] or 0, r * 2) end end
+  return all <= 0 or mine >= all * .2
+end
+local function noArmor(st, w) local s = 0; for k, v in pairs(st or {}) do if k ~= "ARMOR" and w[k] then s = s + v * w[k] end end return s end
+
 -- ---------- what goes where ----------
 local SLOTS = {
   INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 },
@@ -399,6 +411,11 @@ function G.Compare(link, opts)
   local pct
   if old <= 0 then pct = 100 else pct = (score - old) / old * 100 end
   local kind = pct >= 1 and "upgrade" or (pct > -1 and "equal" or "downgrade")
+  -- 5.0.829: made for another class, and only its armor is better: not an upgrade
+  if kind == "upgrade" and oldLink and not oldLink2 and not G.Fits(st, w) then
+    local okO, os = pcall(G.Read, oldLink)
+    if okO and type(os) == "table" and noArmor(st, w) <= noArmor(os, w) + 1e-6 then return { kind = "downgrade", score = score, pct = -100, slot = slotUsed, link = link, text = "Only its armor is better: its stats are for another class." } end
+  end
   local res = { kind = kind, pct = pct, score = score, vs = old, vsLink = oldLink, vsLink2 = oldLink2, slot = slotUsed, link = link }
   -- 4.6.28: a small gain that also gives something up is a close call, not a clear upgrade
   if kind == "upgrade" and pct < (tonumber(ns.Settings.Get("gear", "close")) or G.CLOSE) and oldLink and not oldLink2 then
