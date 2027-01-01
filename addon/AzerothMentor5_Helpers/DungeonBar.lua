@@ -182,23 +182,18 @@ local function learnFace(unit)
   local d = A.Num(A.Safe(f, unit)); local b = st.list[idx]
   if d and d > 0 and b and b.npc and faces()[b.npc] ~= d then faces()[b.npc] = d; return true end
 end
--- 5.0.817: a boss nobody has seen yet gets its real face too. Its model is loaded once out of sight, which tells its picture id; that is kept, and from then on it is a plain portrait. One boss at a time, a few tries, only inside a dungeon.
-local probeM, probing; local tried = {}
-local function probe()
-  if probing or st.test or not st.armed or not _G.SetPortraitTextureFromCreatureDisplayID then return end
-  local b; for _, x in ipairs(st.list or {}) do if x.npc and not faces()[x.npc] and (tried[x.npc] or 0) < 3 then b = x; break end end
-  if not b then if probeM then probeM:Hide() end return end
-  if probeM == nil then
-    local ok, m = pcall(CreateFrame, "PlayerModel", nil, _G.UIParent); probeM = ok and type(m) == "table" and m.SetCreature and (m.GetDisplayInfo or m.GetCreatureDisplayID) and m or false
-    if probeM then probeM:SetSize(1, 1); probeM:SetPoint("BOTTOMLEFT", 0, 0); probeM:SetAlpha(0); if probeM.EnableMouse then probeM:EnableMouse(false) end end
-  end
-  if not probeM then return end
-  tried[b.npc] = (tried[b.npc] or 0) + 1; probing = true; probeM:Show(); pcall(probeM.ClearModel or function() end, probeM); pcall(probeM.SetCreature, probeM, b.npc)
-  ns.Sched.After(.6, function()
-    probing = nil; local d = A.Num(A.Safe(probeM.GetDisplayInfo or probeM.GetCreatureDisplayID, probeM))
-    if d and d > 0 then faces()[b.npc] = d; ns.Ev.Coalesce("dbarpaint", .2, B.Paint) end
-    probe()
-  end)
+-- 5.0.818: 5.0.817 loaded boss models out of sight to read their picture id; this client answers with another creature's id (one wrong face on several bosses), so that is gone and what it saved is cleared once.
+-- Instead the boss itself is photographed when you target it, point at it or see its nameplate: a real portrait, kept for this session (shared by every run until you reload).
+local snaps = {}
+local win_      -- the window (made further down)
+local function snapKey(b) return b.npc or norm(b.name) end
+local function snap(unit)
+  if not (_G.SetPortraitTexture and win_ and win_()) then return false end
+  local idx = matchBoss(unit); local b = idx and st.list[idx]; if not b or st.test then return false end
+  local k = snapKey(b); local e = snaps[k]; if e and (e.close or unit ~= "target") then return false end      -- once is enough; a targeted one replaces one taken from far away
+  local t = e and e.t or win_().body:CreateTexture(nil, "ARTWORK", nil, 1)
+  if not pcall(_G.SetPortraitTexture, t, unit) then t:Hide(); return false end
+  snaps[k] = { t = t, close = unit == "target" }; return true
 end
 -- the picture until the face is known: one that fits the boss (from Mentor's notes, else from its name), so a row is not the same skull six times
 local WORDS = { { "elemental", "Spell_Frost_SummonWaterElemental" }, { "serpent", "Spell_Nature_GuardianWard" }, { "drak", "INV_Misc_Head_Dragon_01" }, { "dragon", "INV_Misc_Head_Dragon_01" }, { "zul", "INV_Misc_Head_Troll_01" }, { "jin", "INV_Misc_Head_Troll_01" }, { "atal", "INV_Misc_Head_Troll_01" },
@@ -221,6 +216,7 @@ end
 
 -- ---------- the window ----------
 local win
+win_ = function() return win end
 -- 5.0.273: loot icons under each boss, the tooltip marks what would be an upgrade for you
 local upg = {}
 local function isUpgrade(id)
@@ -322,7 +318,7 @@ local function item(i)
   it.topl = it:CreateTexture(nil, "BORDER"); it.topl:SetHeight(2); it.topl:SetPoint("TOPLEFT", 8, 0); it.topl:SetPoint("TOPRIGHT", it, "TOP", 0, 0); it.topr = it:CreateTexture(nil, "BORDER"); it.topr:SetHeight(2); it.topr:SetPoint("TOPRIGHT", -8, 0); it.topr:SetPoint("TOPLEFT", it, "TOP", 0, 0)
   it.hl = it:CreateTexture(nil, "HIGHLIGHT"); it.hl:SetPoint("TOPLEFT", 1, -1); it.hl:SetPoint("BOTTOMRIGHT", -1, 1); it.hl:SetColorTexture(1, 1, 1, .07)
   it.tex = it:CreateTexture(nil, "ARTWORK"); it.tex:SetPoint("TOP", 0, -8); it.tex:SetTexCoord(.08, .92, .08, .92); it.tex:SetTexture(SKULL)
-  it.fr = W.RTex(it, "BORDER", 2, "chip", { plus = 1 }); it.fr:SetPoint("TOPLEFT", it.tex, "TOPLEFT", -3, 3); it.fr:SetPoint("BOTTOMRIGHT", it.tex, "BOTTOMRIGHT", 3, -3)
+  it.fr = it:CreateTexture(nil, "BORDER", nil, 2); it.fr:SetPoint("TOPLEFT", it.tex, "TOPLEFT", -3, 3); it.fr:SetPoint("BOTTOMRIGHT", it.tex, "BOTTOMRIGHT", 3, -3)      -- plain: a rounded one this thin broke at its corners
   it.fi = it:CreateTexture(nil, "BORDER", nil, 4); it.fi:SetPoint("TOPLEFT", it.tex, "TOPLEFT", -1, 1); it.fi:SetPoint("BOTTOMRIGHT", it.tex, "BOTTOMRIGHT", 1, -1); it.fi:SetColorTexture(.03, .03, .05, 1)
   it.gloss = it:CreateTexture(nil, "ARTWORK", nil, 3); it.gloss:SetPoint("TOPLEFT", it.tex); it.gloss:SetPoint("TOPRIGHT", it.tex); W.Grad(it.gloss, "V", 1, 1, 1, 0, 1, 1, 1, .2)
   it.ord = it:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); it.ord:SetPoint("TOPLEFT", 6, -5)
@@ -376,7 +372,7 @@ function B.Paint()
   local rowh = baseH + (lrows > 0 and (lrows * (ls + 2) + 4) or 0) + 5 + 4
   local showCount = get("count") ~= false
   local kc0 = count()
-  do local tf, _, tfl = win.title:GetFont(); if tf then pcall(win.title.SetFont, win.title, tf, 11, tfl) end end      -- a smaller title
+  do local tf, _, tfl = win.title:GetFont(); if tf then pcall(win.title.SetFont, win.title, tf, 13, tfl) end end
   win.title:SetText((st.test and "Example: " or "") .. (st.name or "Dungeon") .. (st.wing and (" - " .. st.wing) or "") .. (showCount and ("  |cffffd100" .. kc0 .. "|r|cff9a9ea8 / " .. n .. "|r") or ""))      -- 5.0.296: the count lives in the title, no row of its own
   if #wingList(st.list) >= 2 and not win.wingBtn then
     local wb = CreateFrame("Button", nil, win); wb:SetPoint("TOPLEFT", win.title, "TOPLEFT", -2, 2); wb:SetPoint("BOTTOMRIGHT", win.title, "BOTTOMRIGHT", 2, -2); wb:SetFrameLevel(win:GetFrameLevel() + 5)
@@ -429,6 +425,8 @@ function B.Paint()
       it = item(p); local b = st.list[i]; it.idx, it.boss = i, b
       local dead = st.kills[i]
       paintFace(it.tex, b)
+      local sn = snaps[snapKey(b)]; if it.sn and it.sn ~= (sn and sn.t) and it.sn.am5it == it then it.sn:Hide() end; it.sn = sn and sn.t or nil
+      if it.sn then it.sn.am5it = it; it.sn:SetParent(it); it.sn:SetDrawLayer("ARTWORK", 1); it.sn:ClearAllPoints(); it.sn:SetAllPoints(it.tex); it.sn:Show(); it.tex.am5face = true end
       local nb = nd and nd.bosses and nd.bosses[b.name]; local lv = nb and nb.level or (st.test and not nd and (18 + i)) or nil
       if lv and get("level") ~= false then
         local pl = tonumber(UnitLevel and A.Num(A.Safe(_G.UnitLevel, "player"))) or 0; local ln = tonumber(tostring(lv):match("%d+")) or 0
@@ -442,7 +440,7 @@ function B.Paint()
       it.tex:SetSize(icon, icon); it.name:SetWidth(cw - 8); it.name:SetHeight(nameH)
       local cwI = folded and (slotW[p] - 4) or cw
       local f, _, fl = it.name:GetFont(); if f then pcall(it.name.SetFont, it.name, f, math.floor(num("nameSize", 7, 16, 9)), fl) end
-      local hasFace = it.tex.am5face; it.tex:SetAlpha(dead and (num("dimDead", 0, 100, 45) / 100) or (hasFace and 1 or .35))
+      local hasFace = it.tex.am5face; it.tex:SetAlpha(dead and (num("dimDead", 0, 100, 45) / 100) or (hasFace and 1 or .35)); if it.sn then it.sn:SetAlpha(it.tex:GetAlpha() or 1); it.tex:SetAlpha(0) end
       it.chk:SetShown(dead and get("check") ~= false or false)
       local isCur = not dead and cur == i and get("ring") ~= false
       local cr, cg, cb = .45, .55, .78; if dead then cr, cg, cb = .3, .85, .4 elseif isCur then cr, cg, cb = 1, .8, .25 end
@@ -525,7 +523,7 @@ function B.Update(force)
   end
   if not st.list then if win then win:Hide() end; return end
   ensure(); B.Paint(); win:Show()
-  if not st.test then B.Arm(true); ns.Sched.After(2, probe) end
+  if not st.test then B.Arm(true) end
 end
 
 -- ---------- noticing kills ----------
@@ -582,7 +580,7 @@ local function onTarget()
   if not st.list then return end
   seeWing("target")
   local i = matchBoss("target"); local was = st.cur; st.cur = i
-  if i and learnFace("target") then was = nil end
+  if i and (learnFace("target") or snap("target")) then was = -1 end
   if i and get("auto") ~= false and A.Yes(_G.UnitIsDead, "target") then mark(i); return end
   if was ~= i then B.Paint() end
 end
@@ -591,8 +589,8 @@ local EV = {
   BOSS_KILL = function(_, _, name) if get("auto") ~= false then mark(byName(name)) end end,
   ZONE_CHANGED_INDOORS = function() ns.Ev.Coalesce("dbarwing", 1, function() local w = wingHere(st.list); if w and w ~= st.wing then st.wing = w; B.Paint() end end) end, LOOT_OPENED = onLoot, PLAYER_TARGET_CHANGED = onTarget, CHAT_MSG_LOOT = onChatLoot,
   ZONE_CHANGED = function() ns.Ev.Coalesce("dbarwing", 1, function() local w = wingHere(st.list); if w and w ~= st.wing then st.wing = w; B.Paint() end end) end,
-  UPDATE_MOUSEOVER_UNIT = function() seeWing("mouseover"); if learnFace("mouseover") then ns.Ev.Coalesce("dbarpaint", 1, B.Paint) end end,
-  NAME_PLATE_UNIT_ADDED = function(_, unit) if type(unit) == "string" then seeWing(unit) end if type(unit) == "string" and learnFace(unit) then ns.Ev.Coalesce("dbarpaint", 1, B.Paint) end end,
+  UPDATE_MOUSEOVER_UNIT = function() seeWing("mouseover"); if learnFace("mouseover") or snap("mouseover") then ns.Ev.Coalesce("dbarpaint", 1, B.Paint) end end,
+  NAME_PLATE_UNIT_ADDED = function(_, unit) if type(unit) == "string" then seeWing(unit) end if type(unit) == "string" and (learnFace(unit) or snap(unit)) then ns.Ev.Coalesce("dbarpaint", 1, B.Paint) end end,
 }
 -- these events are listened to only while you are inside a dungeon
 function B.Arm(on)
@@ -616,7 +614,9 @@ function B.Card(force)
   ns.Sched.After(300, function() if carded == name then ns.Dock.Hide("dungeoninfo") end end)      -- it goes away by itself
 end
 function B.OnEvent(ev) if ev == "PLAYER_ENTERING_WORLD" then if not where() then st.hidden = false; carded = nil end B.Update(); ns.Sched.After(2, function() B.Card() end) end end   -- leaving the dungeon brings the bar back for the next one
-function B.OnLogin() S.OnChange("dungeonbar", "dbar", function() B.Update(true) end); B.Update() end
+function B.OnLogin()
+  do local m = AzerothMentor5DB.m; if m and m.bossFace and not m.bossFaceV then m.bossFace = nil end if m then m.bossFaceV = 2 end end      -- the wrong faces 5.0.817 saved
+  S.OnChange("dungeonbar", "dbar", function() B.Update(true) end); B.Update() end
 
 -- an example to look at outside a dungeon (the preview)
 function B.Test(on)   -- on = true: show the example, false: end it, nil: flip
@@ -654,7 +654,7 @@ S.Define("dungeonbar", {
   { key = "ring", default = true, kind = "check", label = "Gold ring", tip = "Gold ring on the current boss. A ring around the boss you are on (your target, else the next one not killed).", tab = "Look" },
   { key = "loot", default = true, kind = "check", label = "Loot drops", tip = "A row of small drop icons under each boss (hover one for the item, shift-click links it). A green frame marks a drop that would be an upgrade for you.", tab = "Look" },
   { key = "upg", default = true, kind = "check", label = "Mark upgrades", tip = "Green frame on a drop icon, and a line in the boss tooltip, when the item would be better than what you wear.", tab = "Look" },
-  { key = "lootN", default = 3, kind = "slider", min = 1, max = 8, step = 1, label = "Drops per boss", tip = "How many drop icons show under each boss (the tooltip lists up to ten).", tab = "Look" },
+  { key = "lootN", default = 4, kind = "slider", min = 1, max = 8, step = 1, label = "Drops per boss", tip = "How many drop icons show under each boss (the tooltip lists up to ten).", tab = "Look" },
   { key = "lootSize", default = 16, kind = "slider", min = 12, max = 28, step = 2, label = "Drop icon size", tip = "Size of the small loot icons.", tab = "Look" },
   { key = "icon", default = 40, kind = "slider", min = 20, max = 64, step = 2, label = "Portrait size", tip = "Size of each boss portrait.", tab = "Look" },
   { key = "nameSize", default = 9, kind = "slider", min = 7, max = 16, step = 1, label = "Name text size", tip = "Size of the boss names.", tab = "Look" },

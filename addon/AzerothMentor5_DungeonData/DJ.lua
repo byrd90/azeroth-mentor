@@ -220,9 +220,9 @@ end
 DJ["kroldok-stronghold"]={name="Krol'dok Stronghold",lo=40,hi=45,zone="Riverglades",place="",missing=true,boss={},quests={}}
 do local B, Q = DJ["kroldok-stronghold"].boss, DJ["kroldok-stronghold"].quests
 B[#B+1]={"Slavecrusher Grox",258966,{274995,"Slavecrusher Scepter",274996,"Resistance Breaker Spaulder",274997,"Chain of Binding"}}
-B[#B+1]={"Twilight Commander Zarmok",258972,{274999,"Shadecaster's Leggings",275000,"Zarmok's Plated Signet"}}
+B[#B+1]={"Twilight Commander Zarmok",258972,{274999,"Shadecaster's Leggings",275000,"Zarmok's Plated Signet",274998,"Shadowlight Athame"}}
 B[#B+1]={"Handler Ashka",nil,{}}
-B[#B+1]={"Nar'gurk",258964,{275005,"Krol'dok Warplate Chest",275006,"Krol'dok Warplate Helmet"}}
+B[#B+1]={"Nar'gurk",258964,{275005,"Krol'dok Warplate Chest",275006,"Krol'dok Warplate Helmet",275004,"Chain of the Corruptor"}}
 B[#B+1]={"Overseer Mugg",nil,{}}
 end
 DJ["lower-blackrock-spire"]={name="Lower Blackrock Spire",lo=55,hi=60,zone="Burning Steppes",place="Blackrock Mountain",missing=nil,boss={},quests={}}
@@ -512,12 +512,12 @@ Q[#Q+1]={373,"The Unsent Letter",16,"A","Deliver the Letter to the City Architec
 end
 DJ["the-drowned-city"]={name="The Drowned City",lo=35,hi=40,zone="Stranglethorn Vale",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["the-drowned-city"].boss, DJ["the-drowned-city"].quests
-B[#B+1]={"Zul'Alai",258905,{274598,"Bloodslash Axe",274599,"Oathbound Bracers",274600,"Berserker Shackles"}}
-B[#B+1]={"Var'Taka",258924,{274601,"Harpoon of Command",274602,"Brinebelly Leggings",274613,"Priestess Cloak"}}
-B[#B+1]={"Primeval Elemental",263886,{274611,"Robe of the Drowned",274612,"Waterlogged Burial Shroud",274615,"Heart of the Primeval"}}
-B[#B+1]={"Captain Dreadrise",260042,{274603,"Dreadfrost Saber",274604,"Frosty Blunderbuss",274605,"Briny Sash"}}
-B[#B+1]={"Deathless Marrow",260202,{274606,"Bloodspine Staff",274607,"Viscera Spaulders",274614,"Knucklebone Ring"}}
-B[#B+1]={"Min'loth the Serpent",260274,{274608,"Maw of Min'loth",274609,"Serpentbane Crown",274610,"Ritual-Binder's Gloves"}}
+B[#B+1]={"Zul'Alai",258905,{274598,"Bloodslash Axe",274599,"Oathbound Bracers",274600,"Berserker Shackles",271718,"Linken's Boots of Iron"}}
+B[#B+1]={"Var'Taka",258924,{274601,"Harpoon of Command",274602,"Brinebelly Leggings",274613,"Priestess Cloak",271718,"Linken's Boots of Iron"}}
+B[#B+1]={"Primeval Elemental",263886,{274611,"Robe of the Drowned",274612,"Waterlogged Burial Shroud",274615,"Heart of the Primeval",271718,"Linken's Boots of Iron"}}
+B[#B+1]={"Captain Dreadrise",260042,{274603,"Dreadfrost Saber",274604,"Frosty Blunderbuss",274605,"Briny Sash",271718,"Linken's Boots of Iron"}}
+B[#B+1]={"Deathless Marrow",260202,{274606,"Bloodspine Staff",274607,"Viscera Spaulders",274614,"Knucklebone Ring",271718,"Linken's Boots of Iron"}}
+B[#B+1]={"Min'loth the Serpent",260274,{274608,"Maw of Min'loth",274609,"Serpentbane Crown",274610,"Ritual-Binder's Gloves",271718,"Linken's Boots of Iron"}}
 end
 DJ["the-stockade"]={name="The Stockade",lo=24,hi=32,zone="Stormwind City",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["the-stockade"].boss, DJ["the-stockade"].quests
@@ -629,4 +629,4 @@ Q[#Q+1]={2770,"Gahz'rilla",40,"U","Bring Gahz'rilla's Electrified Scale to Wizzl
 Q[#Q+1]={2991,"Nekrum's Medallion",40,"A","Bring Nekrum's Medallion to Thadius Grimshade in the Blasted Lands."}
 end
 ns.Mark("Data/DJ")
-AzerothMentor5NS.disk = "5.0.817"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.818"      -- the version of these files (Core/Lazy.lua: Disk)
