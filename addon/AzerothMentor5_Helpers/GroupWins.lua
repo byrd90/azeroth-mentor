@@ -254,7 +254,6 @@ function GW.Ask()
   send("Q;" .. math.max(60, math.min(3 * 3600, asked - math.max(lastT, asked - 3 * 3600) + 300))); return true
 end
 function GW.New() local s = sess(); s.start = clock() + 1; s.last = s.start; GW.Card(true) end
-function GW.Save() if A.InCombat() then ns.Say("Group wins: not in a fight. Press Save when it is over.") return end if _G.ReloadUI then _G.ReloadUI() end end
 function GW.Session()
   local out = {}
   local from, me = sess().start or 0, myName()
@@ -305,7 +304,7 @@ function GW.Card(force)
   end
   ns.Dock.Show("groupwins", { title = "Group wins", icon = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", w = 360, fit = true, rows = rows, lineTypes = LT, force = force,
     buttons = { { "History", function() GW.History() end, "Every roll ever saved, by day, with a total per player." },
-      GW.unsaved > 0 and { "Save", GW.Save, ("%d roll%s only in memory so far. The game writes add-on data only on a reload or a logout, so a crash would lose them. Save reloads the screen (a few seconds)."):format(GW.unsaved, GW.unsaved == 1 and " is" or "s are") } or { "New", GW.New, "Start a fresh count on this card. The history keeps everything." } },
+      { "New", GW.New, "Start a fresh count on this card. The history keeps everything." } },
     tip = "Who won each group loot roll this session, and with Need or Greed. It stays through a reload, and goes on for two hours after the last roll. Hover a line for the others who rolled. Right-click to snooze." })
 end
 function GW.Text()
