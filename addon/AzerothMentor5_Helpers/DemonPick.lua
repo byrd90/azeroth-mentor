@@ -70,15 +70,20 @@ function DP.Group()
       local _, cls = A.Safe(_G.UnitClass, u); cls = A.Str(cls)
       local role = A.Str(A.Safe(_G.UnitGroupRolesAssigned, u)); if role == "NONE" then role = nil end
       local fam = A.Str(A.Safe(_G.UnitCreatureFamily, "partypet" .. i))
-      g.members[#g.members + 1] = { class = cls, role = role, pet = fam }
+      -- 5.0.821: a role is often missing or left on "damage" in a group made by hand, so a druid tank counted as no tank. A druid with a rage bar is a bear: that settles it
+      local bear = cls == "DRUID" and A.Num(A.Safe(_G.UnitPowerType, u)) == 1
+      g.members[#g.members + 1] = { class = cls, role = role, pet = fam, bear = bear or nil, name = A.Str(A.Safe(_G.UnitName, u)) }
       if role then g.tankKnown = true end
-      if role == "TANK" or (not role and cls and TANK[cls]) then g.tank = true end
-      if role == "HEALER" or (not role and cls and HEAL[cls]) then g.healer = true end
+      if role == "TANK" or bear then g.tank = true; g.tankName = g.tankName or g.members[#g.members].name end
+      if role == "HEALER" or (not role and not bear and cls and HEAL[cls]) then g.healer = true end
       if cls and CC[cls] then g.cc = true; g.ccName = g.ccName or CC[cls] end
       if cls == "PRIEST" then g.priest = true end
       if cls == "WARLOCK" then g.warlockOther = true; if fam == "Imp" then g.impOther = true end end
     end
   end
+  -- nobody marked as tank: a Warrior, Paladin or Druid who is not the healer is the one who will do it
+  if not g.tank then for _, m in ipairs(g.members) do if m.class and TANK[m.class] and m.role ~= "HEALER" then g.tank, g.tankName, g.tankGuess = true, m.name, true; break end end end
+  local said = S.Get("stones", "tank"); if said == "yes" then g.tank = true elseif said == "no" then g.tank, g.tankName = false, nil end      -- what you set yourself wins
   return g
 end
 
@@ -95,7 +100,7 @@ function DP.Advise()
   -- the group
   if not grouped then add("Voidwalker", 3, "you are on your own: it holds enemies off you")
   elseif not g.tank then add("Voidwalker", 4, "no tank in the group: it holds enemies for everyone"); add("Felguard", 1, "no tank: it can hold too")
-  else add("Imp", 1, "the group has a tank, so a buff pet is safe to bring"); add("Voidwalker", -1.5, "the tank already holds enemies") end
+  else local tn = g.tankName or "the tank"; add("Imp", 1, tn .. " is tanking, so a buff pet is safe to bring"); add("Voidwalker", -1.5, tn .. " already holds enemies") end
   if grouped and not g.healer then add("Voidwalker", 2, "no healer: Consume Shadows heals it and Sacrifice shields you") end
   if grouped and not g.priest then add("Imp", 2, "no Priest, so Blood Pact is the group's Stamina buff")
   elseif grouped then add("Imp", -1, "a Priest already brings Stamina; Blood Pact only helps with a better rank") end
@@ -142,8 +147,9 @@ function DP.Report()
   if not pick then return "Demon pick check\nNot a Warlock, or no demon spell known." end
   local L = { "Demon pick check", ("Pick: %s - %s"):format(pick, why), "Out now: " .. tostring(DP.Current()) }
   local g = ctx.group
+  L[#L + 1] = "Tank: " .. (g.tank and ((g.tankName or "yes") .. (g.tankGuess and " (by class, no role set)" or "")) or "none found") .. " | your setting: " .. tostring(S.Get("stones", "tank"))
   L[#L + 1] = ("Group: %d | tank %s | healer %s | crowd control %s | Priest %s | other Warlock %s (Imp %s) | roles assigned %s"):format(g.size, tostring(g.tank), tostring(g.healer), tostring(g.cc), tostring(g.priest), tostring(g.warlockOther), tostring(g.impOther), tostring(g.tankKnown))
-  for i, m in ipairs(g.members) do L[#L + 1] = ("  party%d: %s %s pet %s"):format(i, tostring(m.class), tostring(m.role or "-"), tostring(m.pet or "-")) end
+  for i, m in ipairs(g.members) do L[#L + 1] = ("  party%d: %s %s %s%s pet %s"):format(i, tostring(m.name or "?"), tostring(m.class), tostring(m.role or "no role"), m.bear and " bear" or "", tostring(m.pet or "-")) end
   local tr = ctx.traits; local tf = {}; if tr then for k, v in pairs(tr) do if v == true then tf[#tf + 1] = k end end table.sort(tf) end
   L[#L + 1] = ("Dungeon: %s | notes: %s"):format(tostring(ctx.dungeon or "none (not in a dungeon)"), tr and table.concat(tf, ", ") or "none for this one")
   local sc = {}; for _, n in ipairs(DP.ORDER) do if ctx.have[n] then sc[#sc + 1] = ("%s %.1f"):format(n, ctx.score[n] or 0) end end

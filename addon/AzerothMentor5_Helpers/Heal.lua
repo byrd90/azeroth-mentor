@@ -671,8 +671,10 @@ do
       end
     end
   end
+  local function advise() if ns.DemonPick and ns.DemonPick.Advise then local ok, pk, why = pcall(ns.DemonPick.Advise); pickFam, pickWhy = ok and pk or nil, ok and why or nil end end
   local function demonTip(b)
     local GT = _G.GameTooltip; if not GT then return end
+    advise(); T.DemonState()      -- asked again now: somebody may have gone into bear form or got a role since
     local d = b.d; local DP = ns.DemonPick; local sh = A.ItemCount(SHARD)
     GT:SetOwner(b, "ANCHOR_TOP"); GT:AddLine(d.fam, .72, .5, 1)
     if b.out then GT:AddLine("Out now.", STC.good[1], STC.good[2], STC.good[3]) else GT:AddLine(lastFam and ("Not out. You have your " .. lastFam .. ".") or "No demon out.", .8, .8, .8) end
@@ -742,9 +744,9 @@ do
     end
     local g = bar.grip
     g:SetSize(col and SIZE or GRIP, SIZE)
-    local len, two = #list * (SIZE + GAP), get("demonRow") == "two" and #list > 0      -- the demons: after the stones with a small gap, or in a row (column) of their own
+    local mode = get("demonRow"); local len, two, stack = #list * (SIZE + GAP), mode == "two" and #list > 0, mode == "stack"      -- the demons: after the stones with a small gap, or in a row (column) of their own
     if #dl > 0 then
-      if ns.DemonPick and ns.DemonPick.Advise then local okP, pk, why = pcall(ns.DemonPick.Advise); pickFam, pickWhy = okP and pk or nil, okP and why or nil end
+      advise()
       local fd = A.SpellName(FD) ~= nil; local start = two and 0 or len + (#list > 0 and 7 or 0); local side = two and (SIZE + GAP + ((get("label") and not col) and 12 or 0)) or 0
       for n, e in ipairs(dl) do
         local b = demonBtn(e.i)
@@ -753,11 +755,15 @@ do
           b:SetAttribute("macrotext1", "/cast [nopet:" .. e.d.fam .. "] " .. sp); b:SetAttribute("macrotext2", (fd and ("/cast " .. FD .. "\n") or "") .. "/cast " .. sp)
           b.icon:SetTexture(A.SpellIcon(sp) or e.d.icon); b.nm:SetText(get("label") and ({ Voidwalker = "Void", Succubus = "Succ", Incubus = "Inc", Felhunter = "Felh", Felguard = "Felg" })[e.d.fam] or get("label") and e.d.fam or "")
           local at = start + (n - 1) * (SIZE + GAP); b:ClearAllPoints()
-          if col then b:SetPoint("TOPLEFT", bar, "TOPLEFT", side, -(SIZE + GAP) - at) else b:SetPoint("TOPLEFT", bar, "TOPLEFT", GRIP + GAP + at, -side) end
+          if stack then      -- one on top of the other, hanging from the bar's shard (beside it when the bar itself is a column)
+            local lab = get("label") and 12 or 0
+            if col then b:SetPoint("TOPLEFT", bar, "TOPLEFT", n * (SIZE + GAP), 0) else b:SetPoint("TOPLEFT", bar, "TOPLEFT", GRIP + GAP, -n * (SIZE + GAP + lab)) end
+          elseif col then b:SetPoint("TOPLEFT", bar, "TOPLEFT", side, -(SIZE + GAP) - at) else b:SetPoint("TOPLEFT", bar, "TOPLEFT", GRIP + GAP + at, -side) end
           b:Show()
         end
       end
-      len = math.max(len, start + #dl * (SIZE + GAP)); T.DemonState()
+      if stack then local m = #dl * (SIZE + GAP + ((get("label") and not col) and 12 or 0)); side = m; len = math.max(len, col and 0 or SIZE + GAP) else len = math.max(len, start + #dl * (SIZE + GAP)) end
+      T.DemonState()
       if col then bar:SetSize(SIZE + side, SIZE + len) else bar:SetSize(GRIP + len, SIZE + side) end
     elseif col then bar:SetSize(SIZE, (#list + 1) * (SIZE + GAP) - GAP) else bar:SetSize(GRIP + #list * (SIZE + GAP), SIZE) end
     local shards = A.ItemCount(SHARD); g.n:SetText(tostring(shards)); if shards > 0 then g.n:SetTextColor(.85, .7, 1) else g.n:SetTextColor(1, .35, .35) end
@@ -822,7 +828,8 @@ do
     { key = "spell", default = true, kind = "check", label = "Spellstone", tip = "Show the Spellstone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
     { key = "demons", default = true, kind = "check", label = "Demons", tip = "Your demons on the bar: one icon for each one you know. Click: summon it. Right-click: with Fel Domination when you know it. Works in a fight.", tab = "Demons", preview = true },
     { key = "demonPick", default = true, kind = "check", label = "Pick", tip = "A green dot on the demon that suits your group and dungeon best, with the reason in its tooltip.", tab = "Demons" },
-    { key = "demonRow", default = "one", kind = "choice", label = "Row", choices = { { "one", "Same" }, { "two", "Own" } }, tip = "Same: the demons come after the stones. Own: a second row (or column) under them.", tab = "Demons" },
+    { key = "demonRow", default = "two", kind = "choice", label = "Layout", choices = { { "two", "Under" }, { "stack", "Stack" }, { "one", "Same row" } }, tip = "Under: the demons in a row of their own under the stones. Stack: one on top of the other. Same row: after the stones, which makes a long bar.", tab = "Demons", preview = true },
+    { key = "tank", default = "auto", kind = "choice", label = "Tank", choices = { { "auto", "Auto" }, { "yes", "Yes" }, { "no", "No" } }, tip = "Is there a tank in your group? Auto: the one marked as tank, a druid in bear form, else a Warrior, Paladin or Druid who is not the healer. Set it yourself when Mentor gets it wrong.", tab = "Demons" },
     { key = "d_imp", default = true, kind = "check", label = "Imp", tip = "Show the Imp.", tab = "Demons", preview = true },
     { key = "d_void", default = true, kind = "check", label = "Voidwalker", tip = "Show the Voidwalker.", tab = "Demons", preview = true },
     { key = "d_succ", default = true, kind = "check", label = "Succubus", tip = "Show the Succubus.", tab = "Demons", preview = true },

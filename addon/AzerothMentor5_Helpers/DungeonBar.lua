@@ -175,7 +175,9 @@ local function ejIcons(name)
   end)
   return out
 end
-local function faces() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; AzerothMentor5DB.m.bossFace = AzerothMentor5DB.m.bossFace or {}; return AzerothMentor5DB.m.bossFace end
+local function faces() AzerothMentor5DB.m = AzerothMentor5DB.m or {}
+  if (AzerothMentor5DB.m.bossFaceV or 0) < 3 then AzerothMentor5DB.m.bossFace, AzerothMentor5DB.m.bossFaceV = nil, 3 end      -- 5.0.821: the wrong faces 5.0.817 saved. The clean-up sat in OnLogin, which this feature never gets, so they stayed
+  AzerothMentor5DB.m.bossFace = AzerothMentor5DB.m.bossFace or {}; return AzerothMentor5DB.m.bossFace end
 -- the boss's picture number: what you have seen, else the shipped list
 local function faceOf(b)
   local t = ns.Data and rawget(ns.Data, "FACE")
@@ -623,8 +625,7 @@ function B.Card(force)
 end
 function B.OnEvent(ev) if ev == "PLAYER_ENTERING_WORLD" then if not where() then st.hidden = false; carded = nil end B.Update(); ns.Sched.After(2, function() B.Card() end) end end   -- leaving the dungeon brings the bar back for the next one
 function B.OnLogin()
-  do local m = AzerothMentor5DB.m; if m and m.bossFace and not m.bossFaceV then m.bossFace = nil end if m then m.bossFaceV = 2 end end      -- the wrong faces 5.0.817 saved
-  S.OnChange("dungeonbar", "dbar", function() B.Update(true) end); B.Update() end
+  B.Update() end
 
 -- an example to look at outside a dungeon (the preview)
 function B.Test(on)   -- on = true: show the example, false: end it, nil: flip
@@ -669,4 +670,5 @@ S.Define("dungeonbar", {
   { key = "perRow", default = 6, kind = "slider", min = 3, max = 20, step = 1, label = "Bosses per row", tip = "How many bosses fit on one row before it wraps.", tab = "Look" },
   { key = "dimDead", default = 45, kind = "slider", min = 0, max = 100, step = 5, label = "Dead boss dim", tip = "Killed boss brightness. How bright a killed boss stays.", tab = "Look" },
 })
+S.OnChange("dungeonbar", "dbar", function() B.Update(true) end)
 ns.Mark("Helpers/DungeonBar")

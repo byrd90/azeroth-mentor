@@ -8,12 +8,25 @@ ns.GroupWins = GW
 local S, A = ns.Settings, ns.Api
 local function opt(k) return S.Get("groupwins", k) end
 local MAX = 800
-local sessionStart = _G.time and _G.time() or 0
 local function db()
   local d = AzerothMentor5DB; if not d then return { list = {} } end
   d.gw = d.gw or {}; d.gw.list = d.gw.list or {}
   return d.gw
 end
+-- 5.0.821: the session is saved per character, so a /reload or a crash does not empty the card. It goes on until two hours pass without a roll or a login; New on the card starts a fresh one.
+local KEEP = 2 * 3600
+local function clock() return _G.time and _G.time() or 0 end
+local function myName() return A.Str(A.Safe(_G.UnitName, "player")) or "?" end
+local function isMe(n) local me = myName(); return n == me or (type(n) == "string" and n:sub(1, #me + 1) == me .. " ") end      -- this game writes a first name alone in one place and the full name in another
+local sessOf, sessNow
+local function sess()
+  local me = myName(); if sessNow and sessOf == me then return sessNow end
+  local d = db(); d.sess = type(d.sess) == "table" and d.sess or {}; local s = d.sess[me]; local now = clock()
+  if not s or now - math.max(s.last or 0, s.start or 0) > KEEP or (s.start or 0) > now + 600 then s = { start = now, last = now }; d.sess[me] = s end
+  s.last = now; if me ~= "?" then sessOf, sessNow = me, s end
+  return s
+end
+GW.unsaved = 0      -- rolls since the game last wrote its files (it does that only on a reload or a logout)
 -- the game's loot roll sentences, with the order of their values. who = player, roll = number, item = link. A sentence that is missing in this game is skipped.
 local SPEC = {
   { "LOOT_ROLL_WON_NO_SPAM_NEED", "won", "Need", { "who", "roll", "item" } },
@@ -141,7 +154,7 @@ local function record(e)
   e.me = (_G.UnitName and A.Safe(_G.UnitName, "player")) or "?"
   e.group, e.content = groupText(), contentText()
   local lg = db().list
-  lg[#lg + 1] = e
+  lg[#lg + 1] = e; sess().last = t; GW.unsaved = GW.unsaved + 1
   while #lg > MAX do table.remove(lg, 1) end
   GW.ToRun(e)
 end
@@ -195,9 +208,57 @@ function GW.OnEvent(ev, text)
     GW.Card()
   end
 end
+-- ---- after a crash: the rolls that were never written are asked back from a group member who has Mentor (5.0.821) ----
+-- Question "Q;<seconds back>", answers "E;<seconds ago>;<how>;<roll>;<winner>;<quality colour>;<item string>;<name>". One question per login, answers only for 20 seconds after it, everything checked before it is kept.
+local PRE, regd, asked, heard = "AM5GW", false, nil, 0
+local function channel() if not A.Yes(_G.IsInGroup) then return nil end if _G.LE_PARTY_CATEGORY_INSTANCE and A.Yes(_G.IsInGroup, _G.LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end return A.Yes(_G.IsInRaid) and "RAID" or "PARTY" end
+local function send(t) local f = (_G.C_ChatInfo and _G.C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage; local ch = channel(); if f and ch and #t <= 250 then pcall(f, PRE, t, ch) end end
+local function pack(e, now)
+  if e.passed or type(e.item) ~= "string" or not e.winner then return nil end
+  local istr, nm = e.item:match("|H(item:[%d:%-]+)|h%[(.-)%]"); if not istr then return nil end
+  return table.concat({ "E", math.max(0, now - (e.t or now)), e.how or "Roll", e.roll or 0, (e.winner:gsub(";", "")), e.item:match("|c(%x%x%x%x%x%x%x%x)") or "ffffffff", istr, (nm:gsub(";", "")) }, ";")
+end
+local HOWS = { Need = true, Greed = true, Disenchant = true, Roll = true }
+function GW.Take(text, who)      -- one answer -> true when it was a roll Mentor did not have
+  local age, how, roll, win, col, istr, nm = text:match("^E;(%d+);(%a+);(%d+);([^;|]+);(%x%x%x%x%x%x%x%x);(item:[%d:%-]+);([^;|]+)$")
+  age, roll = tonumber(age), tonumber(roll); if not age or age > 3 * 3600 or not HOWS[how] or roll > 100 or #win > 40 or #nm > 80 then return false end
+  local t, id, lg = clock() - age, istr:match("item:(%d+)"), db().list; if roll == 0 then roll = nil end
+  for i = #lg, math.max(1, #lg - 120), -1 do local e = lg[i]; if type(e.item) == "string" and e.item:match("|Hitem:(%d+)") == id and math.abs((e.t or 0) - t) < 300 and (e.roll == roll or not e.roll or not roll) and (e.winner == win or e.winner == "?" or e.mine) then return false end end
+  local me = myName(); local e = { item = "|c" .. col .. "|H" .. istr .. "|h[" .. nm .. "]|h|r", winner = win, how = how, roll = roll, others = {}, passed = false, mine = isMe(win) or nil, from = who, t = t, me = me,
+    day = _G.date and _G.date("%Y-%m-%d", t) or "?", hm = _G.date and _G.date("%H:%M", t) or "?", group = groupText(), content = contentText() }
+  local at = #lg + 1; while at > 1 and (lg[at - 1].t or 0) > t do at = at - 1 end; table.insert(lg, at, e); while #lg > MAX do table.remove(lg, 1) end
+  if t < (sess().start or 0) and clock() - t < KEEP then sess().start = t end
+  GW.unsaved, GW.restored = GW.unsaved + 1, (GW.restored or 0) + 1
+  return true
+end
+local function onAddon(_, prefix, text, _, from)
+  if prefix ~= PRE or type(text) ~= "string" or A.IsSecret(text) or type(from) ~= "string" or A.IsSecret(from) then return end
+  from = from:gsub("%-.+$", ""); if isMe(from) then return end
+  local back = tonumber(text:match("^Q;(%d+)$")); local now = clock()
+  if back then      -- somebody came back: send what they may have missed, unless another member is already doing it
+    if opt("share") == false then return end
+    local out = {}; back = math.min(back, 3 * 3600)
+    for _, e in ipairs(db().list) do if now - (e.t or 0) <= back then local p = pack(e, now); if p then out[#out + 1] = p end end end
+    if #out == 0 then return end
+    heard = 0; local wait = .5 + math.random() * 2.5
+    ns.Sched.After(wait, function() if heard > 0 then return end for i = math.max(1, #out - 39), #out do ns.Sched.After((i - math.max(1, #out - 39)) * .15, function() send(out[i]) end) end end)
+  elseif text:sub(1, 2) == "E;" then
+    heard = heard + 1
+    if asked and now - asked <= 20 and GW.Take(text, from) then ns.Ev.Coalesce("gwback", 1.5, function() GW.Card(); if GW.restored and GW.restored > 0 then ns.Say(("Group wins: got %d roll%s back from %s."):format(GW.restored, GW.restored == 1 and "" or "s", from)); GW.restored = 0 end end) end
+  end
+end
+GW.OnAddon = onAddon
+function GW.Ask()
+  if opt("share") == false or not channel() then return false end
+  asked = clock(); local s = sess(); local lg = db().list; local lastT = lg[#lg] and lg[#lg].t or 0
+  send("Q;" .. math.max(60, math.min(3 * 3600, asked - math.max(lastT, asked - 3 * 3600) + 300))); return true
+end
+function GW.New() local s = sess(); s.start = clock() + 1; s.last = s.start; GW.Card(true) end
+function GW.Save() if A.InCombat() then ns.Say("Group wins: not in a fight. Press Save when it is over.") return end if _G.ReloadUI then _G.ReloadUI() end end
 function GW.Session()
   local out = {}
-  for _, e in ipairs(db().list) do if (e.t or 0) >= sessionStart then out[#out + 1] = e end end
+  local from, me = sess().start or 0, myName()
+  for _, e in ipairs(db().list) do if (e.t or 0) >= from and (e.me == nil or e.me == me) then out[#out + 1] = e end end
   return out
 end
 local HOWCOL = { Need = "|cffff8060", Greed = "|cffffd060", Disenchant = "|cffb080ff", Roll = "|cffc0c0c0", Pass = "|cff909090" }
@@ -230,7 +291,7 @@ function GW.Card(force)
   if #list == 0 and not force then ns.Dock.Hide("groupwins"); return end
   local need, greed = 0, 0
   for _, e in ipairs(list) do if e.how == "Need" then need = need + 1 elseif e.how == "Greed" then greed = greed + 1 end end
-  local rows = { { type = "head", text = #list == 0 and "No group rolls yet this session" or (#list .. (#list == 1 and " roll" or " rolls") .. ": " .. need .. " Need, " .. greed .. " Greed") } }
+  local rows = { { type = "head", text = #list == 0 and "No group rolls yet" or (#list .. (#list == 1 and " roll" or " rolls") .. ": " .. need .. " Need, " .. greed .. " Greed") } }
   local show = tonumber(opt("rows")) or 6
   for i = #list, math.max(1, #list - show + 1), -1 do
     local e = list[i]
@@ -243,8 +304,9 @@ function GW.Card(force)
       tip = { plain(e.item), ("%s, %s\n%s\n%s"):format(line(e), e.hm or "?", e.group or "?", e.content or "?") .. (#tl > 0 and ("\nAlso rolled:\n" .. table.concat(tl, "\n")) or "") } }
   end
   ns.Dock.Show("groupwins", { title = "Group wins", icon = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", w = 360, fit = true, rows = rows, lineTypes = LT, force = force,
-    buttons = { { "History", function() GW.History() end } },
-    tip = "Who won each group loot roll since you logged in, and with Need or Greed. Hover a line for the others who rolled. Right-click to snooze." })
+    buttons = { { "History", function() GW.History() end, "Every roll ever saved, by day, with a total per player." },
+      GW.unsaved > 0 and { "Save", GW.Save, ("%d roll%s only in memory so far. The game writes add-on data only on a reload or a logout, so a crash would lose them. Save reloads the screen (a few seconds)."):format(GW.unsaved, GW.unsaved == 1 and " is" or "s are") } or { "New", GW.New, "Start a fresh count on this card. The history keeps everything." } },
+    tip = "Who won each group loot roll this session, and with Need or Greed. It stays through a reload, and goes on for two hours after the last roll. Hover a line for the others who rolled. Right-click to snooze." })
 end
 function GW.Text()
   local lg, out, day = db().list, {}, nil
@@ -273,16 +335,22 @@ function GW.History()
   local f = ns.Window.TextWindow("groupwinhist", "Group win history", 760, 480, true)
   f:SetText(GW.Text()); f:Show()
 end
-function GW.Clear() db().list = {}; open = {}; GW.Card() end
+function GW.Clear() db().list = {}; open = {}; GW.unsaved = 0; GW.Card() end
 function GW.Status()
   local L = { ("Group wins: %d saved, %d this session, %d being rolled for now"):format(#db().list, #GW.Session(), (function() local n = 0 for _ in pairs(open) do n = n + 1 end return n end)()) }
+  L[#L + 1] = ("Session since %s | not written to disk yet: %d | asked the group for missing rolls: %s"):format(_G.date and _G.date("%H:%M", sess().start) or "?", GW.unsaved, asked and (clock() - asked) .. " s ago" or "no (not in a group, or Recover is off)")
   L[#L + 1] = "Last loot lines as the game sent them (colour codes shown with !):"
   for _, t in ipairs(GW.raw or {}) do L[#L + 1] = "  " .. tostring(t):gsub("|", "!") end
   local lg = db().list; local e = lg[#lg]
   if e then L[#L + 1] = ("Last saved win: item [%s] winner [%s] how [%s] roll [%s]"):format(tostring(e.item):gsub("|", "!"), tostring(e.winner), tostring(e.how), tostring(e.roll)) end
   return table.concat(L, "\n")
 end
-function GW.OnLogin() compile() end
+function GW.OnLogin()
+  compile(); sess()
+  if not regd then regd = true; local r = _G.C_ChatInfo and _G.C_ChatInfo.RegisterAddonMessagePrefix or _G.RegisterAddonMessagePrefix; if r then pcall(r, PRE) end; ns.Ev.On("CHAT_MSG_ADDON", "groupwins", onAddon) end
+  if #GW.Session() > 0 then GW.Card() end      -- the card is back after a reload
+  ns.Sched.After(4, GW.Ask)
+end
 function GW.Preview()
   ns.Preview.Show("groupwins", "Group wins preview", function(p)
     p:Box(0, 0, 330, 120, .09, .09, .12, .96)
@@ -293,7 +361,8 @@ function GW.Preview()
   end)
 end
 S.Define("groupwins", {
-  { key = "card", default = true, kind = "check", label = "Session card", tip = "The Group wins dock card: who won each group roll since you logged in. It appears with the first roll.", tab = "Group wins", preview = true },
+  { key = "card", default = true, kind = "check", label = "Session card", tip = "The Group wins dock card: who won each group roll this session. It stays through a reload. It appears with the first roll.", tab = "Group wins", preview = true },
+  { key = "share", default = true, kind = "check", label = "Recover", tip = "After a crash, Mentor asks your group for the rolls it lost, and answers when a group member asks. Only works with somebody who has Mentor too. Nothing is shown in chat to others.", tab = "Group wins" },
   { key = "rows", default = 6, kind = "slider", min = 3, max = 12, step = 1, label = "Lines on the card", tip = "How many of the newest rolls the card lists.", tab = "Group wins", preview = true },
 })
 S.OnChange("groupwins", "groupwins", function() GW.Card() end)

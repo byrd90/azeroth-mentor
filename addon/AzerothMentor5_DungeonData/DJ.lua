@@ -629,4 +629,4 @@ Q[#Q+1]={2770,"Gahz'rilla",40,"U","Bring Gahz'rilla's Electrified Scale to Wizzl
 Q[#Q+1]={2991,"Nekrum's Medallion",40,"A","Bring Nekrum's Medallion to Thadius Grimshade in the Blasted Lands."}
 end
 ns.Mark("Data/DJ")
-AzerothMentor5NS.disk = "5.0.820"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.821"      -- the version of these files (Core/Lazy.lua: Disk)
