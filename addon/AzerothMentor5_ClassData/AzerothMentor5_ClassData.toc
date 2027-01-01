@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Class tables, talent trees and class guide data. Loads the first time a class page or talent list needs it. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.807
+## Version: 5.0.808
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

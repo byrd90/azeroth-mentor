@@ -459,6 +459,56 @@ end
 -- ---------- 5.0.638 gather pins: where YOU gathered herbs and ore, as small pins on the world map (your own gathering only, no shipped data) ----------
 -- Saved per map: AzerothMentor5DB.m.gatherPins[mapId] = { { x, y, kind, name, n }, ... } (x, y 0-1). At most 300 a map and 80 maps.
 -- Nothing runs while the map is closed: pins are drawn when the map opens or changes zone.
+-- ---------- 5.0.808: nodes coloured by the skill they need, the way the game colours recipes ----------
+-- red = your skill is too low, orange = sure skill-up, yellow = likely, green = rare, grey = none. Used on the world-map pins (a coloured edge) and on the minimap tooltip (the node's name).
+local NEED = { ["Peacebloom"] = 1, ["Silverleaf"] = 1, ["Earthroot"] = 15, ["Mageroyal"] = 50, ["Briarthorn"] = 70, ["Swiftthistle"] = 50, ["Stranglekelp"] = 85, ["Bruiseweed"] = 100, ["Wild Steelbloom"] = 115, ["Grave Moss"] = 120, ["Kingsblood"] = 125, ["Liferoot"] = 150,
+  ["Fadeleaf"] = 160, ["Goldthorn"] = 170, ["Khadgar's Whisker"] = 185, ["Wintersbite"] = 195, ["Firebloom"] = 205, ["Purple Lotus"] = 210, ["Arthas' Tears"] = 220, ["Sungrass"] = 230, ["Blindweed"] = 235, ["Ghost Mushroom"] = 245, ["Gromsblood"] = 250, ["Golden Sansam"] = 260,
+  ["Dreamfoil"] = 270, ["Mountain Silversage"] = 280, ["Plaguebloom"] = 285, ["Icecap"] = 290, ["Black Lotus"] = 300 }
+local NEED_ORE = { { "Rich Thorium", 275 }, { "Thorium", 245 }, { "Dark Iron", 230 }, { "Truesilver", 230 }, { "Mithril", 175 }, { "Gold", 155 }, { "Indurium", 150 }, { "Iron", 125 }, { "Silver", 75 }, { "Bloodstone", 75 }, { "Incendicite", 65 }, { "Tin", 65 }, { "Copper", 1 } }
+local SKC = { red = { 1, .25, .2 }, orange = { 1, .55, .15 }, yellow = { 1, .9, .2 }, green = { .3, .9, .35 }, grey = { .62, .62, .62 } }
+-- a node's name -> the profession and the skill it needs (nil when it is not a herb or ore Mentor knows)
+function Wt.NodeNeed(name)
+  if type(name) ~= "string" then return nil end
+  if NEED[name] then return "Herbalism", NEED[name] end
+  if name:find(" Vein$") or name:find(" Deposit$") then for _, e in ipairs(NEED_ORE) do if name:find(e[1], 1, true) then return "Mining", e[2] end end end
+  return nil
+end
+local function profSkill(prof)
+  local str = ns.Party and ns.Party.MyProfs and A.Safe(ns.Party.MyProfs); local v = type(str) == "string" and tonumber(str:match(prof .. ":(%d+)")); if v then return v end
+  if _G.GetProfessions and _G.GetProfessionInfo then
+    local t = { pcall(_G.GetProfessions) }
+    for k = 2, 7 do if type(t[k]) == "number" then local nm, _, rank = A.Safe(_G.GetProfessionInfo, t[k]); if nm == prof then return tonumber(rank) or 0 end end end
+  end
+  return nil
+end
+-- the colour word, its colour, the skill needed and yours
+function Wt.NodeColor(name)
+  local prof, need = Wt.NodeNeed(name); if not prof then return nil end
+  local mine = profSkill(prof)
+  local w = (not mine or mine < need) and "red" or mine < need + 25 and "orange" or mine < need + 50 and "yellow" or mine < need + 100 and "green" or "grey"
+  return w, SKC[w], need, mine, prof
+end
+-- the minimap tooltip: the game's own dots cannot be recoloured, but the names in their tooltip can
+local mmBusy
+local function mmPaint(tt)
+  if mmBusy or not on() or S.Get("worth", "nodeSkill") == false then return end
+  local ow = tt.GetOwner and A.Safe(tt.GetOwner, tt); if ow ~= _G.Minimap then return end
+  local fs = _G.GameTooltipTextLeft1; local txt = fs and A.Str(A.Safe(fs.GetText, fs)); if type(txt) ~= "string" or txt == "" or txt:find("|cff", 1, true) then return end
+  local out, hit = {}, false
+  for line in (txt .. "\n"):gmatch("(.-)\n") do
+    local w, c, need = Wt.NodeColor(line)
+    if w then hit = true; out[#out + 1] = ("|cff%02x%02x%02x%s|r |cff909090(%d)|r"):format(c[1] * 255, c[2] * 255, c[3] * 255, line, need) else out[#out + 1] = line end
+  end
+  if hit then mmBusy = true; pcall(fs.SetText, fs, table.concat(out, "\n")); pcall(tt.Show, tt); mmBusy = nil end
+end
+Wt.MinimapPaint = mmPaint
+if _G.GameTooltip and _G.GameTooltip.HookScript then pcall(_G.GameTooltip.HookScript, _G.GameTooltip, "OnShow", function(tt) pcall(mmPaint, tt) end) end
+function Wt.NodeStatus()
+  local h, m = profSkill("Herbalism"), profSkill("Mining")
+  local t = {}; for _, n in ipairs({ "Peacebloom", "Briarthorn", "Kingsblood", "Sungrass", "Copper Vein", "Iron Deposit", "Mithril Deposit" }) do local w, _, need = Wt.NodeColor(n); t[#t + 1] = ("%s %d = %s"):format(n, need or 0, tostring(w)) end
+  return ("Node colours: %s | Herbalism %s, Mining %s | %s"):format(S.Get("worth", "nodeSkill") == false and "off" or "on", tostring(h or "none"), tostring(m or "none"), table.concat(t, ", "))
+end
+do local base = Wt.Report; Wt.Report = function() return base() .. "\n" .. Wt.NodeStatus() end end
 local PIN_ICON = { herb = "Interface\\Icons\\Trade_Herbalism", mine = "Interface\\Icons\\Trade_Mining" }
 local function pinDb() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local m = AzerothMentor5DB.m; m.gatherPins = m.gatherPins or {}; return m.gatherPins end
 function Wt.PinAdd(kind, name)
@@ -510,15 +560,20 @@ function Wt.PinPaint()
       if not f then
         f = _G.CreateFrame("Frame", nil, pinHost); pinPool[used] = f
         f.t = f:CreateTexture(nil, "OVERLAY"); f.t:SetAllPoints(); f.t:SetTexCoord(.08, .92, .08, .92)
+        f.ring = f:CreateTexture(nil, "ARTWORK"); f.ring:SetPoint("TOPLEFT", -2, 2); f.ring:SetPoint("BOTTOMRIGHT", 2, -2)
         f:EnableMouse(true); if f.SetMouseClickEnabled then pcall(f.SetMouseClickEnabled, f, false) end      -- hover only: clicks still reach the map
         f:SetScript("OnEnter", function(self)
           local tt = _G.GameTooltip; tt:SetOwner(self, "ANCHOR_RIGHT"); local q = self.p
-          tt:AddLine(q[4] or "?", 1, .82, .3); if q.known then tt:AddLine("It can be here", .85, .85, .85) else tt:AddLine(("You gathered here %d time%s"):format(q[5] or 1, (q[5] or 1) == 1 and "" or "s"), .85, .85, .85) end
+          local cw2, cc, need, mine, prof = nil, nil, nil, nil, nil; if S.Get("worth", "nodeSkill") ~= false then cw2, cc, need, mine, prof = Wt.NodeColor(q[4]) end
+          if cc then tt:AddLine(q[4] or "?", cc[1], cc[2], cc[3]); tt:AddDoubleLine(prof .. " needed", tostring(need) .. (mine and ("  (yours " .. mine .. ")") or "  (you do not have it)"), .85, .85, .85, cc[1], cc[2], cc[3]) else tt:AddLine(q[4] or "?", 1, .82, .3) end
+          if q.known then tt:AddLine("It can be here", .85, .85, .85) else tt:AddLine(("You gathered here %d time%s"):format(q[5] or 1, (q[5] or 1) == 1 and "" or "s"), .85, .85, .85) end
           local e = db().src[q[3] .. ":" .. tostring(q[4])]; if e and e.n > 0 then tt:AddDoubleLine("Worth per loot", A.Money(avg(e), "colour"), .3, .85, .45, 1, 1, 1) end
           tt:AddLine(q.known and "Mentor: known spot (Worth settings)" or "Mentor: your own gathering (Worth settings)", .55, .55, .6); tt:Show()
         end)
         f:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
       end
+      do local _, cc = nil, nil; if S.Get("worth", "nodeSkill") ~= false then _, cc = Wt.NodeColor(p[4]) end
+        if cc then f.ring:SetColorTexture(cc[1], cc[2], cc[3], 1); f.ring:Show() else f.ring:Hide() end end
       f.p = p; f.t:SetTexture(PIN_ICON[p[3]]); f:SetAlpha(p.known and .55 or 1); f:SetSize(size, size); f:ClearAllPoints(); f:SetPoint("CENTER", pinHost, "TOPLEFT", p[1] * cw, -p[2] * ch); f:Show()
     end
   end
@@ -563,6 +618,7 @@ S.Define("worth", {
   { key = "goal", default = true, kind = "check", label = "Quest", tip = "A thing in the world that a quest in your log wants you to click (a crate, a barrel, a book) says so on its tooltip: the quest, what the click gives and how many you have.", tab = "Tooltips" },
   { key = "pins", default = true, kind = "check", label = "Pins", tip = "Herbs and ore you gather are remembered and shown as small pins on the world map of that zone. Only your own gathering. Point at a pin for the node and how often you gathered there.", tab = "Map" },
   { key = "known", default = true, kind = "check", label = "Known", tip = "Also show the herb and ore spots Mentor's data knows, dimmer, for the gathering skills this character has. The list is not complete.", tab = "Map" },
+  { key = "nodeSkill", default = true, kind = "check", label = "Skill", tip = "Herb and ore nodes are coloured by the skill they need, the way the game colours recipes: red = your skill is too low, orange = sure skill-up, yellow = likely, green = rare, grey = none. On the world-map pins (a coloured edge) and on the minimap tooltip (the node's name, with the skill it needs).", tab = "Map", preview = true },
   { key = "pinHerb", default = true, kind = "check", label = "Herbs", tip = "Show herb pins.", tab = "Map", preview = true },
   { key = "pinOre", default = true, kind = "check", label = "Ore", tip = "Show ore pins.", tab = "Map", preview = true },
   { key = "pinSize", default = 14, kind = "slider", min = 8, max = 28, step = 1, label = "Size", tip = "How big the pins are on the map.", tab = "Map", preview = true },

@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.808", lines = { { "f", "Skill: herb and ore nodes are coloured by the skill they need (red too low, orange, yellow, green, grey). World-map gather pins get a coloured edge and their tooltip says the skill needed; the minimap tooltip colours the node's name and adds the skill. Worth settings, Map tab: Skill." } } },
   { v = "5.0.807", lines = { { "f", "Docks: cards are now split over docks that belong together (Combat, Bags, World and the Mentor dock). Each dock moves on its own and has its own cog options. Shift+right-click an icon to move that card to any dock or to a new one. Settings > Windows > Docks: Split, Add, Reset, Check." } } },
   { v = "5.0.806", lines = { { "f", "Buff: a button and a key for buffing the players you meet. Point at a friendly player or target one; if they lack a buff you can cast, the button lights up with their name. Click it, or press your Buff key with the mouse on them. Set the key in Party buffs, Buff tab." } } },
   { v = "5.0.805", lines = { { "f", "Warlock: the Stones bar replaces the old Stones card. Its borders now show what the card showed: green = you have it, yellow = carried but not put on (or few shards), red = missing." } } },
@@ -3527,4 +3528,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.807"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.808"      -- the version of these files (Core/Lazy.lua: Disk)
