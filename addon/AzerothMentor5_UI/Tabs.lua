@@ -259,6 +259,7 @@ function U.Row(p, o, x, y, w)
     b.sw = CreateFrame("Button", nil, b); b.sw:SetSize(40, 26); b.sw.box = RT(b.sw, "ARTWORK", nil, "small"); b.sw.box:SetSize(32, 18); b.sw.box:SetPoint("CENTER"); b.sw.knob = RT(b.sw, "OVERLAY", nil, "knob"); b.sw.knob:SetSize(13, 13); tipSetup(b.sw)
     b.cog = CreateFrame("Button", nil, b); b.cog:SetSize(24, 24); b.cog.i = b.cog:CreateTexture(nil, "OVERLAY"); b.cog.i:SetSize(14, 14); b.cog.i:SetPoint("CENTER"); tipSetup(b.cog)
     b.cog:HookScript("OnEnter", function(s) local r, g, bl = C("accent"); S.SetIcon(s.i, nil, "sun", r, g, bl) end); b.cog:HookScript("OnLeave", function(s) local r, g, bl = C("dim"); S.SetIcon(s.i, nil, "sun", r, g, bl) end)
+    b.pin = CreateFrame("Button", nil, b); b.pin:SetSize(24, 24); b.pin.i = b.pin:CreateTexture(nil, "OVERLAY"); b.pin.i:SetSize(14, 14); b.pin.i:SetPoint("CENTER"); tipSetup(b.pin)
     b.dn = W.Button(b, "-", nil, 20, 20); b.up = W.Button(b, "+", nil, 20, 20); tipSetup(b)
     b:HookScript("OnEnter", function(s) if s.can then s.bg:SetColorTexture(C("btnHot")) end end); b:HookScript("OnLeave", function(s) s.bg:SetColorTexture(C(s.fill or "panel")) end)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp"); return b
@@ -281,6 +282,7 @@ function U.Row(p, o, x, y, w)
   local right = 8
   if o.tog ~= nil then b.sw:ClearAllPoints(); b.sw:SetPoint("RIGHT", -4, 0); track(b.sw, o.tog); b.sw:SetScript("OnClick", function() o.onTog(not o.tog) end); tipOn(b.sw, (o.name or o.t) .. (o.tog and ": On" or ": Off"), o.togTip or ("Click to switch it " .. (o.tog and "off." or "on."))); b.sw:Show(); right = 48 else b.sw:Hide() end
   if o.cog then b.cog:ClearAllPoints(); b.cog:SetPoint("RIGHT", -right + 2, 0); local dr, dg, db = C("dim"); S.SetIcon(b.cog.i, nil, "sun", dr, dg, db); b.cog:SetScript("OnClick", o.cog); tipOn(b.cog, "Settings", "Opens the settings of " .. (o.name or o.t) .. "."); b.cog:Show(); right = right + 24 else b.cog:Hide() end
+  if o.pin then b.pin:ClearAllPoints(); b.pin:SetPoint("RIGHT", -right + 2, 0); local ar, ag, ab = C("accent"); S.SetIcon(b.pin.i, nil, "pinned", ar, ag, ab); b.pin:SetScript("OnClick", o.pin); tipOn(b.pin, "Unpin", "Takes " .. (o.name or o.t) .. " off this page."); b.pin:Show(); right = right + 24 else b.pin:Hide() end
   if o.step then b.up:ClearAllPoints(); b.up:SetPoint("RIGHT", -8, 0); b.up:SetScript("OnClick", function() o.step(1) end); b.dn:SetScript("OnClick", function() o.step(-1) end); b.up:Show(); b.dn:Show(); right = 32 else b.up:Hide(); b.dn:Hide() end
   if o.v then
     b.v:SetWidth(0); txt(b.v, o.v); if o.vc then b.v:SetTextColor(ink(o.vc[1], o.vc[2], o.vc[3])) else b.v:SetTextColor(C(o.step and "text" or "muted")) end
@@ -403,6 +405,16 @@ local function tileText(b, w, t, s, v, tc)
   b.s:ClearAllPoints(); b.s:SetPoint("LEFT", 44, -8); txt(b.s, s or "", room)
 end
 local TIPS = { "Right-click a card or dock icon to snooze it.", "The cogwheel on a window sets its size and look.", "Move, in the title bar, places every window.", "Hover anything for what it does.", "A feature you turn off uses no power at all.", "The search in the title bar finds every setting." }
+-- the Pinned page's rows: a feature has its switch, cogwheel and > like everywhere else; every row has a pin button that takes it off
+function S.PinRows(f, keys, extra, w, y)
+  local p = U.Begin(f, "pins"); p:SetWidth(w); local l = {}
+  for _, k in ipairs(keys) do local o = U.Feature(k); o.pin = function() cfg().pins[k] = nil; if cfg().xpins then cfg().xpins["mod:" .. k] = nil end; S.Layout() end; l[#l + 1] = o end
+  for _, e in ipairs(extra) do
+    local mk = e[1]:match("^mod:(.+)$"); local o = mk and U.Feature(mk) or { t = e[2], s = e[3], icon = e[4] or (e[5] and e[5].ic), area = e[5] or S.AreaOf("pinned"), v = e[1]:find("^go:") and ">" or nil, tip = "Click: open it.", click = function() e[6]() end }
+    o.pin = function() S.TogglePin(e[1]) end; l[#l + 1] = o
+  end
+  U.End(p, U.Grid(p, l, y, w, 42))
+end
 function S.PageHome(f, w)
   local p = U.Begin(f, "home"); p:SetWidth(w); local pl = ns.State.Player(); local M = ns.Modules
   -- who you are: the level ring, name and place, and five numbers of your choice
@@ -447,7 +459,7 @@ function S.PageHome(f, w)
   local stack = w < 470; local cw = stack and w or math.floor((w - 12) / 2); local steps, dgName = S.HomeSteps(pl); local L = {}
   for _, s in ipairs(steps) do L[#L + 1] = s end
   local function fact(t, v, area, fn, ic) L[#L + 1] = { t = t, v = v, area = area, fn = fn, ic = ic } end
-  local bu, bt = ns.State.Bags(); if bt and bt > 0 then fact("Bags", bu .. " / " .. bt, "gear", function() S.SubGo("gear", "bags") end, "bag") end
+  local bu, bt = ns.State.Bags(); if bt and bt > 0 and bt - bu > 4 then fact("Bags", bu .. " / " .. bt, "gear", function() S.SubGo("gear", "bags") end, "bag") end
   local rs = N(G("GetXPExhaustion")); if rs and rs > 0 and xm and xm > 0 then fact("Rested", big(rs) .. " XP", "me", function() S.Go("me") end, "target") end
   for _, e in ipairs(alts) do if e.r.newMail or (tonumber(e.r.mail) or 0) > 0 then fact(altName(e.r, alts) .. " mail", e.r.newMail and "New" or tostring(e.r.mail), "tools", function() S.OpenModule("altview") end, "scroll"); break end end
   local bp, br; for nm, pr in pairs(ns.State.Professions()) do if ns.AltsProf and ns.AltsProf[nm] or S.PROFSET[nm] then if pr.max and pr.max > 0 and pr.rank < pr.max and (not br or pr.rank > br.rank or (pr.rank == br.rank and nm < bp)) then bp, br = nm, pr end end end
@@ -552,7 +564,7 @@ function S.MeMore(p, sel, y, w)
       local r = e.r; l[i] = { t = altName(r, alts) .. "  " .. tostring(r.level or "?"), s = (r.zone and r.zone ~= "" and r.zone) or r.class or "", v = altNote(r), c = classRGB(r.classKey), glyph = "person", tip = ("Level %s %s. Click for this character's page."):format(tostring(r.level or "?"), r.class or ""),
         click = function() S.OpenModule("altview"); if ns.AltsView then ns.AltsView.sel = e.g; S.Layout() end end }
     end
-    y = U.Sec(p, "Characters  " .. #alts, 0, y, w); return U.Grid(p, l, y, w, 42)
+    y = U.Sec(p, "Alts  " .. #alts, 0, y, w); return U.Grid(p, l, y, w, 42)
   end
   local l = {}; local un = N(G("GetUnspentTalentPoints")) or 0
   if un > 0 then l[1] = { t = un .. (un == 1 and " talent point" or " talent points"), s = "To spend", glyph = "talents", area = S.AreaOf("me"), click = function() S.OpenModule("talents") end } end
@@ -588,7 +600,7 @@ function S.PageArea(f, a, w, h)
       PLs.Hero(hh, { icon = a.ic, tint = c, a = a.label, b = a.hint or "",
         chips = { { "On", tostring(on), { .38, .85, .42 }, { "On", "Features of this page that are switched on." } },
           { "Off", tostring(off), { .62, .66, .74 }, { "Off", "Features of this page that are switched off. Each row has its own switch." } },
-          { sel[2] or "Here", tostring(#sel.keys), c, { sel[2] or "Here", "Features on this tab." } } },
+          a.key == "me" and sel[1] == "alts" and { "Alts", tostring(#U.Alts()), c, { "Alts", "Your other characters, the ones listed below." } } or { sel[2] or "Here", tostring(#sel.keys), c, { sel[2] or "Here", "Features on this tab." } } },
         bar = tot > 0 and on / tot or 0, barl = on .. " of " .. tot .. " on", barr = "" }, w, c)
       y = y + 104
     end

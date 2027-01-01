@@ -264,7 +264,10 @@ do
     for _, e in ipairs(N.LIST) do
       if unseen(e) then
         local d = ns.Modules.Get(e[1]); local pg = d and (PAGE[d.area] or d.area)
-        if pg == page then n = n + 1; lines[#lines + 1] = (d.label or e[1]) .. ": " .. e[4] end
+        if pg == page then n = n + 1; 
+          local nm, tx = tostring(d.label or e[1]), tostring(e[4]); local pre = nm .. ": "      -- a line that already starts with its feature's name does not get it twice
+          lines[#lines + 1] = tx:sub(1, #pre):lower() == pre:lower() and tx or pre .. tx
+        end
       end
     end
     return n, table.concat(lines, "\n")
@@ -276,4 +279,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.810"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.811"      -- the version of these files (Core/Lazy.lua: Disk)

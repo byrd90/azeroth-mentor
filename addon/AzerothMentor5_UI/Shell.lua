@@ -1854,12 +1854,10 @@ local function pagePinned(f, a, w, icons)
   local pins = cfg().pins or {}
   local list = {}
   for _, key in ipairs(ns.Modules.list) do if pins[key] and ns.Modules.Get(key) and ns.Modules.Status(key) ~= "notrelevant" then list[#list + 1] = key end end
-  local xl = {}; for id in pairs(cfg().xpins or {}) do local nm, sb, ic, ar, fn = pinInfo(id); if nm then xl[#xl + 1] = { id, nm, sb, ic, ar, fn } end end
+  local xl = {}; for id in pairs(cfg().xpins or {}) do local nm, sb, ic, ar, fn = pinInfo(id); local mk = id:match("^mod:(.+)$"); if nm and not (mk and pins[mk]) then xl[#xl + 1] = { id, nm, sb, ic, ar, fn } end end
   table.sort(xl, function(x, y) return x[2] < y[2] end)
   local total = #list + #xl
   head(f, a, w, "Pinned", total > 0 and (total .. (total == 1 and " pinned item" or " pinned items")) or "Your shortcuts")
-  local cols = (w >= 400) and 2 or 1
-  local tw = math.floor((w - (cols - 1) * 8) / cols)
   -- the hint banner of the mock-up: how things get here
   local pb = f.pinBanner
   if not pb then
@@ -1872,15 +1870,8 @@ local function pagePinned(f, a, w, icons)
   end
   pb:ClearAllPoints(); pb:SetPoint("TOPLEFT", f.page, "TOPLEFT", 0, -46); pb:SetSize(w, 34); pb:Show()
   pb.bg:SetColorTexture(tint(a, .12)); pb.chip:SetColorTexture(tint(a, .45)); setIco(pb.ico, a); pb.t:SetWidth(w - 56); pb.t:SetTextColor(ns.Theme.C("text"))
-  for i, key in ipairs(list) do
-    local d = ns.Modules.Get(key); local ar = areaOf(d.area); local st = ns.Modules.Status(key)
-    sideTile(f, i, ar, ((i - 1) % cols) * (tw + 8), -88 - math.floor((i - 1) / cols) * 62, tw, 54, d.label, ns.Modules.StatusText(key), d.icon, (st == "on" and not ns.Modules.Enabled(key)) and "Off" or nil, "Open " .. (d.label or key) .. ". Unpin it on its own page.", function() S.OpenModule(key) end)
-  end
-  for j, e in ipairs(xl) do
-    local i = #list + j
-    sideTile(f, i, e[5] or a, ((i - 1) % cols) * (tw + 8), -88 - math.floor((i - 1) / cols) * 62, tw, 54, e[2], e[3], e[4], nil, "Open " .. e[2] .. ". Shift-click unpins it.", function() if _G.IsShiftKeyDown and IsShiftKeyDown() then S.TogglePin(e[1]) else e[6]() end end)
-  end
-  for i = total + 1, #f.tiles do f.tiles[i]:Hide() end
+  for i = 1, #f.tiles do f.tiles[i]:Hide() end
+  if total > 0 then S.PinRows(f, list, xl, w, 90) end
   if total == 0 then
     f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", 0, -92); f.note:SetWidth(w); f.note:SetText("Nothing pinned yet. Pin something and it gets a tile here."); f.note:Show()
   end
@@ -2103,7 +2094,7 @@ function S.Layout()
     b.rise:SetShown(on)
     b:SetScript("OnClick", function() S.Go(a.key) end)
     local txt, tip, fresh      -- Pinned = how many pins; Gear = a dot while the bags are nearly full
-    if a.key == "pinned" then local n = 0; for k, v in pairs(cfg().pins or {}) do if v and ns.Modules.Get(k) and ns.Modules.Status(k) ~= "notrelevant" then n = n + 1 end end; if n > 0 then txt, tip = tostring(n), n .. " pinned" end
+    if a.key == "pinned" then local n = 0; for k, v in pairs(cfg().pins or {}) do if v and ns.Modules.Get(k) and ns.Modules.Status(k) ~= "notrelevant" then n = n + 1 end end; for id in pairs(cfg().xpins or {}) do local mk = id:match("^mod:(.+)$"); if not (mk and (cfg().pins or {})[mk]) and pinInfo(id) then n = n + 1 end end; if n > 0 then txt, tip = tostring(n), n .. " pinned" end
     elseif a.key == "gear" then local bu2, bt2 = ns.State.Bags(); if bt2 and bt2 > 0 and bt2 - bu2 <= 4 then txt, tip = "\226\128\162", ("Bags nearly full (%d of %d)"):format(bu2, bt2) end end
     if ns.News then local nn, nl = ns.News.Area(a.key); if nn > 0 then fresh = true; tip = (tip and (tip .. "\n") or "") .. "New here:\n" .. nl end end      -- a page with something added lately has a green dot until you have opened it
     if fresh and not b.new then b.new = CreateFrame("Frame", nil, b); b.new:SetSize(7, 7); b.new:SetPoint("CENTER", b.ico, "TOPLEFT", -2, -1); b.new:EnableMouse(false); b.new.t = RT(b.new, "OVERLAY", nil, "knob"); b.new.t:SetAllPoints(); b.new.t:SetColorTexture(.40, .90, .45, 1) end
