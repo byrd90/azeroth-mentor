@@ -571,10 +571,11 @@ do
       end
     end
   end
-  local function coolOf(id)
+  local ends, short = {}, nil      -- when each effect ends; see the timers below
+  local function itemCool(id)
     local f = (_G.C_Container and _G.C_Container.GetItemCooldown) or _G.GetItemCooldown
     if not f then return 0, 0 end
-    local s, d = A.Safe(f, id); return tonumber(s) or 0, tonumber(d) or 0
+    local s, d = A.Safe(f, id); return A.Num(s) or 0, A.Num(d) or 0
   end
   local function tipFor(b)
     local GT = _G.GameTooltip; if not GT then return end
@@ -582,6 +583,9 @@ do
     GT:SetOwner(b, "ANCHOR_TOP"); GT:AddLine(k.word, k.col[1], k.col[2], k.col[3])
     if it then GT:AddLine(("In your bags: %s%s"):format(it.name, it.n > 1 and (" x" .. it.n) or ""), 1, 1, 1, true) else GT:AddLine("None in your bags.", .8, .8, .8, true) end
     if b.stWord then local c = STC[b.st or "bad"] or STC.bad; GT:AddLine(b.stWord, c[1], c[2], c[3], true) end
+    T.Times()
+    if b.timeLeft then GT:AddDoubleLine(k.key == "soul" and ("Time left on " .. (ends.soulWho or "?")) or "Time left on your weapon", short(b.timeLeft), 1, .82, .1, 1, 1, 1) end
+    if b.cdLeft then GT:AddDoubleLine("Ready again in", short(b.cdLeft), 1, .9, .35, 1, 1, 1) end
     if k.weapon and get("advice") ~= false then local okA, eA = pcall(advice, GT, k); if not okA then ns.Err("stone advice", eA) end end
     local shards = A.ItemCount(SHARD)
     if it then GT:AddLine("Click: " .. k.does .. ".", .6, .9, .6, true)
@@ -643,13 +647,83 @@ do
     end
     bar = f; return f
   end
+  -- ---- cooldowns and time left (5.0.825). A cooldown: a dark sweep with the seconds or minutes on the icon. Time left: how long the stone's effect still runs (the soulstone on you or a friend, the stone on your weapon),
+  -- under the icon, or at its lower edge when something sits below it. End times are remembered, so the count goes on in a fight, when the game hides them. Nothing ticks while there is nothing to count.
+  local tickOn, dbtnT = false, nil
+  local function now() return A.Num(A.Safe(_G.GetTime)) or 0 end
+  function short(v) if v >= 5400 then return ("%d h"):format(math.floor(v / 3600 + .5)) elseif v >= 60 then return ("%d m"):format(math.ceil(v / 60)) end return ("%d s"):format(math.max(0, math.ceil(v))) end
+  T.Short = short
+  local function soulOn(u)
+    local C = _G.C_UnitAuras; local d = C and C.GetAuraDataBySpellName and A.Safe(C.GetAuraDataBySpellName, u, "Soulstone Resurrection", "HELPFUL"); if type(d) ~= "table" then return nil end
+    local e = A.Num(d.expirationTime); return e and e > 0 and e or nil
+  end
+  -- read out of combat only: who has the soulstone and until when, and when the weapon stone runs out
+  local function readEnds()
+    if A.InCombat() then return end
+    ends.soul, ends.soulWho = nil, nil
+    local raid = A.Yes(_G.IsInRaid); local n = A.Yes(_G.IsInGroup) and (A.Num(A.Safe(_G.GetNumGroupMembers)) or 0) or 0
+    local e = soulOn("player"); if e then ends.soul, ends.soulWho = e, "you" end
+    if not e then for i = 1, math.min(40, raid and n or n - 1) do
+      local u = (raid and "raid" or "party") .. i; local x = A.Yes(_G.UnitExists, u) and soulOn(u) or nil
+      if x and (not ends.soul or x > ends.soul) then ends.soul, ends.soulWho = x, A.Str(A.Safe(_G.UnitName, u)) or "a friend" end
+    end end
+    ends.fire, ends.spell = nil, nil
+    if _G.GetWeaponEnchantInfo then
+      local has, ms = A.Safe(_G.GetWeaponEnchantInfo); ms = A.Num(ms); local last = db().last
+      if (has == true or has == 1) and ms and ms > 0 and (last == "fire" or last == "spell") then ends[last] = now() + ms / 1000 end
+    end
+  end
+  local function parts(b)
+    if b.tm then return end
+    if not b.cd then pcall(function() b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate"); b.cd:SetAllPoints(b.icon) end) end
+    if b.cd then b.cd.noCooldownCount = true; if b.cd.SetHideCountdownNumbers then b.cd:SetHideCountdownNumbers(true) end; if b.cd.SetDrawEdge then b.cd:SetDrawEdge(false) end; if b.cd.EnableMouse then b.cd:EnableMouse(false) end end
+    local o = CreateFrame("Frame", nil, b); o:SetAllPoints(b); o:SetFrameLevel((b:GetFrameLevel() or 1) + 6); o:EnableMouse(false)      -- over the sweep
+    b.tm = o:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); b.tm:SetWordWrap(false)
+    b.cdn = o:CreateFontString(nil, "OVERLAY", "NumberFontNormal"); b.cdn:SetPoint("CENTER", 0, 1); b.cdn:SetTextColor(1, .9, .35)
+  end
+  -- s, d: a running cooldown (or nothing); e: when the effect ends (or nothing). -> seconds to the nearest thing that counts in seconds
+  local function paintTimes(b, s, d, e, t, under)
+    parts(b); local left = s and d and d > 1.5 and s + d - t or 0; local run = left > 0 and get("cds") ~= false
+    if b.cd then local key = run and (s .. ":" .. d) or ""; if b.cdKey ~= key then b.cdKey = key; if run then b.cd:SetCooldown(s, d) else b.cd:SetCooldown(0, 0) end end end
+    b.cdLeft = left > 0 and left or nil; b.cdn:SetText(run and (left >= 100 and short(left):gsub(" ", "") or tostring(math.ceil(left))) or "")
+    local rem = e and e - t or 0; b.timeLeft = rem > 0 and rem or nil
+    if rem > 0 and get("times") ~= false then
+      b.tm:ClearAllPoints(); if under then b.tm:SetPoint("TOP", b, "BOTTOM", 0, -1) else b.tm:SetPoint("BOTTOM", b, "BOTTOM", 0, 3) end
+      b.tm:SetText(short(rem)); if rem < 60 then b.tm:SetTextColor(1, .35, .3) elseif rem < 300 then b.tm:SetTextColor(1, .65, .2) else b.tm:SetTextColor(1, .82, .1) end
+    else b.tm:SetText("") end
+    local m; for _, v in ipairs({ left, rem }) do if v > 0 then local w = v <= 61 and 1 or v % 60 + .1; if w < 1 then w = 1 end; if not m or w < m then m = w end end end
+    return m
+  end
+  local coolOf = itemCool
+  function T.Times()
+    if not (on and bar and bar:IsShown()) then return end
+    local t = now(); local nxt; local mode = get("demonRow"); local under = get("dir") ~= "col" and get("label") ~= true and mode ~= "two" and mode ~= "stack"
+    local ids = db().ids or {}
+    local function near(v) if v and (not nxt or v < nxt) then nxt = v end end
+    for i, k in ipairs(KINDS) do
+      local b = btns[i]
+      if b and b:IsShown() then
+        local id = b.it and b.it.id or ids[k.key]; local s, d = 0, 0; if id then s, d = coolOf(id) end
+        near(paintTimes(b, s, d, ends[k.key], t, under)); b.plus:SetShown(b.it == nil and b.sp ~= nil and (b.cdn:GetText() or "") == ""); b.plus:ClearAllPoints(); b.plus:SetPoint("CENTER", 0, (not under and (b.tm:GetText() or "") ~= "") and 6 or 0)
+      end
+    end
+    -- Fel Domination (a fast, free call of a demon): its cooldown is on the demons as time, without the sweep, because calling one the normal way still works
+    local M = dbtnT and dbtnT.M
+    if M and M:IsShown() then
+      local fe; if A.SpellName("Fel Domination") ~= nil then local s, d = A.Safe(ns.Api.Old.GetSpellCooldown, "Fel Domination"); s, d = A.Num(s), A.Num(d); if s and d and d > 1.5 and s + d > t then fe = s + d; ends.fd = fe elseif s then ends.fd = nil else fe = ends.fd end end
+      near(paintTimes(M, 0, 0, fe, t, under)); if fe then M.tm:SetTextColor(.72, .6, 1) end
+    end
+    if nxt and not tickOn then tickOn = true; ns.Sched.After(nxt, function() tickOn = false; T.Times() end) end
+  end
+  function T.Ends() return ends end
   -- ---- your demons (5.0.820): one icon per demon you know, after the stones. Click: summon it (nothing happens when it is out already, so no shard is wasted). Right-click: with Fel Domination when you know it, also to
   -- call the same one again. The clicks are fixed out of combat and work in a fight; the colours follow your pet at any time (they are only textures). Which one suits you now comes from the demon picker.
   local DEMONS = {
     { key = "d_imp", fam = "Imp", icon = I .. "Spell_Shadow_SummonImp", free = true }, { key = "d_void", fam = "Voidwalker", icon = I .. "Spell_Shadow_SummonVoidWalker" }, { key = "d_succ", fam = "Succubus", icon = I .. "Spell_Shadow_SummonSuccubus" },
     { key = "d_inc", fam = "Incubus", icon = I .. "Spell_Shadow_SummonSuccubus" }, { key = "d_felh", fam = "Felhunter", icon = I .. "Spell_Shadow_SummonFelHunter" }, { key = "d_felg", fam = "Felguard", icon = I .. "Spell_Shadow_SummonFelGuard" },
   }
-  local dbtn, lastFam, pickFam, pickWhy = {}, nil, nil, nil
+  local dbtn = {}; dbtnT = dbtn
+  local _, lastFam, pickFam, pickWhy = {}, nil, nil, nil
   local FD = "Fel Domination"
   function T.Demons()
     local out = {}; if get("demons") == false then return out end
@@ -692,6 +766,7 @@ do
     elseif d.free then GT:AddLine("Click: summon it. No soul shard needed.", .6, .9, .6, true)
     else GT:AddLine(("Click: summon it. It needs a soul shard; you have %d."):format(sh), sh > 0 and .6 or 1, sh > 0 and .9 or .5, sh > 0 and .6 or .4, true) end
     GT:AddLine(A.SpellName(FD) ~= nil and "Right-click: Fel Domination first, so it comes fast. Also calls the same one again." or "Right-click: summon it again, even when it is out.", .6, .9, .6, true)
+    if ends.fd and ends.fd > now() then GT:AddDoubleLine("Fel Domination ready in", short(ends.fd - now()), .72, .6, 1, 1, 1, 1) end
     if b == dbtn.M then GT:AddLine("Point here: your other demons open beside it. Border: green = out, yellow = not out.", .6, .6, .6, true)
     else GT:AddLine("Border: green = out. Green dot = suits you best now.", .6, .6, .6, true) end
     GT:Show()
@@ -699,7 +774,7 @@ do
   end
   -- 5.0.824: the other demons sit in a tray that opens while you point at the single icon. The game's own secure code opens and closes it, so it also works in a fight; where that is missing, Mentor opens it out of combat.
   local tray
-  local function trayOver() return A.Yes(A.Safe(tray.IsMouseOver, tray, 6, -6, -6, 6)) or A.Yes(A.Safe(dbtn.M.IsMouseOver, dbtn.M, 6, -6, -6, 6)) end
+  local function trayOver() return A.Yes(tray.IsMouseOver, tray, 6, -6, -6, 6) or A.Yes(dbtn.M.IsMouseOver, dbtn.M, 6, -6, -6, 6) end
   local function trayWatch()
     if not (tray and tray.soft and tray:IsShown()) then return end
     if not A.InCombat() and not trayOver() then tray.soft = nil; tray:Hide() return end
@@ -771,7 +846,7 @@ do
         b.st, b.stWord = stateOf(e.k, e.it, st); if e.k.key == "soul" then lastState.soul = b.st end
         tint(b, STC[b.st] or STC.bad)
         b.nm:SetText(get("label") and e.k.word:gsub("stone$", "") or "")
-        if b.cd then local s, d = 0, 0; if e.it then s, d = coolOf(e.it.id) end; if d > 1.5 then b.cd:SetCooldown(s, d) else b.cd:SetCooldown(0, 0) end end
+        if e.it then local d = db(); d.ids = d.ids or {}; d.ids[e.k.key] = e.it.id end      -- remembered: the cooldown goes on after the last one is used up
         b:Show()
       end
     end
@@ -824,7 +899,7 @@ do
     elseif col then bar:SetSize(SIZE, (#list + 1) * (SIZE + GAP) - GAP) else bar:SetSize(GRIP + #list * (SIZE + GAP), SIZE) end
     local shards = A.ItemCount(SHARD); g.n:SetText(tostring(shards)); if shards > 0 then g.n:SetTextColor(.85, .7, 1) else g.n:SetTextColor(1, .35, .35) end
     tint(g, STC[(st.shards and st.shards.state) or (shards >= 5 and "good" or shards >= 2 and "warn" or "bad")] or STC.bad)
-    bar:SetScale(tonumber(get("scale")) or 1); place(); bar:Show()
+    bar:SetScale(tonumber(get("scale")) or 1); place(); bar:Show(); readEnds(); T.Times()
   end
   function T.Takes() return ns.Modules.IsOn(MOD) and get("bar") ~= false and isWarlock() end      -- this bar is up, so the old Stones card stays away
   function T.ResetPlace() db().pos = nil; if bar and not A.InCombat() then place() end end
@@ -837,14 +912,15 @@ do
       for _, e in ipairs(EVS) do ns.Ev.On(e, MOD, go) end
       ns.Ev.OnUnit("UNIT_INVENTORY_CHANGED", "player", MOD, go)
       ns.Ev.On("PLAYER_REGEN_DISABLED", MOD .. "tray", function() if tray and tray.soft and not A.InCombat() then tray.soft = nil; tray:Hide() end end)      -- opened by Mentor and not by the game's own code: it could not be closed in the fight
-      ns.Ev.OnUnit("UNIT_PET", "player", MOD .. "pet", function() T.DemonState(); ns.Sched.After(.5, T.DemonState); if get("demonRow") == "single" then go() end end)
+      ns.Ev.On("BAG_UPDATE_COOLDOWN", MOD .. "cd", function() ns.Ev.Coalesce(MOD .. "cd", .2, T.Times) end)      -- also in a fight: only texts and the sweep
+      ns.Ev.OnUnit("UNIT_PET", "player", MOD .. "pet", function() T.DemonState(); T.Times(); ns.Sched.After(.5, T.DemonState); if get("demonRow") == "single" then go() end end)
       ns.Ev.On("PLAYER_REGEN_ENABLED", MOD .. "mix", function() ns.Sched.After(2, function() if on and T.Record() then T.Paint() end end) end)      -- the meter shows its numbers a moment after the fight
       ns.Ev.On("UNIT_AURA", MOD, function(_, unit) if A.InCombat() then return end if unit == "player" or tostring(unit):find("^party") or tostring(unit):find("^raid") then ns.Ev.Coalesce(MOD .. "aura", 2, T.Paint) end end)      -- a soulstone going on or off someone
       go()
     elseif not want and on then
       on = false
       for _, e in ipairs(EVS) do ns.Ev.Off(e, MOD) end
-      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix"); ns.Ev.Off("UNIT_PET", MOD .. "pet"); ns.Ev.Off("PLAYER_REGEN_DISABLED", MOD .. "tray")
+      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix"); ns.Ev.Off("UNIT_PET", MOD .. "pet"); ns.Ev.Off("BAG_UPDATE_COOLDOWN", MOD .. "cd"); ns.Ev.Off("PLAYER_REGEN_DISABLED", MOD .. "tray")
       if bar and not A.InCombat() then bar:Hide() end
     elseif want then go() end
   end
@@ -880,6 +956,7 @@ do
       p:Icon(8, 6, 16, I .. "INV_Misc_Gem_Amethyst_02"); p:Text(10, 24, tostring(A.ItemCount(SHARD)), .85, .7, 1)
       if #list == 0 then p:Text(GRIP + 8, 12, "No stone spell known", .8, .8, .8) end
       for i, e in ipairs(list) do p:Icon(4 + GRIP + GAP + (i - 1) * (SIZE + GAP), 4, SIZE - 4, (e.it and e.it.icon) or (e.sp and A.SpellIcon(e.sp)) or e.k.icon) end
+      if get("times") ~= false and #list > 1 then p:Text(4 + GRIP + GAP + (SIZE + GAP), SIZE - 8, "22 m", 1, .82, .1) end; if get("cds") ~= false and #list > 0 then p:Text(4 + GRIP + GAP + 8, 14, "1m", 1, .9, .35) end
     end)
   end
   S.Define(MOD, {
@@ -888,6 +965,8 @@ do
     { key = "soul", default = true, kind = "check", label = "Soulstone", tip = "Show the Soulstone icon. Click: put it on the friend under your mouse, your friendly target or you; or make one.", tab = "Stones", preview = true },
     { key = "fire", default = true, kind = "check", label = "Firestone", tip = "Show the Firestone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
     { key = "spell", default = true, kind = "check", label = "Spellstone", tip = "Show the Spellstone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
+    { key = "cds", default = true, kind = "check", label = "Cooldowns", tip = "A dark sweep with the time on a stone that is cooling down. It also runs in a fight, and when you carry none.", tab = "Bar", preview = true },
+    { key = "times", default = true, kind = "check", label = "Timers", tip = "Time left: the soulstone on you or a friend, and the stone on your weapon. On the demon icon, in purple: when Fel Domination is ready again.", tab = "Bar", preview = true },
     { key = "demons", default = true, kind = "check", label = "Demons", tip = "Your demons on the bar: the best one for your group and dungeon, or one icon for each (see Layout). Click: summon it. Right-click: with Fel Domination when you know it. Works in a fight.", tab = "Demons", preview = true },
     { key = "demonPick", default = true, kind = "check", label = "Pick", tip = "The single icon shows the demon that suits your group and dungeon best. In the other layouts: a green dot on the demon that suits your group and dungeon best, with the reason in its tooltip.", tab = "Demons" },
     { key = "demonRow", default = "single", kind = "choice", label = "Layout", choices = { { "single", "Single" }, { "two", "Under" }, { "stack", "Stack" }, { "one", "Same row" } }, tip = "Single: one icon with the best demon for your group and dungeon; point at it and the others open. Under: the demons in a row of their own under the stones. Stack: one on top of the other. Same row: after the stones, which makes a long bar.", tab = "Demons", preview = true },
