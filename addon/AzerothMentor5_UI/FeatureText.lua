@@ -79,7 +79,7 @@ ns.FeatureText = {
   sparkle = { "Soft rings on herbs, ore and chests as you walk up to them, the name in the skill colour: red, orange, yellow, green, grey" },
   frames = { "Drag the game's own windows anywhere, size them, and keep them open side by side", "Unlock: move, size or hide error text, zone names, loot rolls, popups and more" },
   gamemenu = { "Azeroth Mentor in the game's Esc menu (left opens Mentor, right opens the addon manager)", "An entry in the minimap addon list" },
-  stones = { "A Warlock bar: Healthstone, Soulstone, Firestone, Spellstone and your soul shards", "Click makes the stone, or uses the one you carry", "Right-click always makes a new one", "Changes only out of combat" },
+  stones = { "A Warlock bar: Healthstone, Soulstone, Firestone, Spellstone, your demons and your soul shards", "Click makes the stone, or uses the one you carry", "Right-click always makes a new one", "Changes only out of combat" },
   macroranks = { "Moves \"Spell(Rank N)\" in your Mentor macros up to the highest rank you know", "Optionally your own macros too", "Never in combat; every change is logged" },
   setup = { "Goes through Mentor one area at a time, only the modules that apply to your character", "Each module On/Off is a draft; nothing changes until Save my choices", "The module's own options beside it", "Restart or leave and come back where you stopped" },
   tour = { "A few stops over the Mentor window that explain the menu, modules, other addons and the dock", "Never clicks or changes anything" },
@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "stones", 820, { "demons", "demonPick", "demonRow" }, "Demons: summon them from the Stones bar" },
     { "dungeonbar", 817, {}, "Dungeon bar: new look, and loot for the new Forever dungeons" },
     { "places", 816, { "a_layout" }, "Party arrows: Layout, vertical or horizontal" },
     { "worth", 815, { "fdbShort" }, "Shorter item tooltips: hold Shift for the details" },
@@ -287,4 +288,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.819"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.820"      -- the version of these files (Core/Lazy.lua: Disk)

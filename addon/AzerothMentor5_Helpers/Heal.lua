@@ -643,6 +643,64 @@ do
     end
     bar = f; return f
   end
+  -- ---- your demons (5.0.820): one icon per demon you know, after the stones. Click: summon it (nothing happens when it is out already, so no shard is wasted). Right-click: with Fel Domination when you know it, also to
+  -- call the same one again. The clicks are fixed out of combat and work in a fight; the colours follow your pet at any time (they are only textures). Which one suits you now comes from the demon picker.
+  local DEMONS = {
+    { key = "d_imp", fam = "Imp", icon = I .. "Spell_Shadow_SummonImp", free = true }, { key = "d_void", fam = "Voidwalker", icon = I .. "Spell_Shadow_SummonVoidWalker" }, { key = "d_succ", fam = "Succubus", icon = I .. "Spell_Shadow_SummonSuccubus" },
+    { key = "d_inc", fam = "Incubus", icon = I .. "Spell_Shadow_SummonSuccubus" }, { key = "d_felh", fam = "Felhunter", icon = I .. "Spell_Shadow_SummonFelHunter" }, { key = "d_felg", fam = "Felguard", icon = I .. "Spell_Shadow_SummonFelGuard" },
+  }
+  local dbtn, lastFam, pickFam, pickWhy = {}, nil, nil, nil
+  local FD = "Fel Domination"
+  function T.Demons()
+    local out = {}; if get("demons") == false then return out end
+    for i, d in ipairs(DEMONS) do if get(d.key) ~= false and A.SpellName("Summon " .. d.fam) ~= nil then out[#out + 1] = { d = d, i = i } end end
+    return out
+  end
+  local function famNow()
+    local ex = A.Safe(_G.UnitExists, "pet"); if ex == nil or A.IsSecret(ex) then return lastFam end
+    if not ex then return nil end
+    local f = A.Str(A.Safe(_G.UnitCreatureFamily, "pet")); return f or lastFam      -- hidden in a fight: what it was
+  end
+  function T.DemonState()
+    lastFam = famNow()
+    for _, b in pairs(dbtn) do
+      if b.d then
+        local out = lastFam == b.d.fam; local pick = pickFam == b.d.fam and get("demonPick") ~= false
+        b.out = out; b.icon:SetDesaturated(not out and lastFam ~= nil); b.icon:SetAlpha(out and 1 or lastFam and .6 or .9)
+        tint(b, out and STC.good or (not lastFam and pick) and STC.warn or { .36, .28, .55 }, out and 2 or 1); b.pip:SetShown(pick)
+      end
+    end
+  end
+  local function demonTip(b)
+    local GT = _G.GameTooltip; if not GT then return end
+    local d = b.d; local DP = ns.DemonPick; local sh = A.ItemCount(SHARD)
+    GT:SetOwner(b, "ANCHOR_TOP"); GT:AddLine(d.fam, .72, .5, 1)
+    if b.out then GT:AddLine("Out now.", STC.good[1], STC.good[2], STC.good[3]) else GT:AddLine(lastFam and ("Not out. You have your " .. lastFam .. ".") or "No demon out.", .8, .8, .8) end
+    local base = DP and DP.BASE[d.fam == "Incubus" and "Succubus" or d.fam]; if base then GT:AddLine(base[2]:sub(1, 1):upper() .. base[2]:sub(2) .. ".", .85, .88, .95, true) end
+    if pickFam and get("demonPick") ~= false then
+      if pickFam == d.fam then GT:AddLine("Better now: this one", .35, .9, .45) else GT:AddLine("Better now: " .. pickFam, 1, .8, .25) end
+      if pickWhy then GT:AddLine(pickWhy:sub(1, 1):upper() .. pickWhy:sub(2) .. ".", .8, .8, .8, true) end
+    end
+    if b.out then GT:AddLine("Click: nothing, it is out already.", .6, .6, .6, true)
+    elseif d.free then GT:AddLine("Click: summon it. No soul shard needed.", .6, .9, .6, true)
+    else GT:AddLine(("Click: summon it. It needs a soul shard; you have %d."):format(sh), sh > 0 and .6 or 1, sh > 0 and .9 or .5, sh > 0 and .6 or .4, true) end
+    GT:AddLine(A.SpellName(FD) ~= nil and "Right-click: Fel Domination first, so it comes fast. Also calls the same one again." or "Right-click: summon it again, even when it is out.", .6, .9, .6, true)
+    GT:AddLine("Border: green = out. Green dot = suits you best now.", .6, .6, .6, true); GT:Show()
+    ns.Sched.After(0, function() if GT:IsShown() and GT:GetOwner() == b then GT:Show() end end)
+  end
+  local function demonBtn(i)
+    local b = dbtn[i]; if b then return b end
+    local ok, nb = pcall(CreateFrame, "Button", "AM5Demon" .. i, bar, "SecureActionButtonTemplate"); if not ok or not nb then return nil end
+    b = nb; b:SetSize(SIZE, SIZE); b:RegisterForClicks("AnyDown", "AnyUp"); b.d = DEMONS[i]
+    b:SetAttribute("type1", "macro"); b:SetAttribute("type2", "macro")
+    b.bg = fill(b, "BACKGROUND", .06, .07, .09, .94); b.bg:SetAllPoints(); edge(b, { .36, .28, .55 })
+    b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(SIZE - 6, SIZE - 6); b.icon:SetPoint("CENTER"); b.icon:SetTexCoord(.07, .93, .07, .93)
+    b.pip = fill(b, "OVERLAY", .35, .9, .45, 1); b.pip:SetSize(6, 6); b.pip:SetPoint("TOPLEFT", 3, -3); b.pip:Hide()
+    b.nm = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.nm:SetPoint("TOP", b, "BOTTOM", 0, -1); b.nm:SetTextColor(.72, .5, 1); b.nm:SetWidth(SIZE + GAP); b.nm:SetWordWrap(false)
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .1)
+    b:SetScript("OnEnter", demonTip); b:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+    dbtn[i] = b; return b
+  end
   -- what would show: { kind, index, spell known, stone in bags }
   function T.List()
     local have, out = scan(), {}
@@ -656,12 +714,13 @@ do
     if A.InCombat() then return end      -- secure buttons: no attribute, show, hide or move in combat; it is painted again when combat ends
     if not ns.Modules.IsOn(MOD) or get("bar") == false or not isWarlock() then if bar then bar:Hide() end return end
     local list = T.List()
-    if #list == 0 then if bar then bar:Hide() end return end
+    local dl = T.Demons()
+    if #list == 0 and #dl == 0 then if bar then bar:Hide() end return end
     if not ensure() then return end
     local col = get("dir") == "col"
     local st = states()
     local best; if get("advice") ~= false then local okB, R = pcall(T.Better); best = okB and R.best or nil end
-    for _, b in pairs(btns) do b:Hide() end
+    for _, b in pairs(btns) do b:Hide() end; for _, b in pairs(dbtn) do b:Hide() end
     for n, e in ipairs(list) do
       local b = btns[e.i]
       if b then
@@ -683,7 +742,24 @@ do
     end
     local g = bar.grip
     g:SetSize(col and SIZE or GRIP, SIZE)
-    if col then bar:SetSize(SIZE, (#list + 1) * (SIZE + GAP) - GAP) else bar:SetSize(GRIP + #list * (SIZE + GAP), SIZE) end
+    local len, two = #list * (SIZE + GAP), get("demonRow") == "two" and #list > 0      -- the demons: after the stones with a small gap, or in a row (column) of their own
+    if #dl > 0 then
+      if ns.DemonPick and ns.DemonPick.Advise then local okP, pk, why = pcall(ns.DemonPick.Advise); pickFam, pickWhy = okP and pk or nil, okP and why or nil end
+      local fd = A.SpellName(FD) ~= nil; local start = two and 0 or len + (#list > 0 and 7 or 0); local side = two and (SIZE + GAP + ((get("label") and not col) and 12 or 0)) or 0
+      for n, e in ipairs(dl) do
+        local b = demonBtn(e.i)
+        if b then
+          local sp = "Summon " .. e.d.fam
+          b:SetAttribute("macrotext1", "/cast [nopet:" .. e.d.fam .. "] " .. sp); b:SetAttribute("macrotext2", (fd and ("/cast " .. FD .. "\n") or "") .. "/cast " .. sp)
+          b.icon:SetTexture(A.SpellIcon(sp) or e.d.icon); b.nm:SetText(get("label") and ({ Voidwalker = "Void", Succubus = "Succ", Incubus = "Inc", Felhunter = "Felh", Felguard = "Felg" })[e.d.fam] or get("label") and e.d.fam or "")
+          local at = start + (n - 1) * (SIZE + GAP); b:ClearAllPoints()
+          if col then b:SetPoint("TOPLEFT", bar, "TOPLEFT", side, -(SIZE + GAP) - at) else b:SetPoint("TOPLEFT", bar, "TOPLEFT", GRIP + GAP + at, -side) end
+          b:Show()
+        end
+      end
+      len = math.max(len, start + #dl * (SIZE + GAP)); T.DemonState()
+      if col then bar:SetSize(SIZE + side, SIZE + len) else bar:SetSize(GRIP + len, SIZE + side) end
+    elseif col then bar:SetSize(SIZE, (#list + 1) * (SIZE + GAP) - GAP) else bar:SetSize(GRIP + #list * (SIZE + GAP), SIZE) end
     local shards = A.ItemCount(SHARD); g.n:SetText(tostring(shards)); if shards > 0 then g.n:SetTextColor(.85, .7, 1) else g.n:SetTextColor(1, .35, .35) end
     tint(g, STC[(st.shards and st.shards.state) or (shards >= 5 and "good" or shards >= 2 and "warn" or "bad")] or STC.bad)
     bar:SetScale(tonumber(get("scale")) or 1); place(); bar:Show()
@@ -698,13 +774,14 @@ do
       on = true
       for _, e in ipairs(EVS) do ns.Ev.On(e, MOD, go) end
       ns.Ev.OnUnit("UNIT_INVENTORY_CHANGED", "player", MOD, go)
+      ns.Ev.OnUnit("UNIT_PET", "player", MOD .. "pet", function() T.DemonState(); ns.Sched.After(.5, T.DemonState) end)
       ns.Ev.On("PLAYER_REGEN_ENABLED", MOD .. "mix", function() ns.Sched.After(2, function() if on and T.Record() then T.Paint() end end) end)      -- the meter shows its numbers a moment after the fight
       ns.Ev.On("UNIT_AURA", MOD, function(_, unit) if A.InCombat() then return end if unit == "player" or tostring(unit):find("^party") or tostring(unit):find("^raid") then ns.Ev.Coalesce(MOD .. "aura", 2, T.Paint) end end)      -- a soulstone going on or off someone
       go()
     elseif not want and on then
       on = false
       for _, e in ipairs(EVS) do ns.Ev.Off(e, MOD) end
-      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix")
+      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix"); ns.Ev.Off("UNIT_PET", MOD .. "pet")
       if bar and not A.InCombat() then bar:Hide() end
     elseif want then go() end
   end
@@ -718,17 +795,19 @@ do
       L[#L + 1] = ("%s: setting %s | make spell %s | in bags %s | on weapon %s | click: %s | right-click: %s"):format(k.word, tostring(get(k.key)), tostring(sp), it and (("%s x%d (item %d%s)"):format(it.name, it.n, it.id, it.equip and ", equipped kind" or "")) or "none",
         tostring(k.weapon and weaponOn(k, it) or false), b and tostring(b:GetAttribute("macrotext1")):gsub("\n", " / ") or "no button yet", b and tostring(b:GetAttribute("macrotext2")) or "no button yet")
     end
+    do local t = {}; for _, e in ipairs(T.Demons()) do local b = dbtn[e.i]; t[#t + 1] = e.d.fam .. " (" .. (b and tostring(b:GetAttribute("macrotext2")):gsub("\n", " / ") or "no button yet") .. ")" end
+      L[#L + 1] = ("demons: %s | out now: %s | pick: %s"):format(#t > 0 and table.concat(t, ", ") or "none known or off", tostring(famNow()), tostring(pickFam)) end
     do local R = T.Better(have); local mix, id = mine(); local m = mix[id]
       L[#L + 1] = ("better weapon stone: %s | %s | estimate Firestone %s, Spellstone %s | read: fire %s%% %s, shadow %s%% %s | tally: %s"):format(tostring(R.best), R.why, R.a and ("%.2f%%"):format(R.a) or "?", R.b and ("%.2f%%"):format(R.b) or "?", tostring(R.fp), tostring(R.fd), tostring(R.sp), tostring(R.sd), m and ("fire %d shadow %d casts %d fights %d"):format(m.f, m.s, m.c, m.n) or "no fight read yet") end
     local list = T.List()
     L[#L + 1] = (not isWarlock()) and "HIDDEN because: this character is not a Warlock" or (not ns.Modules.IsOn(MOD)) and "HIDDEN because: the feature is off (or another addon does this)" or get("bar") == false and "HIDDEN because: Bar is off"
-      or #list == 0 and "HIDDEN because: you know no stone spell and carry no stone" or ("should be showing %d button(s)"):format(#list)
+      or #list == 0 and #T.Demons() == 0 and "HIDDEN because: you know no stone or demon spell and carry no stone" or ("should be showing %d button(s)"):format(#list)
     if bar then local x, y = bar:GetCenter(); L[#L + 1] = ("place: %s, %s | shown %s | scale %s"):format(tostring(x and math.floor(x)), tostring(y and math.floor(y)), tostring(bar:IsShown()), tostring(bar:GetScale())) end
     return table.concat(L, "\n")
   end
   function T.Preview()
-    ns.Preview.Show(MOD, "Stones preview", function(p)
-      local list = T.List(); local n = math.max(1, #list)
+    ns.Preview.Show(MOD, "Stones and demons preview", function(p)
+      local list = T.List(); for _, e in ipairs(T.Demons()) do list[#list + 1] = { sp = "Summon " .. e.d.fam, k = e.d } end; local n = math.max(1, #list)
       p:Box(0, 0, GRIP + n * (SIZE + GAP) + 8, SIZE + 8, .05, .06, .08, .9)
       p:Icon(8, 6, 16, I .. "INV_Misc_Gem_Amethyst_02"); p:Text(10, 24, tostring(A.ItemCount(SHARD)), .85, .7, 1)
       if #list == 0 then p:Text(GRIP + 8, 12, "No stone spell known", .8, .8, .8) end
@@ -736,11 +815,20 @@ do
     end)
   end
   S.Define(MOD, {
-    { key = "bar", default = true, kind = "check", label = "Bar", tip = "A small movable bar for Warlocks: your soul shards, then one icon per stone. Click an icon to make the stone, or to use the one you carry. Right-click always makes a new one.", tab = "Bar", preview = true },
+    { key = "bar", default = true, kind = "check", label = "Bar", tip = "A small movable bar for Warlocks: your soul shards, one icon per stone, then your demons. Click an icon to make the stone, or to use the one you carry. Right-click always makes a new one.", tab = "Bar", preview = true },
     { key = "health", default = true, kind = "check", label = "Healthstone", tip = "Show the Healthstone icon. Click: use the one you carry, or make one.", tab = "Stones", preview = true },
     { key = "soul", default = true, kind = "check", label = "Soulstone", tip = "Show the Soulstone icon. Click: put it on the friend under your mouse, your friendly target or you; or make one.", tab = "Stones", preview = true },
     { key = "fire", default = true, kind = "check", label = "Firestone", tip = "Show the Firestone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
     { key = "spell", default = true, kind = "check", label = "Spellstone", tip = "Show the Spellstone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
+    { key = "demons", default = true, kind = "check", label = "Demons", tip = "Your demons on the bar: one icon for each one you know. Click: summon it. Right-click: with Fel Domination when you know it. Works in a fight.", tab = "Demons", preview = true },
+    { key = "demonPick", default = true, kind = "check", label = "Pick", tip = "A green dot on the demon that suits your group and dungeon best, with the reason in its tooltip.", tab = "Demons" },
+    { key = "demonRow", default = "one", kind = "choice", label = "Row", choices = { { "one", "Same" }, { "two", "Own" } }, tip = "Same: the demons come after the stones. Own: a second row (or column) under them.", tab = "Demons" },
+    { key = "d_imp", default = true, kind = "check", label = "Imp", tip = "Show the Imp.", tab = "Demons", preview = true },
+    { key = "d_void", default = true, kind = "check", label = "Voidwalker", tip = "Show the Voidwalker.", tab = "Demons", preview = true },
+    { key = "d_succ", default = true, kind = "check", label = "Succubus", tip = "Show the Succubus.", tab = "Demons", preview = true },
+    { key = "d_inc", default = true, kind = "check", label = "Incubus", tip = "Show the Incubus.", tab = "Demons", preview = true },
+    { key = "d_felh", default = true, kind = "check", label = "Felhunter", tip = "Show the Felhunter.", tab = "Demons", preview = true },
+    { key = "d_felg", default = true, kind = "check", label = "Felguard", tip = "Show the Felguard.", tab = "Demons", preview = true },
     { key = "advice", default = true, kind = "check", label = "Advice", tip = "The Firestone and Spellstone tooltips say which one is better for you now, from the Fire and Shadow damage you did in your last fights and what each stone gives. A green dot marks it on the bar.", tab = "Stones" },
     { key = "label", default = false, kind = "check", label = "Names", tip = "A short name under each icon.", tab = "Bar" },
     { key = "dir", default = "row", kind = "choice", label = "Layout", choices = { { "row", "Row" }, { "col", "Column" } }, tip = "Icons side by side, or stacked.", tab = "Bar" },

@@ -24,6 +24,7 @@ local TRAITS = {
   { "ragefire", { caster = true, humanoid = true, note = "Searing Blade cultists cast at you" } },
   { "wailing caverns", { caster = true, note = "druids and beasts: heals and roots to interrupt" } },
   { "deadmines", { humanoid = true, note = "mostly Defias humans" } },
+  { "drowned city", { undead = true, caster = true, note = "undead trolls and pirates; Waterbolt Volley can be interrupted" } },
   { "shadowfang", { undead = true, note = "undead and worgen" } },
   { "stockade", { humanoid = true, note = "prisoners and guards, all humanoid" } },
   { "blackfathom", { caster = true, note = "naga and Twilight casters" } },
