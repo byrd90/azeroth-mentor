@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.826", lines = { { "f", "Bars with cast buttons (Stones, Healing, Buff, Innervate, Shift, Fishing and stacked cards) let go by themselves when a fight starts while you are dragging them, instead of sticking to the mouse." } } },
   { v = "5.0.825", lines = { { "f", "Stones bar: cooldowns and time left on the icons, for the Healthstone, the Soulstone, the stone on your weapon and Fel Domination. The count goes on in a fight." } } },
   { v = "5.0.824", lines = { { "f", "Stones bar: your demons are now one icon that shows the best demon for your group and dungeon; point at it and the others open. Eating and drinking bar: a cogwheel with size, width, opacity, collapse, lock and more." } } },
   { v = "5.0.823", lines = { { "f", "Group wins: the Save button that reloaded the screen is gone. The card has History and New." } } },
@@ -3545,4 +3546,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.825"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.826"      -- the version of these files (Core/Lazy.lua: Disk)

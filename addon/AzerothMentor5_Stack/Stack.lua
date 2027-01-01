@@ -74,8 +74,8 @@ function St.Update(nw, key)
     elseif not top.dragging then w:ClearAllPoints(); w:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -3) end
     local t = top
     w.stkO = w.stkO or { w.head:GetScript("OnDragStart"), w.head:GetScript("OnDragStop") }
-    w.head:SetScript("OnDragStart", function() if not W.cfg("card_" .. k).locked then t.dragging = true; t:StartMoving() end end)     -- dragging any card moves the whole stack
-    w.head:SetScript("OnDragStop", function() t.dragging = nil; t:StopMovingOrSizing(); W.Snap(t); s.point, _, s.rel, s.x, s.y = t:GetPoint() end)
+    w.head:SetScript("OnDragStart", function() if not W.cfg("card_" .. k).locked and not (ns.Api.InCombat() and ns.Api.Yes(t.IsProtected, t)) then t.dragging = true; ns.Api.Drag(t, w.head) end end)     -- dragging any card moves the whole stack
+    w.head:SetScript("OnDragStop", function() if not t.dragging then return end t.dragging = nil; t:StopMovingOrSizing(); W.Snap(t); s.point, _, s.rel, s.x, s.y = t:GetPoint() end)
     w.stkc:SetShown(i == 1 and #ms > 1); if w.PlaceFb then w.PlaceFb() end
     if i == 1 then w.stkc:SetLabel((fold and "[+] " or "[-] ") .. #ms) end
     prev = w
@@ -99,4 +99,4 @@ function St.Update(nw, key)
   end
 end
 ns.Mark("Stack/Stack")
-AzerothMentor5NS.disk = "5.0.825"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.826"      -- the version of these files (Core/Lazy.lua: Disk)

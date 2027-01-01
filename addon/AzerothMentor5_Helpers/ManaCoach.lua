@@ -441,7 +441,7 @@ do
     b.ic = b.hot:CreateTexture(nil, "ARTWORK"); b.ic:SetAllPoints(); b.ic:SetTexCoord(.08, .92, .08, .92)
     b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate"); b.cd:SetAllPoints()
     b.nm = ns.Window.text(b, "GameFontHighlightSmall", "text"); b.nm:SetPoint("TOP", b, "BOTTOM", 0, -3)
-    b:SetScript("OnDragStart", function() if g("innLock") ~= true and not A.InCombat() then b.drag = true; b:StartMoving() end end)
+    b:SetScript("OnDragStart", function() if g("innLock") ~= true and not A.InCombat() then b.drag = true; A.Drag(b) end end)
     b:SetScript("OnDragStop", function() if not b.drag then return end b.drag = nil; b:StopMovingOrSizing(); local p, _, r, x, y = b:GetPoint(); db().inn = { p, r, x, y } end)
     b:HookScript("OnClick", function(_, key, down) if key == "RightButton" and not down and not A.InCombat() and not sample then D.NextFriend() end end)
     ns.Window.Tip(b, "Innervate", "Click: cast it on them. It lights up when their mana is low. Right-click: somebody else. Drag to move (not in a fight).", "ANCHOR_TOP")
@@ -503,7 +503,7 @@ do
     -- 5.0.802: the edge of every shift button takes the colour of your mana: blue = two shifts or more, orange = one left, red = you cannot pay for a shift. The form you are in keeps its green frame around that.
     b.mn = b:CreateTexture(nil, "BACKGROUND", nil, 0); b.mn:SetPoint("TOPLEFT", -2, 2); b.mn:SetPoint("BOTTOMRIGHT", 2, -2); b.mn:SetColorTexture(1, 1, 1, 1); b.mn:Hide()
     b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetAllPoints(); b.ic:SetTexCoord(.08, .92, .08, .92)
-    b:SetScript("OnDragStart", function() if g("shiftLock") ~= true and not A.InCombat() then bar.drag = true; bar:StartMoving() end end)
+    b:SetScript("OnDragStart", function() if g("shiftLock") ~= true and not A.InCombat() then bar.drag = true; A.Drag(bar, b) end end)
     b:SetScript("OnDragStop", function() if not bar.drag then return end bar.drag = nil; bar:StopMovingOrSizing(); local p, _, r, x, y = bar:GetPoint(); db().shift = { p, r, x, y } end)
     if n == 0 then b.tx = ns.Window.text(b, "GameFontHighlightSmall", "text"); b.tx:SetPoint("BOTTOM", 0, 2); b.tx:SetText("Auto") end
     b:HookScript("OnEnter", function(self)

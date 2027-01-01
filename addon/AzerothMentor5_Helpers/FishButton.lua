@@ -159,13 +159,13 @@ local function ensure()
   pb:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   pb:Hide(); bar.panelB = pb
   bar:SetMovable(true); bar:SetClampedToScreen(true); bar:RegisterForDrag("LeftButton")
-  bar:SetScript("OnDragStart", function(s) if not A.InCombat() then s:StartMoving() end end)
+  bar:SetScript("OnDragStart", function(s) if not A.InCombat() then s.am5drag = true; A.Drag(s) end end)
   local function dragDone(s)
     s:StopMovingOrSizing()
     local point, _, rel, x, y = s:GetPoint(); db().bar = { point = point, rel = rel, x = x, y = y }
   end
   bar.dragDone = dragDone
-  bar:SetScript("OnDragStop", function(s) if A.InCombat() then s.pendingStop = true else dragDone(s) end end)      -- the bar is a secure button: the game refuses to stop its move in combat (and logs "blocked"), so that waits until combat ends
+  bar:SetScript("OnDragStop", function(s) if not s.am5drag then return end s.am5drag = nil; if A.InCombat() then s.pendingStop = true else dragDone(s) end end)      -- the bar is a secure button: the game refuses to stop its move in combat (and logs "blocked"), so that waits until combat ends
   bar:SetScript("OnEnter", function(s)
     if not GameTooltip then return end
     local sk = skill(); local bl = bestLure(sk)

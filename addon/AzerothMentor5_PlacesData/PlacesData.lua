@@ -1728,4 +1728,4 @@ Core.MAP_NAMES_EXTRA = { [1413] = "The Barrens", [1428] = "Burning Steppes" }
 -- 1.8.2: Mage trainers. Source: classicdb.ch NPC pages (fetched 2026-10-29) = 'cdb' only. Wowhead did not answer that day,
 -- so these are ONE source (not cross-checked like the wh+cdb rows above). Names matched the NPC id on each page.
 ns.Mark("World/PlacesData")
-AzerothMentor5NS.disk = "5.0.825"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.826"      -- the version of these files (Core/Lazy.lua: Disk)

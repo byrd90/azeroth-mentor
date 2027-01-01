@@ -36,6 +36,13 @@ function A.Str(v) if A.IsSecret(v) then return nil end if type(v) == "string" th
 function A.Now() return (_G.GetTime and GetTime()) or 0 end
 
 function A.InCombat() return _G.InCombatLockdown and InCombatLockdown() and true or false end
+-- 5.0.826: move a bar that holds cast buttons. The game locks such a bar when a fight starts and then refuses even to let go of it (it stuck to the mouse and the refusal was written down as an error),
+-- so a drag that is still going on ends by itself just before the lock: h is the piece under the mouse, its own OnDragStop puts the bar down and saves the place.
+local dragH
+function A.Drag(f, h)
+  f:StartMoving(); dragH = h or f
+  if not A.dragOn then A.dragOn = true; ns.Ev.On("PLAYER_REGEN_DISABLED", "draglock", function() local x = dragH; dragH = nil; local fn = x and x.GetScript and x:GetScript("OnDragStop"); if fn then fn(x) end end) end
+end
 function A.AddonLoaded(name)
   local f = (_G.C_AddOns and _G.C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
   local r = A.Safe(f, name); return r == true or r == 1
