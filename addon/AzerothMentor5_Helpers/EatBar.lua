@@ -112,7 +112,44 @@ local function block(f)
   k.all = { k.title, k.right, k.icon, k.tTrack, k.tFill, k.tEnd, k.mark, k.markL, k.t0, k.t1, k.you, k.to, k.rTrack, k.rNow, k.rGain, k.note }
   return k
 end
-local BH = 92
+local function BHof() return get("barMini") == true and 44 or get("barNote") == false and 80 or 92 end
+-- 5.0.824: the options of this bar, opened by the cogwheel in its corner. Without a meal a sample is drawn, so every change can be seen
+local OP
+local function show() local function go() if not (OP and OP:IsShown()) then return end if not E.Eating() then E.Sample() end end go(); ns.Sched.After(.2, go) end
+function E.Options()
+  local W, f = ns.Window, BF; if not (W and f) then return end
+  if OP and OP:IsShown() then OP:Hide() return end
+  local o = OP
+  if not o then
+    o = CreateFrame("Frame", "AM5EatBarOptions", _G.UIParent); o:SetSize(222, 202); o:SetFrameStrata("TOOLTIP"); o:EnableMouse(true); o:SetClampedToScreen(true)
+    o:SetMovable(true); o:RegisterForDrag("LeftButton"); o:SetScript("OnDragStart", o.StartMoving); o:SetScript("OnDragStop", o.StopMovingOrSizing)
+    o.bg = W.fill(o, "BACKGROUND", "panel"); o.bg:SetAllPoints()
+    o.t = o:CreateFontString(nil, "OVERLAY", "GameFontNormal"); o.t:SetPoint("TOPLEFT", 8, -6); o.t:SetText("Eating and drinking"); o.t:SetTextColor(ns.Theme.C("accent"))
+    o.bar = W.fill(o, "ARTWORK", "accent", .45); o.bar:SetPoint("TOPLEFT", 8, -24); o.bar:SetPoint("TOPRIGHT", -8, -24); o.bar:SetHeight(3)
+    o.x = W.Button(o, "x", function() o:Hide() end, 20, 16); o.x:SetPoint("TOPRIGHT", -4, -4)
+    o.step = {}
+    for i, r in ipairs({ { "barScale", "Size", .1, .6, 1.8, 1, "%d%%", 100 }, { "barW", "Width", 20, 180, 420, 260, "%d px", 1 }, { "barAlpha", "Opacity", .1, .3, 1, 1, "%d%%", 100 } }) do
+      local l = { r = r, t = o:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") }; local y = -34 - (i - 1) * 23; l.t:SetPoint("TOPLEFT", 8, y - 3)
+      local function by(d) return function() local v = math.floor(((tonumber(get(r[1])) or r[6]) + d) * 100 + .5) / 100; S.Set("eatbar", r[1], math.max(r[4], math.min(r[5], v))); o.paint(); show() end end
+      l.m = W.Button(o, "-", by(-r[3]), 24, 18); l.m:SetPoint("TOPRIGHT", -36, y); l.p = W.Button(o, "+", by(r[3]), 24, 18); l.p:SetPoint("LEFT", l.m, "RIGHT", 4, 0); o.step[i] = l
+    end
+    o.tg = {}
+    for i, r in ipairs({ { "barMini", "Collapse", "Collapsed", false, "Collapse", "Only the food or drink and its time bar; the health or mana part is left out." }, { "barLock", "Lock", "Locked", false, "Lock", "Stop the bar from being dragged." },
+      { "barWell", "Well Fed", "Well Fed", true, "Well Fed", "A line on the time bar where the food gives Well Fed." }, { "barNote", "Rate", "Rate", true, "Rate", "The line at the bottom: how much health or mana a second, or what will be missing." } }) do
+      local b = W.Button(o, r[2], function() local on = get(r[1]); if on == nil then on = r[4] end; S.Set("eatbar", r[1], not on); o.paint(); show() end, 100, 20)
+      b:SetPoint("TOPLEFT", 8 + ((i - 1) % 2) * 106, -106 - math.floor((i - 1) / 2) * 24); b.r = r; if W.Tip then W.Tip(b, r[5], r[6], "ANCHOR_BOTTOM") end; o.tg[i] = b
+    end
+    o.reset = W.Button(o, "Reset", function() for k, v in pairs({ barScale = 1, barW = 260, barAlpha = 1, barMini = false, barLock = false, barWell = true, barNote = true, barX = 0, barY = -170 }) do S.Set("eatbar", k, v) end o.paint(); show() end, 100, 20); o.reset:SetPoint("TOPLEFT", 8, -158)
+    o.set = W.Button(o, "Settings", function() o:Hide(); if ns.Load("ui") and ns.Shell and ns.Shell.OpenModule then pcall(ns.Shell.OpenModule, "eatbar") end end, 100, 20); o.set:SetPoint("LEFT", o.reset, "RIGHT", 6, 0); o:SetHeight(186)
+    o.paint = function()
+      for _, l in ipairs(o.step) do local r = l.r; l.t:SetText(r[2] .. "  " .. r[7]:format(math.floor((tonumber(get(r[1])) or r[6]) * r[8] + .5))) end
+      for _, b in ipairs(o.tg) do local on = get(b.r[1]); if on == nil then on = b.r[4] end; b:SetLabel(on and b.r[3] or b.r[2]); b:SetSelected(on and true or false) end
+    end
+    if _G.UISpecialFrames then table.insert(_G.UISpecialFrames, "AM5EatBarOptions") end
+    OP = o
+  end
+  o.paint(); o:ClearAllPoints(); o:SetPoint("BOTTOMLEFT", f, "TOPRIGHT", 4, -60); o:Show(); if W.KeepOnScreen then pcall(W.KeepOnScreen, o, f) end
+end
 local function barBuild()
   if BF then return BF end
   local f = CreateFrame("Frame", "AM5EatBar", _G.UIParent)
@@ -125,6 +162,11 @@ local function barBuild()
   f.edge[3]:SetPoint("TOPLEFT"); f.edge[3]:SetPoint("BOTTOMLEFT"); f.edge[3]:SetWidth(1)
   f.edge[4]:SetPoint("TOPRIGHT"); f.edge[4]:SetPoint("BOTTOMRIGHT"); f.edge[4]:SetWidth(1)
   f.blocks = { block(f), block(f) }
+  f.cog = CreateFrame("Button", nil, f); f.cog:SetSize(15, 15); f.cog:SetPoint("TOPRIGHT", -6, -7); f.cog:SetFrameLevel(f:GetFrameLevel() + 8); f.cog:SetAlpha(.7); f.cog:RegisterForClicks("AnyUp")
+  f.cog.t = f.cog:CreateTexture(nil, "OVERLAY"); f.cog.t:SetAllPoints(); f.cog.t:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+  f.cog:SetScript("OnClick", E.Options)
+  f.cog:SetScript("OnEnter", function(s2) s2:SetAlpha(1); GameTooltip:SetOwner(s2, "ANCHOR_TOP"); GameTooltip:SetText("Options"); GameTooltip:AddLine("Size, width, opacity, lock, what it shows, reset.", 1, 1, 1, true); GameTooltip:Show() end)
+  f.cog:SetScript("OnLeave", function(s2) s2:SetAlpha(.7); GameTooltip:Hide() end)
   f:SetScript("OnDragStart", function(s2) if get("barLock") ~= true then s2.moving = true; s2:StartMoving() end end)      -- 5.0.735: while it is dragged the redraw leaves its place alone
   f:SetScript("OnDragStop", function(s2)
     if not s2.moving then return end
@@ -151,7 +193,8 @@ local function paintBlock(f, k, d, y, W)
   for _, o in ipairs(k.all) do o:Show() end
   k.icon:ClearAllPoints(); k.icon:SetPoint("TOPLEFT", f, "TOPLEFT", P, -y - 8); k.icon:SetTexture(d.icon or "Interface\\Icons\\INV_Misc_Food_15")
   k.title:ClearAllPoints(); k.title:SetPoint("LEFT", k.icon, "RIGHT", 5, 0); k.title:SetText((d.kind == "drink") and "DRINKING" or "EATING"); k.title:SetTextColor(.85, .85, .88)
-  k.right:ClearAllPoints(); k.right:SetPoint("TOPRIGHT", f, "TOPRIGHT", -P, -y - 10); k.right:SetText(d.remain and (secs(d.remain) .. " left") or "until full")
+  k.right:ClearAllPoints(); k.right:SetPoint("TOPRIGHT", f, "TOPRIGHT", y == 0 and -P - 16 or -P, -y - 10)      -- the first block leaves room for the cogwheel
+ ; k.right:SetText(d.remain and (secs(d.remain) .. " left") or "until full")
   -- time bar
   local ty = y + 28
   local frac = (d.dur and d.dur > 0 and d.remain) and math.max(0, math.min(1, 1 - d.remain / d.dur)) or 1
@@ -206,6 +249,8 @@ local function paintBlock(f, k, d, y, W)
   elseif d.cur and d.mx and d.cur < d.mx and endp then k.note:SetText(("+%d %s to come"):format(math.floor(math.min(d.mx, endp * d.mx) - d.cur), word:lower()))
   elseif d.rate and not d.cur then k.note:SetText(("%d %s a second"):format(math.floor(d.rate + .5), word:lower()))
   else k.note:SetText("") end
+  if get("barNote") == false then k.note:Hide() end
+  if get("barMini") == true then for _, o in ipairs({ k.you, k.to, k.rTrack, k.rGain, k.rNow, k.note, k.t0, k.t1 }) do o:Hide() end if k.markL:IsShown() then k.markL:Hide() end end
 end
 function E.BarPlace()
   local f = BF; if not f or f.moving then return end
@@ -215,10 +260,10 @@ function E.BarShow(list)
   local f = barBuild()
   local W = tonumber(get("barW")) or 260
   f:SetScale(tonumber(get("barScale")) or 1)
-  f:SetSize(W, #list * BH + 4)
+  f:SetSize(W, #list * BHof() + (get("barMini") == true and 8 or 4)); f:SetAlpha(tonumber(get("barAlpha")) or 1)
   E.BarPlace()
   for i, k in ipairs(f.blocks) do
-    if list[i] then paintBlock(f, k, list[i], (i - 1) * BH, W) else for _, o in ipairs(k.all) do o:Hide() end end
+    if list[i] then paintBlock(f, k, list[i], (i - 1) * BHof(), W) else for _, o in ipairs(k.all) do o:Hide() end end
   end
   f:Show()
 end
@@ -270,6 +315,7 @@ local function barData(now)
   if #list == 0 then return nil end
   return list
 end
+function E.Eating() return barData(A.Now()) ~= nil end
 local barTick
 local function barStop() if barTick then pcall(barTick.Cancel, barTick); barTick = nil end; E.BarHide() end
 local function barStep()
@@ -399,6 +445,9 @@ S.Define("eatbar", {
   { key = "barWell", default = true, kind = "check", label = "Well Fed", tip = "A line on the top bar where the food gives Well Fed. Only shown for food that says it gives it.", tab = "Bar", preview = true },
   { key = "barW", default = 260, kind = "slider", min = 180, max = 420, step = 10, label = "Width", tip = "Width of the bar.", tab = "Bar", preview = true },
   { key = "barScale", default = 1, kind = "slider", min = .6, max = 1.8, step = .1, label = "Scale", tip = "Size of the whole bar.", tab = "Bar" },
+  { key = "barAlpha", default = 1, kind = "slider", min = .3, max = 1, step = .1, label = "Opacity", tip = "How solid the bar is.", tab = "Bar" },
+  { key = "barMini", default = false, kind = "check", label = "Collapse", tip = "Only the food or drink and its time bar; the health or mana part is left out.", tab = "Bar", preview = true },
+  { key = "barNote", default = true, kind = "check", label = "Rate", tip = "The line at the bottom: how much health or mana a second, or what will be missing when it ends.", tab = "Bar", preview = true },
   { key = "barLock", default = false, kind = "check", label = "Lock", tip = "Stop the bar from being dragged.", tab = "Bar" },
   { key = "barX", default = 0, kind = "slider", min = -1200, max = 1200, step = 1, label = "Sideways", tip = "Where the bar sits, left or right of the middle of the screen. Dragging the bar sets this.", tab = "Bar" },
   { key = "barY", default = -170, kind = "slider", min = -700, max = 700, step = 1, label = "Height", tip = "Where the bar sits, above or below the middle of the screen. Dragging the bar sets this.", tab = "Bar" },

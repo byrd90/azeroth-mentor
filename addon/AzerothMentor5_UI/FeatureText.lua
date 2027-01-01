@@ -116,6 +116,8 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "eatbar", 824, { "barAlpha", "barMini", "barNote" }, "Eating and drinking bar: a cogwheel with its options" },
+    { "stones", 824, { "demonRow" }, "Demons: one icon with the best demon for your content, point at it for the others" },
     { "rollwin", 822, { "bags" }, "Loot roll: says Equipped, and shows what is in your bags for that slot" },
     { "groupwins", 821, { "share" }, "Group wins stay through a reload, and come back from your group after a crash" },
     { "stones", 821, { "demonRow", "tank" }, "Demons sit under the stones or in a stack, and the tank is found better" },
@@ -291,4 +293,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.823"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.824"      -- the version of these files (Core/Lazy.lua: Disk)
