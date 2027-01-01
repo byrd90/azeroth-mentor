@@ -303,7 +303,7 @@ function T.OnLogin() S.OnChange("talents", "talents", T.Apply); T.Apply(); S.OnC
 
 -- ---------- the window ----------
 local win
-local ROWS, RH = 18, 22
+local ROWS, RH = 16, 23
 local COL = { next = "|cffffd100", later = "|cff8d99b8", done = "|cff73a073", locked = "|cffc27878" }
 local rowsData = {}
 function T.Locate(name)
@@ -345,11 +345,18 @@ function T.Paint()
       r.num:SetText(COL[e.state] .. e.n .. "|r"); r.name:SetText(COL[e.state] .. e.name .. "|r")
       local have = e.rank and (e.rank .. "/" .. e.max) or ("x" .. e.max)
       r.rank:SetText(COL[e.state] .. have .. "|r"); r.st:SetText(e.state == "next" and "|cffffd100NEXT|r" or (e.state == "locked" and "|cffc27878LOCKED|r" or ""))
-      r.bg:SetAlpha(e.state == "next" and .18 or ((i % 2 == 0) and .05 or 0))
+      local c = e.state == "done" and { .42, .85, .48 } or e.state == "next" and { 1, .82, .25 } or e.state == "locked" and { .85, .45, .45 } or { .5, .58, .8 }
+      W.Dress(r, { i = f.off + i, edge = c, glow = e.state == "next" and c or nil }); W.Pips(r, 276, e.rank or (e.state == "done" and e.max or 0), math.min(5, e.max), c); r.icon:SetDesaturated(e.state == "locked" or e.state == "later"); r.icon:SetAlpha((e.state == "locked" or e.state == "later") and .6 or 1)
     else r.e = nil; r:Hide() end
   end
   local un = T.Unspent()
   f.head:SetText(("%s\n|cffb8c0d8%d to spend   |   ranks: %s|r"):format((bname and T.Build() and T.Build().src) and (bname .. "  (from " .. T.Build().src .. ")") or bname or "No build for this class", un, real and "read from the game" or "estimated"))
+  do      -- the banner: the build, how far you are in it, and what comes next
+    local have, all, nx = 0, 0, nil; for _, e in ipairs(list) do all = all + e.max; have = have + (e.rank or (e.state == "done" and e.max or 0)); if e.state == "next" then nx = e end end
+    local _, cl = A.Safe(_G.UnitClass, "player"); local src = bname and T.Build() and T.Build().src
+    W.Banner(f, { icon = nx and nx.icon or W.ClassIcon(A.Str(cl)), tint = W.ClassRGB(A.Str(cl)), a = bname and (bname:match("^(%a[%a ]-)%s+%d") or bname) or "No build yet", b = nx and ("Next: " .. nx.name) or src and ("From " .. src) or "", bar = all > 0 and have / all or 0, barl = ("%d of %d points%s"):format(have, all, real and "" or " (estimated)"), barr = bname or "",
+      chips = { { "To spend", tostring(un), un > 0 and { 1, .82, .25 } or { .5, .58, .8 }, { "To spend", "Talent points you have not used yet.", src and ("This build is from " .. src .. ".") or nil } } } })
+  end
   f.count:SetText(("%d-%d of %d"):format(#list > 0 and f.off + 1 or 0, math.min(#list, f.off + ROWS), #list))
   if f.style then f.style:SetShown(ns.Modules.IsOn("style")); f.style:SetLabel("Style: " .. (STYLE_LABEL[T.StyleNow()] or "Solo") .. (T.StyleNow() == "pvp" and " (soon)" or "")) end
   f.auto:SetSelected(auto()); f.auto:SetLabel(auto() and "Learn for me: ON" or "Learn for me: off")
@@ -376,9 +383,9 @@ end
 function T.Open()
   ns.Load("class")
   if not win then
-    local f = W.New({ key = "talents", title = "Talents", w = 440, h = 134 + ROWS * RH + 40 })
-    win = f; f.rows, f.goalb, f.fresh = {}, {}, true
-    f.head = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.head:SetPoint("TOPLEFT", 2, -26); f.head:SetWidth(416); f.head:SetJustifyH("LEFT"); f.head:SetWordWrap(true); f.head:SetSpacing(2)
+    local f = W.New({ key = "talents", title = "Talents", w = 470, h = 172 + ROWS * RH + 40 })
+    win = f; f.headTop = 24; f.rows, f.goalb, f.fresh = {}, {}, true
+    f.head = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.head:SetPoint("TOPLEFT", 2, -26); f.head:Hide(); f.head:SetWidth(416); f.head:SetJustifyH("LEFT"); f.head:SetWordWrap(true); f.head:SetSpacing(2)
     for i = 1, 4 do
       local b = W.Button(f.body, "", function(s) if s.key then T.SetGoal(s.key); f.fresh = true; T.Paint() end end, 100, 20); b:SetPoint("TOPLEFT", (i - 1) * 104, 0); f.goalb[i] = b
       b:SetScript("OnEnter", function(s)      -- 5.0.328: the tab says how that build plays
@@ -390,12 +397,12 @@ function T.Open()
       b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     end
     for i = 1, ROWS do
-      local r = CreateFrame("Button", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -60 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
+      local r = CreateFrame("Button", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -126 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
       r.bg = W.fill(r, "BACKGROUND", { 1, 1, 1 }, 0); r.bg:SetAllPoints()
-      r.num = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.num:SetPoint("LEFT", 4, 0); r.num:SetWidth(26); r.num:SetJustifyH("RIGHT")
+      r.num = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.num:SetPoint("LEFT", 6, 0); r.num:SetWidth(26); r.num:SetJustifyH("RIGHT")
       r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 36, 0)
       r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.name:SetPoint("LEFT", 60, 0); r.name:SetWidth(210); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
-      r.rank = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.rank:SetPoint("LEFT", 276, 0); r.rank:SetWidth(50)
+      r.rank = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.rank:SetPoint("LEFT", 334, 0); r.rank:SetWidth(36)
       r.st = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.st:SetPoint("RIGHT", -6, 0)
       r:SetScript("OnEnter", function(s)
         local e = s.e; if not (GameTooltip and e) then return end
@@ -451,4 +458,4 @@ S.Define("talents", {
   { key = "auto", default = false, kind = "check", label = "Auto-learn", tip = "Learn my talents by itself. When you have an unspent talent point and are out of combat, Mentor learns the NEXT talent of your build, one at a time, and checks the rank went up. It never resets or refunds a talent. Off: nothing is learned for you." },
 })
 ns.Mark("Class/Talents")
-AzerothMentor5NS.disk = "5.0.827"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.828"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -492,14 +492,14 @@ function M.Paint()
     local r, e = f.rows[i], v[view.off + i]
     if e and e.hdr then
       r.e = nil; r.h = e; r:Show(); r.chk:Hide(); r.box:Hide(); r.st:SetText(""); r.mem:SetText(memFmt(e.mem)); r.cpu:SetText(e.cpu and cpuFmt(e.cpu) or "")
-      r.name:SetText(("|cffffd100%s %s|r  |cff9a9a9a%d of %d on|r"):format(e.folded and "+" or "-", e.label, e.on, e.n)); r.bg:SetAlpha(.14)
+      r.name:SetText(("|cffffd100%s %s|r  |cff9a9a9a%d of %d on|r"):format(e.folded and "+" or "-", e.label, e.on, e.n)); W.Dress(r, { head = true, rgb = { 1, .82, .3 } })
     elseif e then
       r.h = nil; r.box:Show(); r.e = e; r:Show(); r.chk:SetShown(e.on)
       local err = M.errSet and M.errSet[e.name]
       r.name:SetText((e.name == MINE and "|cffff9ad0" or "") .. (vstore().group == false and "" or "  ") .. e.title .. (e.name == MINE and "|r" or "") .. (err and ("  |cffff5050" .. err .. " err|r") or ""))
       r.st:SetText(statusText(e)); local m = M.memo and M.memo[e.name]
       r.mem:SetText(memFmt(m)); r.cpu:SetText(cpuText(e.name))
-      r.bg:SetAlpha((i % 2 == 0) and .05 or 0)
+      W.Dress(r, { i = view.off + i })
     else r.e, r.h = nil, nil; r:Hide() end
   end
   f.cpuU:SetLabel(vstore().cpuMs and "CPU: ms" or "CPU: %")
@@ -646,4 +646,4 @@ function M.Status() return ("addons %d, enable-state call %s, on %d, need a relo
 S.Define("addons", {
   { key = "autoApply", default = false, kind = "check", label = "Match set", tip = "Apply the matching set at login and on spec change. Off by default. On: Mentor switches your addons to the set tied to your spec (Sets per spec) at login and when you change spec. You still press Reload, and nothing happens in a fight. Takes effect from the next login.", tab = "Sets" }, { key = "warn", default = true, kind = "check", label = "Addon warning", tip = "Warn before turning off an addon others need. Asks for a second click and names the addons that need it, because turning it off turns them off too.", tab = "Addons" } })
 ns.Mark("Helpers/AddonMgr")
-AzerothMentor5NS.disk = "5.0.827"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.828"      -- the version of these files (Core/Lazy.lua: Disk)

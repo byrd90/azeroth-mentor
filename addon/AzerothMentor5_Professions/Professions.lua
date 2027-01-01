@@ -417,8 +417,14 @@ function P.Paint(h)
   paintTiles(h)
   for _, fs in ipairs(h.lines) do fs:Hide() end
   for _, b in ipairs(h.tb) do b:Hide() end
+  h.bands = h.bands or {}; local nb = 0; for _, t in ipairs(h.bands) do t:Hide() end
   local n, y = 0, h.inline and -2 or -44
   local function put(text, template, gap, minLines)
+    if template == "GameFontNormal" and not h.inline then      -- 5.0.828: a heading sits on a band in the accent colour
+      if y < -44 then y = y - 5 end
+      nb = nb + 1; local t = h.bands[nb]; if not t then t = h.body:CreateTexture(nil, "BACKGROUND", nil, 2); t:SetHeight(22); h.bands[nb] = t end
+      local ar, ag, ab = ns.Theme.C("accent"); W.Grad(t, "H", ar, ag, ab, .28, ar, ag, ab, 0); t:ClearAllPoints(); t:SetPoint("TOPLEFT", -4, y + 4); t:SetPoint("RIGHT", h.body, "RIGHT", -2, 0); t:Show()
+    end
     n = n + 1; local fs = line(h, n, text, template); if template == "GameFontNormal" then fs:SetTextColor(ns.Theme.C("accent")) else fs:SetTextColor(ns.Theme.C((template or ""):find("Disable") and "dim" or "text")) end; fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 2, y)
     y = y - math.max(minLines and (minLines * 12) or 12, tonumber(fs:GetStringHeight()) or 14) - (gap or 4)
   end

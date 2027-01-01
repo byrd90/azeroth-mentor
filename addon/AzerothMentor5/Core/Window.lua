@@ -204,10 +204,10 @@ function W.Flow(list, x0, y0, maxW, gap, rowH, minW, pad)
   return y - rowH
 end
 -- A button whose label has one of these words gets a small game icon before the text (buttons narrower than 64 keep text only)
-local IK = "undo=Spell_Nature_Reincarnation event=Spyglass_02 probe=Spyglass_02 hitch=PocketWatch_01 recorder=PocketWatch_01 idle=PocketWatch_01 onupdate=PocketWatch_01 window=Map_01 windows=Map_01 problem=Spyglass_02 check=Spyglass_02 login=Key_14 cost=Bag_10 troubleshoot=Gear_01 profiler=Gear_01 leak=Spyglass_02 copy=Note_01 export=Note_01 report=Note_05 save=Book_09 saved=Book_09 delete=Bone_HumanSkull_01 remove=Bone_HumanSkull_01 clear=Spell_Shadow_SacrificialShield undo=Spell_Nature_TimeStop reset=Spell_Nature_TimeStop restart=Spell_Nature_TimeStop start=Gear_01 send=Note_06 mail=Note_06 inbox=Note_06 collect=Bag_10 take=Bag_10 refresh=Spell_Nature_TimeStop reload=Spell_Nature_TimeStop open=Map_01 close=Spell_Shadow_SacrificialShield move=Map_01 layout=Map_01 arrange=Map_01 add=Gem_Pearl_03 import=Book_09 share=Note_06 tour=Map_01 back=Map_01 next=Map_01 keys=Key_14 bindings=Key_14 plan=Book_09 look=Gem_Pearl_03 theme=Gem_Pearl_03 general=Gear_01 settings=Gear_01 options=Gear_01 cards=Note_06 tooltips=Note_05 dev=Wrench_01 debug=Wrench_01 test=Spyglass_02 find=Spyglass_02 measure=Spyglass_02 read=Spyglass_02 memory=Gear_01 cpu=Gear_01 fps=Gear_01 fold=Map_01 lower=Gear_01 draw=Gem_Pearl_03 done=Spell_ChargePositive finished=Spell_ChargePositive complete=Spell_ChargePositive cancel=Spell_ChargeNegative all=Bag_10 full=Bag_10 lab=Spyglass_02 setup=Gear_01 run=Spell_ChargePositive stop=Spell_ChargeNegative select=Gem_Pearl_03 set=Gear_01 default=Gear_01 sort=Map_01 sections=Map_01 rows=Map_01 sets=Gear_01 char=Gem_Pearl_03 track=Spyglass_02 learn=Book_09 preview=Spyglass_02 key=Key_14 session=PocketWatch_01 party=Gem_Pearl_03 arrow=Map_01 use=Gear_01 area=Map_01 turn=Gear_01 return=Note_06 got=Spell_ChargePositive remind=PocketWatch_01 later=PocketWatch_01 asking=Spell_ChargeNegative now=Spell_ChargeNegative needs=Spyglass_02 retest=Spell_Nature_TimeStop todo=Note_05 new=Note_05 centre=Map_01 spot=Map_01 content=Book_09 blizzard=Gear_01 hidden=Spyglass_02 detect=Spyglass_02 down=Map_01 up=Map_01 used=Spell_ChargePositive item=Bag_10 count=Bag_10 buff=Gem_Pearl_03 anywhere=Map_01 where=Map_01 who=Gem_Pearl_03 comment=Note_01 box=Bag_10 picture=Gem_Pearl_03 history=Book_09 guide=Book_09 report=Note_05 load=Gear_01 list=Book_09 show=Spyglass_02 hide=Spell_ChargeNegative on=Spell_ChargePositive looks=Gem_Pearl_03 dock=Map_01 nameplates=Map_01 combat=Gear_01 text=Note_05 professions=Book_09 automation=Gear_01 features=Gear_01"
+local IK = "seen=Spyglass_02 fights=Ability_DualWield deaths=Bone_HumanSkull_01 died=Bone_HumanSkull_01 killed=Bone_HumanSkull_01 compare=INV_Scroll_03 rotation=Ability_Warrior_BattleShout defensives=Ability_Defend heals=Spell_Holy_FlashHeal upgrades=INV_Chest_Plate04 supplies=Food_15 flasks=INV_Potion_54 potions=INV_Potion_54 enchants=Trade_Engraving crafted=Trade_BlackSmithing craft=Trade_BlackSmithing craftable=Trade_BlackSmithing crafts=Trade_BlackSmithing deals=Coin_01 gold=Coin_02 sell=Coin_03 farm=Ability_DualWield gather=Trade_Herbalism ideas=Book_09 alts=Head_Human_01 path=Map_01 goals=INV_BannerPVP_02 ahead=Spyglass_02 quests=Note_01 materials=INV_Fabric_Wool_02 gear=INV_Chest_Chain_05 consumables=INV_Potion_54 consumable=INV_Potion_54 stats=INV_Scroll_03 economy=Coin_02 groups=INV_Misc_GroupLooking group=Head_Human_01 world=Map_01 overview=Map_01 levels=Spell_Holy_InnerFire progress=Spell_Holy_InnerFire loot=Bag_10 pvp=INV_BannerPVP_01 improve=Ability_Hunter_SniperShot fun=Gift_02 buffs=Spell_Holy_WordFortitude characters=Head_Human_01 bags=Bag_10 possible=Ability_Hunter_BeastTaming spotted=Spyglass_02 big=Spell_Fire_FlameBolt press=Ability_Warrior_BattleShout mana=Spell_Holy_MagicalSentry leveling=Spell_Holy_InnerFire solo=Spell_Holy_InnerFire damage=Spell_Fire_FlameBolt tank=Ability_Defend style=Gear_01 scan=Spyglass_02 rescan=Spyglass_02 invite=Head_Human_01 whole=Map_01 route=Map_01 undo=Spell_Nature_Reincarnation event=Spyglass_02 probe=Spyglass_02 hitch=PocketWatch_01 recorder=PocketWatch_01 idle=PocketWatch_01 onupdate=PocketWatch_01 window=Map_01 windows=Map_01 problem=Spyglass_02 check=Spyglass_02 login=Key_14 cost=Bag_10 troubleshoot=Gear_01 profiler=Gear_01 leak=Spyglass_02 copy=Note_01 export=Note_01 report=Note_05 save=Book_09 saved=Book_09 delete=Bone_HumanSkull_01 remove=Bone_HumanSkull_01 clear=Spell_Shadow_SacrificialShield undo=Spell_Nature_TimeStop reset=Spell_Nature_TimeStop restart=Spell_Nature_TimeStop start=Gear_01 send=Note_06 mail=Note_06 inbox=Note_06 collect=Bag_10 take=Bag_10 refresh=Spell_Nature_TimeStop reload=Spell_Nature_TimeStop open=Map_01 close=Spell_Shadow_SacrificialShield move=Map_01 layout=Map_01 arrange=Map_01 add=Gem_Pearl_03 import=Book_09 share=Note_06 tour=Map_01 back=Map_01 next=Map_01 keys=Key_14 bindings=Key_14 plan=Book_09 look=Gem_Pearl_03 theme=Gem_Pearl_03 general=Gear_01 settings=Gear_01 options=Gear_01 cards=Note_06 tooltips=Note_05 dev=Wrench_01 debug=Wrench_01 test=Spyglass_02 find=Spyglass_02 measure=Spyglass_02 read=Spyglass_02 memory=Gear_01 cpu=Gear_01 fps=Gear_01 fold=Map_01 lower=Gear_01 draw=Gem_Pearl_03 done=Spell_ChargePositive finished=Spell_ChargePositive complete=Spell_ChargePositive cancel=Spell_ChargeNegative all=Bag_10 full=Bag_10 lab=Spyglass_02 setup=Gear_01 run=Spell_ChargePositive stop=Spell_ChargeNegative select=Gem_Pearl_03 set=Gear_01 default=Gear_01 sort=Map_01 sections=Map_01 rows=Map_01 sets=Gear_01 char=Gem_Pearl_03 track=Spyglass_02 learn=Book_09 preview=Spyglass_02 key=Key_14 session=PocketWatch_01 party=Gem_Pearl_03 arrow=Map_01 use=Gear_01 area=Map_01 turn=Gear_01 return=Note_06 got=Spell_ChargePositive remind=PocketWatch_01 later=PocketWatch_01 asking=Spell_ChargeNegative now=Spell_ChargeNegative needs=Spyglass_02 retest=Spell_Nature_TimeStop todo=Note_05 new=Note_05 centre=Map_01 spot=Map_01 content=Book_09 blizzard=Gear_01 hidden=Spyglass_02 detect=Spyglass_02 down=Map_01 up=Map_01 used=Spell_ChargePositive item=Bag_10 count=Bag_10 buff=Gem_Pearl_03 anywhere=Map_01 where=Map_01 who=Gem_Pearl_03 comment=Note_01 box=Bag_10 picture=Gem_Pearl_03 history=Book_09 guide=Book_09 report=Note_05 load=Gear_01 list=Book_09 show=Spyglass_02 hide=Spell_ChargeNegative on=Spell_ChargePositive looks=Gem_Pearl_03 dock=Map_01 nameplates=Map_01 combat=Gear_01 text=Note_05 professions=Book_09 automation=Gear_01 features=Gear_01"
 local ikMap
 local function icoFor(label)
-  if not ikMap then ikMap = {}; for w, p in IK:gmatch("(%a+)=(%S+)") do ikMap[w] = "Interface\\Icons\\" .. (p:find("^Spell_") and "" or "INV_Misc_") .. p end end
+  if not ikMap then ikMap = {}; for w, p in IK:gmatch("(%a+)=(%S+)") do ikMap[w] = "Interface\\Icons\\" .. ((p:find("^Spell_") or p:find("^Ability_") or p:find("^Trade_") or p:find("^INV_")) and "" or "INV_Misc_") .. p end end
   for w in tostring(label):lower():gmatch("%a+") do if ikMap[w] then return ikMap[w] end end
 end
 -- W.FitButton(b, minW, pad): a button as wide as its label at its full font size (beta457: "Mo..." on the title bar in Prism). Out of combat only for secure buttons.
@@ -267,7 +267,7 @@ function W.Button(parent, label, onClick, w, h)
   end
   b.place = place; pcall(place, b)
   b:HookScript("OnSizeChanged", place); b:HookScript("OnShow", place)
-  b:HookScript("OnShow", place)
+  b:HookScript("OnShow", function(s) place(s); if not s.onScreen and not s.flat then s.onScreen = true; if s.paint then pcall(s.paint, s, s.hot) end end end)
   local function paint(s, hot)
     local r, g, bl
     local P = ns.Theme.Prism()
@@ -299,15 +299,21 @@ function W.Button(parent, label, onClick, w, h)
   paint = function(s, hot)
     paint0(s, hot)
     local lit = hot or s.primary or (s.sel and not s.custom)      -- 5.0.779: a picked button (a tab, a choice) stays lit, with the accent line along its foot
-    if lit and not s.sheen then
+    -- 5.0.828: a button that is on screen has a soft light from the top all the time (made when it is first shown, so a closed window costs nothing); a picked one glows in the accent colour
+    local calm = not lit and s.onScreen and not s.flat
+    if (lit or calm) and not s.sheen then
       s.sheen = s:CreateTexture(nil, "ARTWORK", nil, -1); s.sheen:SetPoint("TOPLEFT", 3, -2); s.sheen:SetPoint("TOPRIGHT", -3, -2)
       s.foot = s:CreateTexture(nil, "ARTWORK", nil, -1); s.foot:SetPoint("BOTTOMLEFT", 5, 1); s.foot:SetPoint("BOTTOMRIGHT", -5, 1); s.foot:SetHeight(1)
     end
     if s.sheen then
       local h0 = tonumber((s:GetHeight())) or 20
-      if lit and h0 >= 14 then
+      if calm and h0 >= 14 then
+        s.sheen:SetHeight(math.max(4, math.floor(h0 * .55))); W.Grad(s.sheen, "V", 1, 1, 1, 0, 1, 1, 1, s.custom and .14 or .085); s.sheen:Show(); s.foot:SetColorTexture(0, 0, 0, .28); s.foot:Show()
+      elseif lit and h0 >= 14 then
         s.sheen:SetHeight(math.max(4, math.floor(h0 * .5))); W.Grad(s.sheen, "V", 1, 1, 1, 0, 1, 1, 1, s.down and .04 or (hot and .13 or (s.sel and not s.custom and not s.primary) and .06 or .08)); s.sheen:Show()
-        local ar, ag, ab = ns.Theme.C("accent"); s.foot:SetColorTexture(ar, ag, ab, s.primary and 0 or (s.sel and not s.custom) and 1 or .85); s.foot:Show()
+        local ar, ag, ab = ns.Theme.C("accent")
+        if s.sel and not s.custom and not s.primary then s.sheen:SetHeight(h0 - 4); W.Grad(s.sheen, "V", ar, ag, ab, .30, ar, ag, ab, .04) end
+        s.foot:SetColorTexture(ar, ag, ab, s.primary and 0 or (s.sel and not s.custom) and 1 or .85); s.foot:Show()
       else s.sheen:Hide(); s.foot:Hide() end
     end
   end
@@ -338,6 +344,65 @@ function W.Button(parent, label, onClick, w, h)
   function b:SetSelected(on) self.sel = on and true or nil; paint(self, self.hot) end
   return b
 end
+
+-- 5.0.828 the one look for rows in Mentor's own lists. W.Dress(row, { i, head, rgb, edge, glow, meter }):
+-- head: a band in the colour (or the accent) that fades to the right, with a bar and a rule. A row: every second one a soft stripe; edge: a coloured bar at the left;
+-- glow: a wash in that colour (the row that matters now); meter: 0-1, a soft bar behind the text, as long as its share. Rows with the mouse on light up in the accent colour.
+function W.Dress(r, o)
+  local d = r.am5dr
+  if not d then
+    d = {}; r.am5dr = d
+    d.wash = r:CreateTexture(nil, "BACKGROUND", nil, 1); d.wash:SetPoint("TOPLEFT", 0, -1); d.wash:SetPoint("BOTTOMRIGHT", 0, 1)
+    d.bar = r:CreateTexture(nil, "ARTWORK", nil, 1); d.bar:SetWidth(3); d.bar:SetPoint("TOPLEFT", 0, -1); d.bar:SetPoint("BOTTOMLEFT", 0, 1)
+    d.rule = r:CreateTexture(nil, "BORDER"); d.rule:SetHeight(1); d.rule:SetPoint("BOTTOMLEFT", 2, 0); d.rule:SetPoint("BOTTOMRIGHT", -2, 0)
+    d.met = r:CreateTexture(nil, "BACKGROUND", nil, 2); d.met:SetPoint("TOPLEFT", 0, -1); d.met:SetPoint("BOTTOMLEFT", 0, 1)
+    d.hl = r:CreateTexture(nil, "BACKGROUND", nil, 3); d.hl:SetPoint("TOPLEFT", 0, -1); d.hl:SetPoint("BOTTOMRIGHT", 0, 1); d.hl:Hide()
+    if r.HookScript then
+      r:HookScript("OnEnter", function() if not d.head then local x, y, z = ns.Theme.C("accent"); W.Grad(d.hl, "H", x, y, z, .24, x, y, z, .02); d.hl:Show() end end)
+      r:HookScript("OnLeave", function() d.hl:Hide() end)
+    end
+  end
+  local c = o.rgb or { ns.Theme.C("accent") }
+  d.head = o.head and true or nil; d.rule:SetShown(d.head ~= nil); d.bar:SetShown(o.head or o.edge ~= nil); d.met:Hide()
+  if o.head then
+    W.Grad(d.wash, "H", c[1], c[2], c[3], .28, c[1], c[2], c[3], 0); d.wash:Show(); W.Grad(d.rule, "H", c[1], c[2], c[3], .7, c[1], c[2], c[3], 0); d.bar:SetColorTexture(c[1], c[2], c[3], 1)
+  else
+    if o.glow then local g = o.glow; W.Grad(d.wash, "H", g[1], g[2], g[3], .34, g[1], g[2], g[3], .03); d.wash:Show()
+    elseif (o.i or 0) % 2 == 0 then W.Grad(d.wash, "H", 1, 1, 1, .06, 1, 1, 1, .012); d.wash:Show() else d.wash:Hide() end
+    if o.edge then d.bar:SetColorTexture(o.edge[1], o.edge[2], o.edge[3], 1) end
+    if o.meter then
+      local m = o.edge or c; d.met:SetWidth(math.max(2, (tonumber(r:GetWidth()) or 300) * math.max(0, math.min(1, o.meter)))); W.Grad(d.met, "H", m[1], m[2], m[3], .05, m[1], m[2], m[3], .30); d.met:Show()
+    end
+  end
+end
+-- small squares for ranks: n of max filled in the colour. Drawn from the right edge x of the row
+function W.Pips(r, x, n, max, c)
+  local p = r.am5pips; if not p then p = {}; r.am5pips = p end
+  for i = 1, math.max(#p, max) do
+    local t = p[i]; if not t and i <= max then t = { b = r:CreateTexture(nil, "ARTWORK", nil, 1), f = r:CreateTexture(nil, "ARTWORK", nil, 2) }; p[i] = t; t.b:SetSize(9, 9); t.f:SetSize(7, 7); t.f:SetPoint("CENTER", t.b) end
+    if t then
+      if i <= max then
+        t.b:ClearAllPoints(); t.b:SetPoint("LEFT", r, "LEFT", x + (i - 1) * 11, 0); t.b:SetColorTexture(c[1] * .6, c[2] * .6, c[3] * .6, .9); t.b:Show()
+        if i <= n then t.f:SetColorTexture(c[1], c[2], c[3], 1) else t.f:SetColorTexture(.06, .065, .09, 1) end t.f:Show()
+      else t.b:Hide(); t.f:Hide() end
+    end
+  end
+end
+-- the banner of a window of Mentor's own (100 px kept free at win.headTop): see PL.Hero
+function W.Banner(win, spec)
+  if not (win and win.body and type(spec) == "table") then return end
+  if not ns.PageList and ns.Load then pcall(ns.Load, "ui") end
+  local PLs = ns.PageList; if not (PLs and PLs.Hero) then return end
+  local hh = win.lwHero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.lwHero = hh
+    win:HookScript("OnSizeChanged", function(s2) if s2.lwSpec and not s2.lwBusy then s2.lwBusy = true; pcall(W.Banner, s2, s2.lwSpec); s2.lwBusy = nil end end) end      -- a window that fits itself to its lines takes its banner along
+  win.lwSpec = spec
+  local w = math.max(300, (tonumber(win:GetWidth()) or 500) - 24)
+  hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); hh:SetSize(w, 94); hh:Show()
+  pcall(PLs.Hero, hh, spec, w, spec.tint)
+end
+W.ClassIcon = function(c) return type(c) == "string" and #c > 2 and ("Interface\\Icons\\ClassIcon_" .. c:sub(1, 1):upper() .. c:sub(2):lower()) or nil end
+W.ClassRGB = function(c) local k = type(c) == "string" and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c:upper()]; return k and { k.r or 1, k.g or 1, k.b or 1 } or nil end
+W.IcoFor = icoFor
 
 -- windows must not overlap: a window with no saved position opens in the first free spot (scan from the top left); a moved window keeps its place
 W.all = W.all or {}

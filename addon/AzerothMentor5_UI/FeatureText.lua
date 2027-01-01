@@ -116,6 +116,11 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "autoask", 828, {}, "Automatic: a card with a picture and a switch for each thing Mentor does by itself" },
+    { "history", 828, {}, "History: cards in class colours and shorter tab names" },
+    { "combat", 828, {}, "Combat: a new look with a banner, damage bars and class pictures" },
+    { "party", 828, {}, "Party: a new look with a banner and class colours" },
+    { "talents", 828, {}, "Talents: a new look with your progress and rank squares" },
     { "ledger", 827, {}, "Gold ledger: a new look with a class banner, big number tiles and pictures" },
     { "stones", 825, { "cds", "times" }, "Stones bar: cooldowns and time left on the icons" },
     { "eatbar", 824, { "barAlpha", "barMini", "barNote" }, "Eating and drinking bar: a cogwheel with its options" },
@@ -295,4 +300,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.827"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.828"      -- the version of these files (Core/Lazy.lua: Disk)

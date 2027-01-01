@@ -221,7 +221,7 @@ function C.OnLogin()
 
 -- ---------- the window ----------
 local win
-local ROWS, RH = 16, 22
+local ROWS, RH = 14, 23
 local TABS = { { "fights", "Fights" }, { "deaths", "Deaths" }, { "pvp", "Killed you" }, { "seen", "Seen" }, { "group", "Compare" } }
 local view, off = "fights", 0
 local function ago(t) local s = stamp() - (t or 0); if s < 90 then return "just now" elseif s < 5400 then return math.floor(s / 60) .. " min ago" elseif s < 172800 then return math.floor(s / 3600) .. " h ago" end return math.floor(s / 86400) .. " d ago" end
@@ -244,7 +244,7 @@ local function groupLines(out)
   if not pick then for _, e in ipairs(g.list) do if not e.me and mine and e.cls == mine.cls then pick = e; break end end end
   if not pick then for _, e in ipairs(g.list) do if not e.me then pick = e; break end end end
   for _, e in ipairs(g.list) do
-    out[#out + 1] = { ("|cff%s%s|r%s"):format(classHex(e.cls), e.name, e == pick and "  |cffffd100<|r" or ""), ("%s damage   %d%%%s"):format(n(e.done), g.total > 0 and e.done / g.total * 100 + .5 or 0, e.ps and ("   %.0f a second"):format(e.ps) or ""), go = not e.me and function() versus = e.name end or nil }
+    out[#out + 1] = { ("|cff%s%s|r%s"):format(classHex(e.cls), e.name, e == pick and "  |cffffd100<|r" or ""), ("%s damage   %d%%%s"):format(n(e.done), g.total > 0 and e.done / g.total * 100 + .5 or 0, e.ps and ("   %.0f a second"):format(e.ps) or ""), go = not e.me and function() versus = e.name end or nil, icon = W.ClassIcon(e.cls), edge = W.ClassRGB(e.cls), meter = g.total > 0 and g.list[1] and e.done / math.max(1, g.list[1].done) or nil }
   end
   if not (pick and mine) then return end
   local rows, say = C.Versus(g, pick.name); if not rows then return end
@@ -264,10 +264,16 @@ end
 function C.Lines()
   local d, out = db(), {}
   if view == "fights" then
-    for _, f in ipairs(d.fights) do out[#out + 1] = { (f.died and "|cffff6060" or "|cffffffff") .. (f.zone or "?") .. "|r", ("%s  %d enem%s  low %s  %s"):format(dur(f.dur), f.n or 0, (f.n or 0) == 1 and "y" or "ies", f.minHp and (math.floor(f.minHp * 100 + .5) .. "%") or "?", ago(f.t)) .. ((f.done or f.taken) and ("  dmg " .. (f.done and math.floor(f.done) or "?") .. " taken " .. (f.taken and math.floor(f.taken) or "?")) or "") } end
+    local top = 1; for _, f in ipairs(d.fights) do top = math.max(top, f.done or 0) end
+    for _, f in ipairs(d.fights) do
+      local t = { dur(f.dur) }; if (f.n or 0) > 0 then t[#t + 1] = f.n .. (f.n == 1 and " enemy" or " enemies") end
+      if f.minHp then local p = math.floor(f.minHp * 100 + .5); t[#t + 1] = (p < 25 and "|cffff6060low " or p < 50 and "|cffffb84dlow " or "|cff8fd99clow ") .. p .. "%|r" end
+      if f.done then t[#t + 1] = "|cffffd27adealt " .. math.floor(f.done) .. "|r" end; if f.taken then t[#t + 1] = "taken " .. math.floor(f.taken) end; t[#t + 1] = "|cff8a8d98" .. ago(f.t) .. "|r"
+      out[#out + 1] = { (f.died and "|cffff6060" or "|cffffffff") .. (f.zone or "?") .. "|r", table.concat(t, "   "), icon = f.died and "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" or "Interface\\Icons\\Ability_DualWield", edge = f.died and { 1, .38, .36 } or { 1, .72, .3 }, meter = (f.done or 0) / top }
+    end
   elseif view == "group" then groupLines(out)
   elseif view == "deaths" then
-    for _, x in ipairs(d.deaths) do out[#out + 1] = { ("|cffff6060%s|r%s"):format(x.killer or "Unknown", x.player and " (player)" or ""), ("%s  level %s  %s"):format(x.zone or "?", tostring(x.level or "?"), ago(x.t)) } end
+    for _, x in ipairs(d.deaths) do out[#out + 1] = { ("|cffff6060%s|r%s"):format(x.killer or "Unknown", x.player and " (player)" or ""), ("%s   level %s   |cff8a8d98%s|r"):format(x.zone or "?", tostring(x.level or "?"), ago(x.t)), icon = "Interface\\Icons\\" .. (x.player and "INV_BannerPVP_01" or "INV_Misc_Bone_HumanSkull_01"), edge = { 1, .38, .36 } } end
   elseif view == "seen" then
     local list = {}
     for nm, e in pairs((AzerothMentor5DB.m and AzerothMentor5DB.m.enemySeen) or {}) do if type(e) == "table" then list[#list + 1] = { nm = nm, e = e } end end
@@ -277,7 +283,7 @@ function C.Lines()
       local col = e.cls and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[e.cls]
       local hex = col and ("%02x%02x%02x"):format(math.floor((col.r or 1) * 255 + .5), math.floor((col.g or 1) * 255 + .5), math.floor((col.b or 1) * 255 + .5)) or "ffffff"
       local lvl = tonumber(e.level) and tonumber(e.level) > 0 and (" |cffc8c8c8" .. math.floor(tonumber(e.level)) .. "|r") or ""      -- their level, from the last time you saw them
-      out[#out + 1] = { ("|cff%s%s|r%s %s"):format(hex, x.nm, lvl, e.cls and (_G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[e.cls] or e.cls) or ""), ("seen %d time%s  %s  %s"):format(e.n or 1, (e.n or 1) == 1 and "" or "s", ago(e.last), e.zone or "") .. ((ns.History and ns.History.KDText and select(2, pcall(ns.History.KDText, x.nm)) and ("  " .. (select(2, pcall(ns.History.KDText, x.nm)) or ""))) or "") }
+      out[#out + 1] = { ("|cff%s%s|r%s %s"):format(hex, x.nm, lvl, e.cls and (_G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[e.cls] or e.cls) or ""), ("seen %d time%s  %s  %s"):format(e.n or 1, (e.n or 1) == 1 and "" or "s", ago(e.last), e.zone or "") .. ((ns.History and ns.History.KDText and select(2, pcall(ns.History.KDText, x.nm)) and ("  " .. (select(2, pcall(ns.History.KDText, x.nm)) or ""))) or ""), icon = W.ClassIcon(e.cls), edge = W.ClassRGB(e.cls) or { .6, .62, .7 }, meter = (e.n or 1) / math.max(1, list[1].e.n or 1) }
     end
   else
     local list = {}; for _, e in pairs(d.pvp) do if type(e) == "table" and not e.demo then list[#list + 1] = e end end
@@ -296,14 +302,32 @@ function C.Lines()
       if get("k_faction") and e.faction then parts[#parts + 1] = tostring(e.faction) end
       if get("k_zone") and e.zone then parts[#parts + 1] = e.zone end
       if get("k_ago") then parts[#parts + 1] = ago(e.last) end
-      out[#out + 1] = { ("|cffff6060%s|r %s"):format(e.name or "?", e.class and (_G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[e.class] or e.class) or ""), table.concat(parts, "   ") }
+      out[#out + 1] = { ("|cffff6060%s|r %s"):format(e.name or "?", e.class and (_G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[e.class] or e.class) or ""), table.concat(parts, "   "), icon = W.ClassIcon(e.class), edge = W.ClassRGB(e.class) or { 1, .38, .36 } }
     end
   end
   return out
 end
+-- the banner over the list: what this tab holds, in numbers
+function C.Top(f, lines)
+  local d = db(); local s, t = {}, #lines
+  local function chip(l, v, c, a, b) s[#s + 1] = { l, tostring(v), c, { a, b } } end
+  local G, R, O = { .4, .9, .5 }, { 1, .42, .4 }, { 1, .78, .3 }
+  local spec = { icon = "Interface\\Icons\\Ability_DualWield", tint = { 1, .55, .35 }, chips = s }
+  if view == "fights" then
+    local died, dmg, sec = 0, 0, 0; for _, x in ipairs(d.fights) do if x.died then died = died + 1 end if x.done and (x.dur or 0) > 0 then dmg = dmg + x.done; sec = sec + x.dur end end
+    spec.a = t .. (t == 1 and " fight" or " fights"); spec.b = t > 0 and "Newest first" or "None yet"
+    if t > 0 then chip("Won", t - died, G, "Won", "Fights you walked away from."); chip("Died", died, R, "Died", "Fights that killed you."); if sec > 0 then chip("A second", ("%.0f"):format(dmg / sec), O, "Damage a second", "Your damage in these fights, for each second of fighting.") end end
+  elseif view == "deaths" then spec.icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"; spec.tint = R; spec.a = t .. (t == 1 and " death" or " deaths"); spec.b = "Who or what got you"
+    local pl = 0; for _, x in ipairs(d.deaths) do if x.player then pl = pl + 1 end end; if t > 0 then chip("Players", pl, { .85, .5, .95 }, "Players", "Deaths by another player."); chip("Creatures", t - pl, O, "Creatures", "Deaths by a creature or a fall.") end
+  elseif view == "seen" then spec.icon = "Interface\\Icons\\INV_Misc_Spyglass_02"; spec.tint = { .45, .7, 1 }; spec.a = t .. (t == 1 and " enemy" or " enemies"); spec.b = "Enemy players you have met"
+  elseif view == "pvp" then spec.icon = "Interface\\Icons\\INV_BannerPVP_01"; spec.tint = { .85, .5, .95 }; spec.a = t .. (t == 1 and " player" or " players"); spec.b = "They killed you"
+    local k, e2 = 0, 0; for _, e in pairs(d.pvp) do if type(e) == "table" and not e.demo then k = k + (e.kills or 0); e2 = e2 + (e.deaths or 0) end end; if t > 0 then chip("You got", k, G, "You got", "How often you killed these players."); chip("They got", e2, R, "They got", "How often they killed you.") end
+  else spec.icon = "Interface\\Icons\\INV_Scroll_03"; spec.tint = { .5, .75, 1 }; spec.a = "Compare"; spec.b = "You next to your group" end
+  W.Banner(f, spec)
+end
 function C.Paint()
   local f = win; if not (f and f:IsShown()) then return end
-  local lines = C.Lines(); off = math.max(0, math.min(off, math.max(0, #lines - ROWS)))
+  local lines = C.Lines(); off = math.max(0, math.min(off, math.max(0, #lines - ROWS))); C.Top(f, lines)
   for _, b in ipairs(f.tabs) do b:SetSelected(b.key == view) end
   -- the window is as wide as its text: the first column as wide as its longest name, the second as its longest line (the window's Auto-fit option turns this off)
   if not f.measure then f.measure = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.measure:SetWordWrap(false); f.measure:Hide() end
@@ -313,11 +337,12 @@ function C.Paint()
     f.measure:SetWidth(0); f.measure:SetText(e[1]); local wa = tonumber(f.measure:GetStringWidth()) or 0; if wa > ma then ma = wa end
     f.measure:SetText(e[2]); local wb = tonumber(f.measure:GetStringWidth()) or 0; if wb > mb then mb = wb end
   end
+  local pad = 6; for _, e in ipairs(lines) do if e.icon then pad = 32 end end
   local colA = math.max(110, math.ceil(ma) + 10)
-  f.fitWidth = math.max(420, math.min(900, colA + math.ceil(mb) + 52))
-  for i = 1, ROWS do local r = f.rows[i]; r.a:SetWidth(colA); r.b:ClearAllPoints(); r.b:SetPoint("LEFT", colA + 14, 0); r.b:SetPoint("RIGHT", -4, 0) end
+  f.fitWidth = math.max(420, math.min(900, colA + math.ceil(mb) + 52 + pad))
+  for i = 1, ROWS do local r = f.rows[i]; r.a:SetWidth(colA); r.a:ClearAllPoints(); r.a:SetPoint("LEFT", pad, 0); r.b:ClearAllPoints(); r.b:SetPoint("LEFT", colA + 8 + pad, 0); r.b:SetPoint("RIGHT", -4, 0) end
   f:Apply()
-  for i = 1, ROWS do local r, e = f.rows[i], lines[off + i]; r.go = e and e.go; r:EnableMouse(r.go ~= nil); if e then r:Show(); r.a:SetText(e[1]); r.b:SetText(e[2]); r.bg:SetAlpha((i % 2 == 0) and .05 or 0) else r:Hide() end end
+  for i = 1, ROWS do local r, e = f.rows[i], lines[off + i]; r.go = e and e.go; r:EnableMouse(r.go ~= nil); if e then r:Show(); r.a:SetText(e[1]); r.b:SetText(e[2]); r.ic:SetShown(e.icon ~= nil); if e.icon then r.ic:SetTexture(e.icon) end; W.Dress(r, { i = off + i, edge = e.edge, meter = e.meter }) else r:Hide() end end
   f.copy:SetShown(view == "group"); f.empty:SetShown(#lines == 0); f.empty:SetText(view == "pvp" and "No player has killed you yet." or view == "seen" and "No enemy player seen yet. Switch on History in Enemy alerts." or "Nothing recorded yet.")
   f.count:SetText(("%d-%d of %d"):format(#lines > 0 and off + 1 or 0, math.min(#lines, off + ROWS), #lines))
 end
@@ -326,13 +351,14 @@ local oldDirty = C.Dirty; function C.Dirty() oldDirty(); C.Dirty_() end
 function C.Open(tab)
   if tab then view = tab; off = 0 end
   if not win then
-    local f = W.New({ key = "combat", title = "Combat", w = 620, h = 100 + ROWS * RH + 30 }); win = f; f.rows, f.tabs = {}, {}
+    local f = W.New({ key = "combat", title = "Combat", w = 620, h = 200 + ROWS * RH + 30 }); win = f; f.headTop = 26; f.rows, f.tabs = {}, {}
     f.fitW = function(self) return self.fitWidth end
     for i, t in ipairs(TABS) do
       local b = W.Button(f.body, t[2], function() view = t[1]; off = 0; C.Paint() end, 90, 20); b.key = t[1]; b:SetPoint("TOPLEFT", (i - 1) * 94, 0); f.tabs[i] = b
     end
     for i = 1, ROWS do
-      local r = CreateFrame("Frame", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -28 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
+      local r = CreateFrame("Frame", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -128 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
+      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(17, 17); r.ic:SetPoint("LEFT", 8, 0); r.ic:SetTexCoord(.08, .92, .08, .92)
       r.bg = W.fill(r, "BACKGROUND", { 1, 1, 1 }, 0); r.bg:SetAllPoints()
       r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetPoint("LEFT", 6, 0); r.a:SetWidth(170); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
       r.b = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.b:SetPoint("LEFT", 182, 0); r.b:SetPoint("RIGHT", -4, 0); r.b:SetJustifyH("LEFT"); r.b:SetWordWrap(false)
@@ -340,7 +366,7 @@ function C.Open(tab)
       f.rows[i] = r
     end
     f.copy = W.Button(f.body, "Copy", function() if ns.Load("tools") and ns.TestWin then ns.TestWin.Copy(C.CompareText()) end end, 70, 20); f.copy:SetPoint("BOTTOMRIGHT", -4, 2)
-    f.empty = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.empty:SetPoint("TOPLEFT", 8, -36)
+    f.empty = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.empty:SetPoint("TOPLEFT", 8, -138)
     f.count = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.count:SetPoint("BOTTOMLEFT", 2, 6)
     f:EnableMouseWheel(true); f:SetScript("OnMouseWheel", function(_, d) off = math.max(0, off - d * 3); C.Paint() end)
   end
@@ -376,4 +402,4 @@ S.Define("combat", {
   { key = "every", default = 90, kind = "choice", label = "Repeat", tip = "Warn again for the same player after (seconds). How long before the same player can set off another card.", choices = { { 30, "30" }, { 90, "90" }, { 300, "300" } }, tab = "Killed you" },
 })
 ns.Mark("Combat/Combat")
-AzerothMentor5NS.disk = "5.0.827"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.828"      -- the version of these files (Core/Lazy.lua: Disk)

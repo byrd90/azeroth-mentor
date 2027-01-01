@@ -688,8 +688,8 @@ function Lg.PaintCmp()
   local sameFirst = R.A and R.B and first(R.A.name) == first(R.B.name)      -- "Byrds Warlock" against "Byrds Paladin": the second word tells them apart
   local function short(n) return sameFirst and tostring(n or ""):match("%s(%S+)$") or first(n) end
   local function player(x, w, c, which, r, g, b)
-    ovR(x, 0, w, 44, .105, .11, .15, 1); ovT(x, 0, 4, 44, r, g, b, 1)
-    local ic = icon(c.class); if ic then ovT(x + 12, 9, 26, 26, 0, 0, 0, 1, ic) end
+    ovR(x, 0, w, 44, .09 + r * .05, .095 + g * .05, .13 + b * .05, 1); ovG("wash", x + 3, 3, w - 6, 38, "H", r, g, b, .42, r, g, b, .04); ovG("wash", x + 6, 1, w - 12, 2, "H", r, g, b, 1, r, g, b, .1)
+    local ic = icon(c.class); if ic then pic(x + 9, 7, 30, ic, r, g, b) end
     ovF("GameFontNormalLarge", x + 46, 5, w - 84, "LEFT", r, g, b):SetText(short(c.name))
     ovF("GameFontDisableSmall", x + 46, 25, w - 84, "LEFT"):SetText((c.level and ("Level " .. c.level .. "  ") or "") .. (c.class or "") .. (c.peak and ("  -  peak " .. coins(c.peak, true)) or ""))
     ovR(x + w - 28, 11, 22, 22, .16, .17, .23, 1); ovF("GameFontHighlight", x + w - 28, 15, 22, "CENTER"):SetText("<")
@@ -704,14 +704,14 @@ function Lg.PaintCmp()
   ovF("GameFontHighlight", 0, 52, 250, "LEFT", ar, ag, ab):SetText(R.wa .. " ahead")
   ovF("GameFontDisableSmall", 250, 54, 248, "CENTER"):SetText(R.tie .. " tied")
   ovF("GameFontHighlight", 498, 52, 250, "RIGHT", br, bg, bb):SetText(R.wb .. " ahead")
-  ovT(0, 70, W, 8, 1, 1, 1, .09)
+  ovP("chip", 0, 69, W, 10):SetColorTexture(.05, .055, .08, 1)
   local wa = math.floor(W * R.wa / total); local wb = math.floor(W * R.wb / total)
-  if wa > 0 then ovT(0, 70, wa, 8, ar, ag, ab, .95) end
-  if wb > 0 then ovT(W - wb, 70, wb, 8, br, bg, bb, .95) end
+  if wa > 0 then ovG("fill", 1, 70, math.max(1, wa - 2), 8, "V", ar * .5, ag * .5, ab * .5, 1, ar, ag, ab, 1) end
+  if wb > 0 then ovG("fill", W - wb + 1, 70, math.max(1, wb - 2), 8, "V", br * .5, bg * .5, bb * .5, 1, br, bg, bb, 1) end
   -- toolbar
   local d = db()
   local function button(x, w, label, tip, fn)
-    ovR(x, 86, w, 20, .16, .17, .23, 1); ovF("GameFontHighlightSmall", x, 90, w, "CENTER"):SetText(label); ovB(x, 86, w, 20, { tip = tip, click = fn })
+    ovR(x, 86, w, 20, .16, .17, .23, 1); ovG("wash", x + 4, 88, w - 8, 9, "V", 1, 1, 1, 0, 1, 1, 1, .09); ovF("GameFontHighlightSmall", x, 90, w, "CENTER"):SetText(label); ovB(x, 86, w, 20, { tip = tip, click = fn })
   end
   button(0, 110, "Swap sides", { "Swap sides", "Put the left character on the right and the other way round." }, function() Lg.cmpA, Lg.cmpB = R.gb, R.ga; Lg.Paint() end)
   button(118, 170, "Differences only: " .. (d.cmpDiff and "on" or "off"), { "Differences only", "Hide every row where both characters have the same number." }, function() d.cmpDiff = not d.cmpDiff; Lg.Paint() end)
@@ -775,9 +775,11 @@ local function pageSaved()
     return (a.name or x.k) < (b.name or y.k)
   end)
   local cur = Lg.view or Lg.myGuid
+  local top = 1; for _, e in ipairs(arr) do top = math.max(top, so == "total" and (e.c.total or 0) or so == "level" and (e.c.level or 0) or (e.c.peak or 0)) end
+  if #arr > 0 then out[1] = { a = #arr .. " characters, by " .. SORTS[so]:lower(), head = true } end
   for _, e in ipairs(arr) do
     local c = e.c
-    out[#out + 1] = { a = ("%s  |cff9a9da8%s|r"):format(c.name or e.k, c.level and ("L" .. c.level) or ""), b = (c.peak and ("peak " .. coins(c.peak, true)) or "no statistics") .. "   |cff9a9da8" .. ago(c.seen) .. "|r", icon = icon(c.class), sel = (e.k == cur),
+    out[#out + 1] = { a = ("%s  |cff9a9da8%s|r"):format(c.name or e.k, c.level and ("L" .. c.level) or ""), b = (c.peak and ("|cffb8bcc8peak|r " .. coins(c.peak)) or "no statistics") .. "   |cff9a9da8" .. ago(c.seen) .. "|r", icon = icon(c.class), sel = (e.k == cur), accent = ns.Window.ClassRGB(c.class), right = true, meter = { (so == "total" and (c.total or 0) or so == "level" and (c.level or 0) or (c.peak or 0)) / top, ns.Window.ClassRGB(c.class) },
       tip = { c.name or e.k, "Click to open this character's numbers. Right-click to compare with you. Sorted by: " .. SORTS[so] .. " (the Sort button changes it)." }, click = function() Lg.view = e.k; win.tab = "sum"; win.off = 0; Lg.Paint() end, rclick = function() Lg.cmpA = Lg.myGuid; Lg.cmpB = e.k; win.tab = "cmp"; win.off = 0; Lg.Paint() end }
   end
   local g, c = viewed()

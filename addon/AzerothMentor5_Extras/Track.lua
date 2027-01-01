@@ -120,9 +120,9 @@ function T.Paint()
     if not r then
       r = CreateFrame("Frame", nil, f.body); r:SetHeight(34); r:EnableMouse(true)
       r.bg = W.fill(r, "BACKGROUND", "btn"); r.bg:SetAllPoints()
-      r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(24, 24); r.icon:SetPoint("LEFT", 4, 0)
-      r.name = W.text(r, "GameFontHighlight", "text"); r.name:SetPoint("TOPLEFT", 34, -4); r.name:SetWidth(250); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
-      r.src = W.text(r, "GameFontHighlightSmall", "dim"); r.src:SetPoint("BOTTOMLEFT", 34, 4); r.src:SetWidth(250); r.src:SetJustifyH("LEFT"); r.src:SetWordWrap(false)
+      r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(24, 24); r.icon:SetPoint("LEFT", 7, 0); r.icon:SetTexCoord(.08, .92, .08, .92)
+      r.name = W.text(r, "GameFontHighlight", "text"); r.name:SetPoint("TOPLEFT", 38, -4); r.name:SetWidth(250); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+      r.src = W.text(r, "GameFontHighlightSmall", "dim"); r.src:SetPoint("BOTTOMLEFT", 38, 4); r.src:SetWidth(250); r.src:SetJustifyH("LEFT"); r.src:SetWordWrap(false)
       r.x = W.Button(r, "Stop", function(s) T.Set(s:GetParent().item, false) end, 44, 20); r.x:SetPoint("RIGHT", -4, 0)
       r:SetScript("OnEnter", function(s) if GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(s.item or "", 1, 1, 1)
         local src = T.Sources(s.item); if #src == 0 then GameTooltip:AddLine("No mob is known to drop this yet. Loot some and Mentor learns it.", .8, .8, .8, true) end
@@ -133,6 +133,7 @@ function T.Paint()
     r.item = item
     local _, _, q, _, _, _, _, _, _, tex = A.Safe(ns.Api.Old.GetItemInfo, item)
     local col = q and _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q]
+    r.bg:SetAlpha(.4); W.Dress(r, { i = i, edge = col and { col.r, col.g, col.b } or { .6, .62, .7 }, glow = col and { col.r * .6, col.g * .6, col.b * .6 } or nil })
     r.icon:SetTexture(tex or 134400); r.name:SetText((col and col.hex or "") .. item .. (col and "|r" or ""))
     local src = T.Sources(item); local parts = {}
     for j = 1, math.min(#src, 3) do parts[#parts + 1] = ("%s %d%%"):format(src[j][1], src[j][2]) end
@@ -141,13 +142,13 @@ function T.Paint()
   end
   for i = #list + 1, #f.rows do f.rows[i]:Hide() end
   f.none:SetText(#list == 0 and "Nothing tracked. Pick up an item from your bags and click Track the item on my cursor." or "")
-  f.fullH = 40 + math.max(y, 20) + 30; f:Apply()
+  f.fullH = 40 + math.max(y, 34) + 30; f:Apply()
 end
 function T.Open()
   if not ns.Modules.IsOn("track") then return end
   if not win then
     win = W.New({ key = "track", title = "Tracked materials", w = 380, h = 200 })
-    win.none = W.text(win.body, "GameFontHighlightSmall", "dim"); win.none:SetPoint("TOPLEFT", 0, 0); win.none:SetWidth(360); win.none:SetJustifyH("LEFT")
+    win.none = W.text(win.body, "GameFontHighlightSmall", "dim"); win.none:SetPoint("TOPLEFT", 4, -2); win.none:SetWidth(340); win.none:SetJustifyH("LEFT")
     win.add = W.Button(win.body, "Track the item on my cursor", function() if not T.AddCursorItem() then if ns.Say then ns.Say("Pick an item up from your bags first, then click this.") end end end, 190, 22)
     win.add:SetPoint("BOTTOMLEFT", 0, 0)
   end

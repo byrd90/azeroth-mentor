@@ -246,7 +246,7 @@ ns.Tips.Want("unit", "partynote")
 
 -- ---------- the window ----------
 local win
-local ROWS, RH = 16, 24
+local ROWS, RH = 14, 24
 local off = 0
 local function classColor(tok) local c = tok and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[tok]; if c then return ("|cff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255) end return "|cffffffff" end
 local function classIcon(tok) local tc = tok and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[tok]; if type(tc) == "table" then return "Interface\\TargetingFrame\\UI-CLASSES-CIRCLES", tc end end
@@ -258,7 +258,7 @@ function Pt.Lines()
   local out = {}
   local P = ns.Places
   local map, px, py = P and P.Here and P.Here()
-  out[#out + 1] = { head = "Your group" }
+  out[#out + 1] = { head = "Your group", rgb = { .45, .9, .55 } }
   local any = false
   for _, u in ipairs(Pt.Units()) do
     if A.Yes(_G.UnitExists, u) then
@@ -277,7 +277,7 @@ function Pt.Lines()
     end
   end
   if not any then out[#out + 1] = { note = "Not in a group. Invite a friend, or use /invite." } end
-  out[#out + 1] = { head = "Mentor users in your group" }
+  out[#out + 1] = { head = "Mentor users in your group", rgb = { .68, .62, 1 } }
   local users = Pt.Users()
   if #users <= 1 then out[#out + 1] = { note = "No other Mentor users here yet." } end
   for _, u in ipairs(users) do
@@ -287,7 +287,7 @@ function Pt.Lines()
         tip = "Sent by their Mentor over the addon channel; nothing is typed in chat." }
     end
   end
-  out[#out + 1] = { head = "Friends online" }
+  out[#out + 1] = { head = "Friends online", rgb = { .45, .75, 1 } }
   local fl = Pt.Friends()
   if #fl == 0 then out[#out + 1] = { note = "No friends are online right now." } end
   for _, fr in ipairs(fl) do
@@ -299,7 +299,7 @@ function Pt.Lines()
   end
   if get("notes") ~= false then
     local rl = N.Recent(40)
-    if #rl > 0 then out[#out + 1] = { head = "Notes and recent" } end
+    if #rl > 0 then out[#out + 1] = { head = "Notes and recent", rgb = { 1, .82, .3 } } end
     for _, e in ipairs(rl) do
       local nm, p = e[1], e[2]; local t, r, g, b = N.Text(p)
       out[#out + 1] = { name = nm, class = p.c, note1 = nm, right = (t and ("|cff%02x%02x%02x%s|r   "):format(r * 255, g * 255, b * 255, t) or "") .. ("%s%s"):format(N.Ago(p.t), p.w and ("  " .. p.w) or ""), tip = (t and (t .. "\n") or "") .. "Click: write a note about " .. nm .. ".", click = function() N.Open(nm) end }
@@ -310,13 +310,20 @@ end
 function Pt.Paint()
   local f = win; if not (f and f:IsShown()) then return end
   local lines = Pt.Lines(); off = math.max(0, math.min(off, math.max(0, #lines - ROWS)))
+  do      -- the banner: how big the group is, and who else is around
+    local n = 0; for _, u in ipairs(Pt.Units()) do if A.Yes(_G.UnitExists, u) then n = n + 1 end end
+    local us, fr = math.max(0, #Pt.Users() - 1), #Pt.Friends(); local notes = 0; for _, q in pairs(people()) do if type(q) == "table" and (q.note or q.mark) then notes = notes + 1 end end
+    W.Banner(f, { icon = "Interface\\Icons\\INV_Misc_Head_Human_01", tint = { .45, .8, .6 }, a = n > 0 and ("Group of " .. (n + 1)) or "No group", b = n > 0 and "Click: arrow" or "Recent below",
+      chips = { { "Mentor", tostring(us), { .68, .62, 1 }, { "Mentor users", "Others in your group who use Azeroth Mentor." } }, { "Friends", tostring(fr), { .45, .75, 1 }, { "Friends", "Friends who are online now." } }, { "Notes", tostring(notes), { 1, .82, .3 }, { "Notes", "Players you wrote a note about or marked." } } } })
+  end
   for i = 1, ROWS do
     local r, e = f.rows[i], lines[off + i]
     if not e then r:Hide()
     else
-      r:Show(); r.e = e; r.bg:SetAlpha(e.head and .12 or ((i % 2 == 0) and .05 or 0))
-      if e.head then r.ic:Hide(); r.a:SetText("|cff9fd8ff" .. e.head .. "|r"); r.b:SetText("")
-      elseif e.note then r.ic:Hide(); r.a:SetText(""); r.b:SetText(e.note)
+      r:Show(); r.e = e; W.Dress(r, { i = off + i, head = e.head, rgb = e.rgb, edge = not e.head and not e.note and (W.ClassRGB(e.class) or { .5, .52, .6 }) or nil })
+      r.a:ClearAllPoints(); r.a:SetPoint("LEFT", (e.head or e.note) and 10 or 34, 0); r.a:SetWidth(e.note and 500 or e.head and 400 or 172)
+      if e.head then r.ic:Hide(); local c = e.rgb or { .62, .85, 1 }; r.a:SetText(("|cff%02x%02x%02x%s|r"):format(c[1] * 255, c[2] * 255, c[3] * 255, e.head)); r.b:SetText("")
+      elseif e.note then r.ic:Hide(); r.a:SetText("|cffa4a7b3" .. e.note .. "|r"); r.b:SetText("")
       else
         local tex, tc = classIcon(e.class)
         if tex then r.ic:SetTexture(tex); r.ic:SetTexCoord(tc[1], tc[2], tc[3], tc[4]); r.ic:Show() else r.ic:Hide() end
@@ -329,12 +336,12 @@ end
 function Pt.Dirty() if win and win:IsShown() then ns.Ev.Coalesce("partyrepaint", 0.3, Pt.Paint) end end
 function Pt.Open()
   if not win then
-    local f = W.New({ key = "party", title = "Party", w = 560, h = 70 + ROWS * RH + 30 }); win = f; f.rows = {}
+    local f = W.New({ key = "party", title = "Party", w = 560, h = 172 + ROWS * RH + 30 }); win = f; f.headTop = 0; f.rows = {}
     for i = 1, ROWS do
-      local r = CreateFrame("Button", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -(i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
+      local r = CreateFrame("Button", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -102 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
       r.bg = W.fill(r, "BACKGROUND", { 1, 1, 1 }, 0); r.bg:SetAllPoints()
-      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 4, 0)
-      r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetPoint("LEFT", 28, 0); r.a:SetWidth(176); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
+      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(19, 19); r.ic:SetPoint("LEFT", 8, 0)
+      r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetPoint("LEFT", 34, 0); r.a:SetWidth(172); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
       r.b = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.b:SetPoint("LEFT", 208, 0); r.b:SetPoint("RIGHT", -4, 0); r.b:SetJustifyH("LEFT"); r.b:SetWordWrap(false)
       r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       r:SetScript("OnClick", function(s, mb) if mb == "RightButton" then if s.e and s.e.note1 then N.Open(s.e.note1) end return end if s.e and s.e.click then s.e.click(); ns.Ev.Coalesce("partyrepaint", 0.3, Pt.Paint) end end)

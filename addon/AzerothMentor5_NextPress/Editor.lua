@@ -107,7 +107,9 @@ function Ed.Paint()
       row.nm:SetText(nm); if r.off then row.nm:SetTextColor(.5, .5, .5) elseif known then row.nm:SetTextColor(ns.Theme.C("text")) else row.nm:SetTextColor(1, .5, .4) end
       local sm = Pr.Summary(r); row.sm:SetText((r.off and "(off) " or "") .. (known and "" or "not learned yet. ") .. sm)
       row.up.idx, row.dn.idx, row.tg.idx, row.del.idx = idx, idx, idx, idx
-      row.tg:SetLabel(r.off and "Off" or "On"); row.tg:SetColor(r.off and { .45, .2, .2 } or nil)
+      local ec = r.off and { .5, .52, .6 } or known and { .42, .85, .5 } or { 1, .45, .4 }      -- green: you have it, red: not learned yet, grey: switched off
+      ns.Window.Dress(row, { i = i, edge = ec }); row.ie:SetColorTexture(ec[1], ec[2], ec[3], .9); row.ic:SetDesaturated(r.off and true or false)
+      row.tg:SetLabel(r.off and "Off" or "On"); row.tg:SetColor(r.off and { .45, .2, .2 } or { .17, .36, .22 })
       row:Show()
     else row:Hide() end
   end
@@ -133,9 +135,9 @@ function Ed.Open()
     f.rows = {}
     for i = 1, ROWS do
       local r = CreateFrame("Frame", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -54 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", 0, 0)
-      r.n = lbl(r, "GameFontDisableSmall", 22); r.n:SetPoint("LEFT", 2, 0)
-      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 26, 0)
-      r.nm = lbl(r, "GameFontHighlightSmall", 130); r.nm:SetPoint("LEFT", 50, 0)
+      r.n = lbl(r, "GameFontDisableSmall", 22); r.n:SetPoint("LEFT", 8, 0)
+      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 28, 0); r.ic:SetTexCoord(.08, .92, .08, .92); r.ie = r:CreateTexture(nil, "BORDER"); r.ie:SetSize(20, 20); r.ie:SetPoint("CENTER", r.ic)
+      r.nm = lbl(r, "GameFontHighlightSmall", 130); r.nm:SetPoint("LEFT", 54, 0)
       r.sm = lbl(r, "GameFontDisableSmall", 196); r.sm:SetPoint("LEFT", 184, 0)
       r.up = Wn.Button(r, "Up", function(s) swap(s.idx, s.idx - 1) end, 30, 20); r.up:SetPoint("RIGHT", -102, 0)
       r.dn = Wn.Button(r, "Dn", function(s) swap(s.idx, s.idx + 1) end, 30, 20); r.dn:SetPoint("LEFT", r.up, "RIGHT", 2, 0)

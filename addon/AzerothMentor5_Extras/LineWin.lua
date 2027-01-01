@@ -11,10 +11,11 @@ function LW.New(opt)
   local FH, BH = opt.compact and 22 or 28, opt.compact and 18 or 22      -- 5.0.528: opt.compact: a thinner button row at the bottom with smaller buttons
   -- 5.0.607: tabs that do not fit on one line go on a second line at full width (they used to be squeezed until the labels ran into each other)
   local tabH, tabPos = 0, {}
+  local function ico(l) return #l > 2 and W.IcoFor and W.IcoFor(l) end      -- 5.0.828: a tab whose name has a picture of its own gets the room for it
   if opt.tabs then
     local room, x, y = (opt.w or 520) - 30, 0, 0
     for i, t in ipairs(opt.tabs) do
-      local tw = math.max(64, #t[2] * 7 + 18) + (t[3] and 22 or 0)
+      local tw = math.max(64, #t[2] * 7 + 18) + ((t[3] or ico(t[2])) and 22 or 0)
       if x > 0 and x + tw > room then x = 0; y = y + 24 end
       tabPos[i] = { x, y, tw }; x = x + tw + 4
     end
@@ -31,7 +32,7 @@ function LW.New(opt)
     f.tabs = {}
     local x = 0
     local want, widths = 0, {}
-    for i, t in ipairs(opt.tabs) do widths[i] = math.max(64, #t[2] * 7 + 18) + (t[3] and 22 or 0); want = want + widths[i] + 4 end      -- t[3]: an icon on the tab
+    for i, t in ipairs(opt.tabs) do widths[i] = math.max(64, #t[2] * 7 + 18) + ((t[3] or ico(t[2])) and 22 or 0); want = want + widths[i] + 4 end      -- t[3]: an icon on the tab
     local room = (opt.w or 520) - 30
     for i, t in ipairs(opt.tabs) do
       local tw = tabPos[i][3]
@@ -71,6 +72,7 @@ function LW.New(opt)
     r.bg = W.fill(r, "BACKGROUND", "btn", 0); r.bg:SetAllPoints()
     r.sel = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.sel:SetAllPoints(); r.sel:Hide()                       -- e.sel (picked) and e.btn (an action row): an accent tint
     r.bar = r:CreateTexture(nil, "ARTWORK"); r.bar:SetPoint("TOPLEFT", 0, 0); r.bar:SetPoint("BOTTOMLEFT", 0, 0); r.bar:SetWidth(3); r.bar:Hide()   -- the picked row's accent edge
+    r.zeb = r:CreateTexture(nil, "BACKGROUND", nil, 1); r.zeb:SetAllPoints(); W.Grad(r.zeb, "H", 1, 1, 1, .06, 1, 1, 1, .012); r.zeb:Hide()      -- 5.0.828: every second row: a stripe that fades to the right
     r.hl = r:CreateTexture(nil, "BACKGROUND", nil, 3); r.hl:SetAllPoints(); do local ar, ag, ab = ns.Theme.C("accent"); W.Grad(r.hl, "H", ar, ag, ab, .26, ar, ag, ab, .03) end; r.hl:Hide()      -- 5.0.778: the row under the mouse is washed in the accent colour   -- hover, on rows you can click
     r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(RH > 22 and RH - 6 or 16, RH > 22 and RH - 6 or 16); r.icon:SetPoint("LEFT", 4, 0)
     r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
@@ -234,8 +236,9 @@ function LW.New(opt)
             r.b:SetWidth(bw); r.c:ClearAllPoints(); r.c:SetPoint("LEFT", (self.aw or aw) + 16 + bw, 0); r.c:SetPoint("RIGHT", -4, 0); r.c:SetText(e.c)
           else r.b:SetPoint("RIGHT", -4, 0); r.c:SetText("") end
           r.b:SetText(e.b or "")
-          r.bg:SetAlpha((i % 2 == 0) and .05 or 0)
+          r.bg:SetAlpha(0)
         end
+        r.zeb:SetShown(not e.head and (self.off + i) % 2 == 0)
         do      -- row dressing
           local rw = tonumber(r:GetWidth()) or 300
           if e.accent then r.acc:SetColorTexture(e.accent[1], e.accent[2], e.accent[3], 1); r.acc:Show() else r.acc:Hide() end
@@ -282,17 +285,7 @@ function LW.New(opt)
 end
 -- 5.0.780: a banner on top of a list window (the window was made with headH = 100): one call from its paint function.
 -- spec = { icon, a, b, chips = { { label, value, {r,g,b}, { tipTitle, tipText } } }, bar, barl, barr, tint }
-function ns.LineWin.Banner(win, spec)
-  if not (win and win.body and type(spec) == "table") then return end
-  if not ns.PageList and ns.Load then pcall(ns.Load, "ui") end
-  local PLs = ns.PageList; if not (PLs and PLs.Hero) then return end
-  local hh = win.lwHero; if not hh then hh = CreateFrame("Frame", nil, win.body); win.lwHero = hh
-    win:HookScript("OnSizeChanged", function(s2) if s2.lwSpec and not s2.lwBusy then s2.lwBusy = true; pcall(ns.LineWin.Banner, s2, s2.lwSpec); s2.lwBusy = nil end end) end      -- a window that fits itself to its lines takes its banner along
-  win.lwSpec = spec
-  local w = math.max(300, (tonumber(win:GetWidth()) or 500) - 16)
-  hh:ClearAllPoints(); hh:SetPoint("TOPLEFT", 4, -(win.headTop or 0) - 2); hh:SetSize(w, 94); hh:Show()
-  pcall(PLs.Hero, hh, spec, w, spec.tint)
-end
+ns.LineWin.Banner = W.Banner      -- 5.0.828: lives in Core/Window now, so every window can have one
 -- 5.0.782: how many lines and groups a list holds (for a banner)
 function ns.LineWin.Count(list)
   local n, g = 0, 0

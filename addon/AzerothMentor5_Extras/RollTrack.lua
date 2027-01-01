@@ -140,7 +140,8 @@ function RT.Paint()
       r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:SetPoint("TOPRIGHT", 0, -y); y = y + ROWH + 2
       local isWin = get("winner") ~= false and top and e.v == top
       r.num:SetText(tostring(i))
-      local hex = classHex(e.name)
+      local hex = classHex(e.name); local c = hex and { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255 } or { .55, .6, .75 }
+      r.bg:SetAlpha(.35); W.Dress(r, { i = i, edge = isWin and { 1, .82, .25 } or c, glow = isWin and { 1, .78, .2 } or nil, meter = not isWin and e.v / math.max(1, tonumber(R.hi) or 100) or nil })      -- the highest roll glows gold; the bar is how high the others rolled
       r.name:SetText(hex and ("|cff" .. hex .. e.name .. "|r") or e.name)
       r.val:SetText(isWin and ("|cffffd133" .. e.v .. "|r") or tostring(e.v))
       r.tip = { e.name, ("Rolled %d (%d-%d)%s%s"):format(e.v, R.lo or 1, R.hi or 100, isWin and (#RT.Winners() > 1 and " - tied for the highest." or " - the highest roll.") or ".", e.again and (" Rolled " .. e.again .. " more time(s); the first roll counts.") or "") }

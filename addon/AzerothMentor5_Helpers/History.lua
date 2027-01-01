@@ -37,8 +37,8 @@ X.Win = { Render = function() H.Render() end }
 -- The combat log is used only on Classic Era (killer names); elsewhere the killer is a best guess.
 local I = "Interface\\Icons\\"
 local MAXDEATH, MAXLOOT, KEEPDAYS = 200, 200, 180
-local TABS = { { key = "characters", label = "Characters" }, { key = "overview", label = "Overview" }, { key = "progress", label = "Levels and progress" }, { key = "deaths", label = "Deaths" }, { key = "fights", label = "Fights" }, { key = "pvplog", label = "World PvP" },
-  { key = "loot", label = "Loot and gold" }, { key = "supplies", label = "Supplies" }, { key = "improve", label = "Improve" }, { key = "alltime", label = "All time and sessions" }, { key = "fun", label = "Fun" } }
+local TABS = { { key = "characters", label = "Characters" }, { key = "overview", label = "Overview" }, { key = "progress", label = "Levels" }, { key = "deaths", label = "Deaths" }, { key = "fights", label = "Fights" }, { key = "pvplog", label = "World PvP" },
+  { key = "loot", label = "Loot" }, { key = "supplies", label = "Supplies" }, { key = "improve", label = "Improve" }, { key = "alltime", label = "Sessions" }, { key = "fun", label = "Fun" } }
 -- tabs that were merged: old links and saved choices still land in the right place
 local ALIAS = { levels = "progress", gold = "loot", sessions = "alltime", mobs = "fights", pvp = "pvplog", places = "progress" }
 
@@ -1206,8 +1206,8 @@ function H.Render()
       nc = nc + 1
       local c = rowsPool(f, "c", nc, function()
         local b = CreateFrame("Button", nil, f.child)
-        b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.09, .1, .14, .95)
-        b.edge = b:CreateTexture(nil, "BORDER"); b.edge:SetPoint("TOPLEFT"); b.edge:SetPoint("BOTTOMLEFT"); b.edge:SetWidth(3)
+        b.bg = W.RTex(b, "BACKGROUND", 0, "card"); b.bg:SetAllPoints(); b.wash = b:CreateTexture(nil, "BACKGROUND", nil, 3); b.wash:SetPoint("TOPLEFT", 3, -2); b.wash:SetPoint("BOTTOMRIGHT", -3, 2)
+        b.edge = b:CreateTexture(nil, "BORDER"); b.edge:SetPoint("TOPLEFT", 0, -5); b.edge:SetPoint("BOTTOMLEFT", 0, 5); b.edge:SetWidth(3)
         b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .06)
         b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetSize(18, 18); b.ic:SetPoint("TOPLEFT", 9, -6)
         b.title = W.text(b, "GameFontNormalSmall", "text"); b.title:SetJustifyH("LEFT")
@@ -1217,6 +1217,8 @@ function H.Render()
       end)
       local tr, tg, tb = .45, .5, .75
       if it.tint == "good" then tr, tg, tb = .3, .75, .4 elseif it.tint == "bad" then tr, tg, tb = .85, .3, .3 end
+      do local x, y2, z = tostring(it.title or ""):match("|c%x%x(%x%x)(%x%x)(%x%x)"); if x then tr, tg, tb = tonumber(x, 16) / 255, tonumber(y2, 16) / 255, tonumber(z, 16) / 255 end end      -- 5.0.828: a card takes the colour of its name (a class, an enemy)
+      c.bg:SetColorTexture(ns.Theme.C("panel")); W.Grad(c.wash, "H", tr, tg, tb, it.tint == "good" and .34 or .22, tr, tg, tb, 0)
       c.edge:SetColorTexture(tr, tg, tb, 1)
       local left = 9
       if it.icon then
@@ -1241,14 +1243,15 @@ function H.Render()
         local fr = CreateFrame("Frame", nil, f.child)
         fr.lab = W.text(fr, "GameFontHighlightSmall", "text"); fr.lab:SetPoint("TOPLEFT", 4, 0); fr.lab:SetJustifyH("LEFT")
         fr.rt = W.text(fr, "GameFontHighlightSmall", "text"); fr.rt:SetPoint("TOPRIGHT", -4, 0); fr.rt:SetJustifyH("RIGHT"); fr.rt:SetTextColor(.62, .64, .7)
-        fr.track = fr:CreateTexture(nil, "BACKGROUND"); fr.track:SetColorTexture(.05, .05, .08, 1)
-        fr.fill = fr:CreateTexture(nil, "ARTWORK"); fr.fill:SetColorTexture(.35, .5, .95, .95)
+        fr.track = fr:CreateTexture(nil, "BACKGROUND"); fr.track:SetColorTexture(.05, .05, .08, 1); fr.gl = fr:CreateTexture(nil, "ARTWORK", nil, 2)      -- a light upper half
+        fr.fill = fr:CreateTexture(nil, "ARTWORK"); W.Grad(fr.fill, "H", .2, .3, .62, 1, .45, .65, 1, 1)
         return fr
       end)
       b:SetSize(width, 28); b:ClearAllPoints(); b:SetPoint("TOPLEFT", 4, -y)
       b.lab:SetText(it.t); b.rt:SetText(it.right or "")
       b.track:ClearAllPoints(); b.track:SetPoint("BOTTOMLEFT", 4, 2); b.track:SetSize(width - 8, 8)
       b.fill:ClearAllPoints(); b.fill:SetPoint("BOTTOMLEFT", 4, 2); b.fill:SetSize(math.max(1, (width - 8) * it.frac), 8)
+      b.gl:ClearAllPoints(); b.gl:SetPoint("TOPLEFT", b.fill); b.gl:SetSize(math.max(1, (width - 8) * it.frac), 4); W.Grad(b.gl, "V", 1, 1, 1, .03, 1, 1, 1, .22)
       b:Show(); y = y + 32
     elseif it.k == "r" then
       nr = nr + 1
@@ -1265,6 +1268,7 @@ function H.Render()
       local rh = math.max(18, math.ceil(tonumber(r.l:GetStringHeight()) or 12) + 6)
       r:SetSize(width, rh); r:ClearAllPoints(); r:SetPoint("TOPLEFT", 4, -y)
       r:SetScript("OnClick", function() if it.fn then it.fn(); H.Render() end end); r:EnableMouse(it.fn ~= nil); r:Show()
+      W.Dress(r, { i = nr })
       y = y + rh
     elseif it.k == "h" or it.k == "t" then
       nt = nt + 1
@@ -1274,7 +1278,7 @@ function H.Render()
       local used = (it.k == "h" and 8 or 0) + math.max(14, math.ceil(tonumber(fs:GetStringHeight()) or 12)) + 3
       if it.k == "h" then   -- a thicker line under every section heading
         nhl = nhl + 1
-        local ln = rowsPool(f, "hl", nhl, function() local t = f.child:CreateTexture(nil, "ARTWORK"); t:SetColorTexture(.85, .7, .2, .55); t:SetHeight(2); return t end)
+        local ln = rowsPool(f, "hl", nhl, function() local t = f.child:CreateTexture(nil, "ARTWORK"); W.Grad(t, "H", 1, .82, .3, .9, 1, .82, .3, 0); t:SetHeight(2); return t end)
         ln:ClearAllPoints(); ln:SetPoint("TOPLEFT", 4, -(y + used - 1)); ln:SetWidth(width); ln:Show(); used = used + 5
       end
       y = y + used

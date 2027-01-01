@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.828", lines = { { "f", "New looks all over: every button has depth and a picked one glows, tabs have pictures, lists have soft stripes and colored headings. Combat, Party, Talents, History, Automatic, the rotation editor, Places, Rolls, tracked materials, the Gold ledger's Saved and Compare tabs and the addon list are redrawn with banners, class colors and bars." } } },
   { v = "5.0.827", lines = { { "f", "Gold ledger: a new look. A class banner, big number tiles (killed, killing blows, deaths, kills per death, quests, honor), where your gold came from with percentages, pictures on the rows and craft bars with trainer notches. Numbers the game does not give are left out of the Summary." } } },
   { v = "5.0.826", lines = { { "f", "Bars with cast buttons (Stones, Healing, Buff, Innervate, Shift, Fishing and stacked cards) let go by themselves when a fight starts while you are dragging them, instead of sticking to the mouse." } } },
   { v = "5.0.825", lines = { { "f", "Stones bar: cooldowns and time left on the icons, for the Healthstone, the Soulstone, the stone on your weapon and Fel Domination. The count goes on in a fight." } } },
@@ -3547,4 +3548,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.827"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.828"      -- the version of these files (Core/Lazy.lua: Disk)
