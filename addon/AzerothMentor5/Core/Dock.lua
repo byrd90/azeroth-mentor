@@ -190,7 +190,7 @@ local function fill(c)
   for _, b in ipairs(spec.buttons or {}) do bl[#bl + 1] = b end
   for i, b in ipairs(f.btns) do
     local bs = bl[i]
-    if bs then b:SetWidth(400); b:SetLabel(bs[1]); b.primary = (i == 1) or nil; b.paint(b, b.hot); b:SetScript("OnClick", function() bs[2]() end); b:Show() else b:Hide() end
+    if bs then b:SetWidth(400); b:SetLabel(bs[1]); b.tipLine = type(bs[3]) == "string" and bs[3] or nil; b.primary = (i == 1) or nil; b.paint(b, b.hot); b:SetScript("OnClick", function() bs[2]() end); b:Show() else b:Hide() end
   end
   do local x = 0       -- buttons sized to their text, side by side
     for _, b in ipairs(f.btns) do

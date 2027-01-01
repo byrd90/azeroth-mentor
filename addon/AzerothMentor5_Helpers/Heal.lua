@@ -146,28 +146,31 @@ local function makeVisual()
       local ok = bag and GT.SetBagItem and pcall(GT.SetBagItem, GT, bag, slot)      -- from the bag: the game adds the cooldown that is running
       if not ok or (tonumber(GT:NumLines()) or 0) == 0 then if not pcall(GT.SetHyperlink, GT, "item:" .. it.id) then GT:SetText(it.name, 1, 1, 1) end end
       GT:AddLine(" ")
-      GT:AddDoubleLine("Mentor: " .. cfg.label:lower(), "x" .. it.count, GOLDT[1], GOLDT[2], GOLDT[3], 1, 1, 1)
     else GT:AddLine("Mentor: " .. cfg.label:lower(), 1, 1, 1); if it then GT:AddDoubleLine(it.name, "x" .. it.count, 1, 1, .4, 1, 1, 1) end end
     if not it then GT:AddLine(cfg.none .. " in your bags.", .8, .8, .8, true)
     else
       local food = it.kind == "food" or it.kind == "drink" or MOD == "food"
-      GT:AddLine("Click: " .. (it.kind == "drink" and "drink it" or food and "eat it" or "use it") .. (food and A.InCombat() and " (not in a fight)" or "") .. ".", GRN[1], GRN[2], GRN[3], true)
-      local x = ns.UseMenu and ns.UseMenu.Facts and A.Safe(ns.UseMenu.Facts, it.id)
+      local x = ns.UseMenu and ns.UseMenu.Facts and A.Safe(ns.UseMenu.Facts, it.id); local t = {}
       if type(x) == "table" then
-        local hm, mm = A.Num(A.Safe(_G.UnitHealthMax, "player")), A.Num(A.Safe(_G.UnitPowerMax, "player", 0)); local t = {}
-        if x.hp and hm and hm > 0 then t[#t + 1] = ("%d%% of your health"):format(math.min(100, x.hp / hm * 100 + .5)) end
-        if x.mp and mm and mm > 0 then t[#t + 1] = ("%d%% of your mana"):format(math.min(100, x.mp / mm * 100 + .5)) end
-        if #t > 0 then GT:AddLine("Fills about " .. table.concat(t, " and ") .. ".", .8, .8, .8, true) end
+        local hm, mm = A.Num(A.Safe(_G.UnitHealthMax, "player")), A.Num(A.Safe(_G.UnitPowerMax, "player", 0))
+        if x.hp and hm and hm > 0 then t[#t + 1] = ("%d%% health"):format(math.min(100, x.hp / hm * 100 + .5)) end
+        if x.mp and mm and mm > 0 then t[#t + 1] = ("%d%% mana"):format(math.min(100, x.mp / mm * 100 + .5)) end
       end
+      GT:AddDoubleLine("Click: " .. (it.kind == "drink" and "drink it" or food and "eat it" or "use it") .. (food and A.InCombat() and " (not in a fight)" or ""), #t > 0 and ("fills " .. table.concat(t, ", ")) or ("x" .. it.count), GRN[1], GRN[2], GRN[3], .8, .83, .9)
       if #use > 1 then
         local t = {}; for k = 1, math.min(3, #use - 1) do local e = use[(nxt - 1 + k) % #use + 1]; t[#t + 1] = e.name .. " x" .. e.count end
         GT:AddLine("Next press: " .. table.concat(t, ", ") .. (#use > 4 and (" +" .. (#use - 4)) or ""), .8, .8, .8, true)
       end
     end
     local k1 = _G.GetBindingKey and A.Safe(_G.GetBindingKey, ACTION)
-    GT:AddLine((type(k1) == "string" and k1 ~= "") and ("Key: " .. k1) or ("No key yet: Set key in the " .. cfg.label .. " settings."), GRY[1], GRY[2], GRY[3], true)
-    if get("menu") == "shift" then GT:AddLine("Shift: a menu of everything you carry.", GRY[1], GRY[2], GRY[3], true) end
-    GT:AddLine("Right-click: order, turn items on or off. Drag: move.", GRY[1], GRY[2], GRY[3], true)
+    -- 5.0.815 compact: the key and two words; how the button works waits behind Shift
+    local has = type(k1) == "string" and k1 ~= ""; local mk = get("menu"); local mw = mk == "ctrl" and "Ctrl" or mk == "shift" and "Shift" or nil
+    if _G.IsShiftKeyDown and _G.IsShiftKeyDown() then
+      GT:AddLine(has and ("Key: " .. k1) or ("No key yet: Set key in the " .. cfg.label .. " settings."), GRY[1], GRY[2], GRY[3], true)
+      if mw then GT:AddLine(mw .. ": a menu of everything you carry.", GRY[1], GRY[2], GRY[3], true) end
+      GT:AddLine("Right-click: order, turn items on or off. Drag: move.", GRY[1], GRY[2], GRY[3], true)
+    else GT:AddDoubleLine(has and ("Key: " .. k1) or "No key", (mw == "Ctrl" and "Ctrl: menu  " or "") .. "Shift: " .. (mw == "Shift" and "menu" or "help"), GRY[1], GRY[2], GRY[3], GRY[1], GRY[2], GRY[3]) end
+    GT.am5more = true
     GT:Show(); s.tipN = tonumber(GT:NumLines()) or 0
   end
   H.Tip = tip
@@ -363,7 +366,7 @@ S.Define(MOD, {
   { key = "label", default = true, kind = "check", label = "Item name", tip = "Item name under the icon. Off: only the icon, count and cooldown.", tab = "Button", preview = true },
   { key = "itemTip", default = true, kind = "check", label = "Item tooltip", tip = "Pointing at the button shows the item's own tooltip with Mentor's lines under it. Off: only Mentor's lines.", tab = "Button" },
   { key = "locked", default = false, kind = "check", label = "Lock", tip = "Lock the button's place. On: dragging does nothing.", tab = "Button" },
-  { key = "menu", default = "shift", kind = "choice", label = "Menu", choices = { { "shift", "Shift" }, { "hover", "Hover" }, { "off", "Off" } }, tip = "A menu of everything you carry of this kind, with what each one gives. Shift: hold Shift while pointing at the button. Hover: opens as soon as you point at it.", tab = "Menu" },
+  { key = "menu", default = "ctrl", kind = "choice", label = "Menu", choices = { { "ctrl", "Ctrl" }, { "shift", "Shift" }, { "hover", "Hover" }, { "off", "Off" } }, tip = "A menu of everything you carry of this kind, with what each one gives. Ctrl or Shift: hold it while pointing at the button (Shift then opens the menu instead of the tooltip's details). Hover: opens as soon as you point at it.", tab = "Menu" },
   { key = "menuKeys", default = true, kind = "check", label = "Numbers", tip = "While the menu is open, the keys 1 to 9 use its rows. They go back to your bars when it closes.", tab = "Menu" },
   { key = "defer", default = cfg.detect ~= nil, kind = "check", label = "Detect", tip = "Let other addons win. On: when another addon or one of your own macros already does the same job, Mentor's icon stays hidden. The key still works.", tab = "Button" },
   { key = "weakFirst", default = false, kind = "check", label = "Weakest first", tip = "Off: the strongest item first. On: use up the cheap ones first. Your own order from the Order window always wins.", tab = "Order", preview = true },
@@ -497,6 +500,77 @@ do
     end
     return it and "warn" or "bad", it and "You carry one, but nothing is on your weapon. Click to put it on." or "Nothing on your weapon and none carried."
   end
+  -- 5.0.815 which weapon stone is better now. On Forever both are weapon effects: Firestone = spell critical strike + Fire damage, Spellstone = spell haste + Shadow damage, so it depends on what you really cast.
+  -- After each fight the game's own damage meter is read once: how much of your damage was Fire and how much was Shadow (pets left out, newer fights count more, kept per character).
+  local FIRE = { Immolate = 0, Incinerate = 1, ["Searing Pain"] = 1, ["Soul Fire"] = 1, Conflagrate = 0, ["Rain of Fire"] = 0, Hellfire = 0, ["Hellfire Effect"] = 0 }      -- 1 = a cast or channel that haste makes faster
+  local SHADOW = { ["Shadow Bolt"] = 1, Corruption = 0, ["Bane of Agony"] = 0, ["Curse of Agony"] = 0, ["Bane of Doom"] = 0, ["Curse of Doom"] = 0, ["Siphon Life"] = 0, ["Death Coil"] = 0, Shadowburn = 0, ["Drain Life"] = 1, ["Drain Soul"] = 1, Wrack = 1 }
+  local function mine() local d = db(); d.mix = d.mix or {}; local id = A.Str(A.Safe(_G.UnitGUID, "player")) or "?"; return d.mix, id end
+  function T.Record()
+    local M, E = _G.C_DamageMeter, _G.Enum; local ses, kind = E and E.DamageMeterSessionType, E and E.DamageMeterType
+    if A.InCombat() or not isWarlock() or not (M and M.GetCombatSessionSourceFromType and ses and ses.Current and kind and kind.DamageDone) then return false end
+    local mix, id = mine(); local ok, d = pcall(M.GetCombatSessionSourceFromType, ses.Current, kind.DamageDone, id); if not ok or type(d) ~= "table" or type(d.combatSpells) ~= "table" then return false end
+    local f, sh, c = 0, 0, 0
+    for i = 1, math.min(#d.combatSpells, 40) do
+      local sp = d.combatSpells[i]; local sid, n = type(sp) == "table" and A.Num(sp.spellID), type(sp) == "table" and A.Num(sp.totalAmount)
+      local pet = type(sp) == "table" and not A.IsSecret(sp.creatureName) and A.Str(sp.creatureName)
+      local nm = sid and n and n > 0 and (not pet or pet == "") and A.SpellName(sid)
+      if nm and FIRE[nm] then f = f + n; c = c + n * FIRE[nm] elseif nm and SHADOW[nm] then sh = sh + n; c = c + n * SHADOW[nm] end
+    end
+    if f + sh <= 0 then return false end
+    local m = mix[id] or { f = 0, s = 0, c = 0, n = 0 }; local key = f .. ":" .. sh; if m.key == key then return false end      -- the same fight is not counted twice
+    m.f, m.s, m.c, m.n, m.key = m.f * .9 + f, m.s * .9 + sh, m.c * .9 + c, math.min(99, m.n + 1), key; mix[id] = m
+    return true
+  end
+  -- the stone's own numbers from the game's text: percent (crit or haste) and damage; nil when the text cannot be read
+  local function power(k, it)
+    local C = _G.C_Spell; local id
+    if it and it.id then local _, sid = A.Safe((_G.C_Item and _G.C_Item.GetItemSpell) or _G.GetItemSpell, it.id); id = tonumber(sid) end
+    for _, x in ipairs({ id or false, spellOf(k) or false }) do
+      if x then
+        if type(x) == "string" then local i = C and C.GetSpellInfo and A.Safe(C.GetSpellInfo, x); x = type(i) == "table" and A.Num(i.spellID) or nil end
+        local t = x and A.Str(A.Safe((C and C.GetSpellDescription) or _G.GetSpellDescription, x))
+        if t then local p, d = tonumber(t:match("(%d+%.?%d*)%%")), tonumber(t:match("by up to (%d+)")); if p and d then return p, d end end
+      end
+    end
+  end
+  local NEED = { fire = 28, spell = 36 }
+  -- -> { best = "fire"|"spell", why, a, b (estimated gain in percent: Firestone, Spellstone), only }
+  function T.Better(have)
+    have = have or scan(); local K = {}; for _, k in ipairs(KINDS) do K[k.key] = k end
+    local mix, id = mine(); local m = mix[id]; local R = {}
+    local f, sh, cast
+    if m and m.n >= 1 and m.f + m.s > 0 then
+      f = m.f / (m.f + m.s); sh, cast = 1 - f, m.c / (m.f + m.s)
+      R.why = ("%d%% of your damage is %s (last %s)."):format(math.floor(math.max(f, sh) * 100 + .5), f > sh and "Fire" or "Shadow", m.n == 1 and "fight" or (math.min(m.n, 10) .. " fights"))
+    else
+      local fire = A.SpellName("Incinerate") ~= nil; f = fire and .8 or .2; sh, cast = 1 - f, .5      -- no fight read yet: what you know how to cast
+      R.why = fire and "You know Incinerate, a Fire build. It is checked against your real damage after your next fight." or "Your main spells are Shadow. It is checked against your real damage after your next fight."
+    end
+    local fp, fd = power(K.fire, have.fire); local sp, sd = power(K.spell, have.spell)
+    if fp and sp then
+      local hit = math.max(60, (tonumber(A.Safe(_G.UnitLevel, "player")) or 60) * 7)      -- about what one cast of your main spell does at this level
+      local ruin = A.SpellName("Ruin") ~= nil and 1 or .5
+      R.a = fp * ruin + fd * .85 / hit * 100 * f; R.b = sp * cast + sd * .85 / hit * 100 * sh
+      R.fp, R.fd, R.sp, R.sd = fp, fd, sp, sd
+      R.best = R.a > R.b and "fire" or "spell"
+    else R.best = f > .5 and "fire" or "spell" end
+    local function can(k) return have[k] ~= nil or spellOf(K[k]) ~= nil end
+    if not can(R.best) then local o = R.best == "fire" and "spell" or "fire"; if can(o) then R.only = R.best; R.best = o end end
+    return R
+  end
+  local function advice(GT, k)
+    local R = T.Better(); local o = k.key == "fire" and "spell" or "fire"; local word = { fire = "Firestone", spell = "Spellstone" }
+    local mineBest = R.best == k.key
+    GT:AddLine(mineBest and "Better now: this one" or ("Better now: " .. word[R.best]), mineBest and .35 or 1, mineBest and .9 or .8, mineBest and .45 or .25, true)
+    if R.only then GT:AddLine(("%s would suit you more, but you do not know it yet (a Warlock trainer teaches it from level %d)."):format(word[R.only], NEED[R.only]), .8, .8, .8, true) else GT:AddLine(R.why, .8, .8, .8, true) end
+    if R.a then
+      local p, d = k.key == "fire" and R.fp or R.sp, k.key == "fire" and R.fd or R.sd
+      GT:AddLine(("Gives +%s%% %s and up to +%d %s damage."):format(tostring(p), k.key == "fire" and "spell crit" or "spell haste", d, k.key == "fire" and "Fire" or "Shadow"), .8, .8, .8, true)
+      if GT.AddDoubleLine then
+        for _, x in ipairs({ { "fire", R.a }, { "spell", R.b } }) do local c = x[1] == R.best and { .35, .9, .45 } or { .7, .74, .82 }; GT:AddDoubleLine(word[x[1]], ("about +%.1f%% damage"):format(x[2]), c[1], c[2], c[3], c[1], c[2], c[3]) end
+      end
+    end
+  end
   local function coolOf(id)
     local f = (_G.C_Container and _G.C_Container.GetItemCooldown) or _G.GetItemCooldown
     if not f then return 0, 0 end
@@ -508,11 +582,12 @@ do
     GT:SetOwner(b, "ANCHOR_TOP"); GT:AddLine(k.word, k.col[1], k.col[2], k.col[3])
     if it then GT:AddLine(("In your bags: %s%s"):format(it.name, it.n > 1 and (" x" .. it.n) or ""), 1, 1, 1, true) else GT:AddLine("None in your bags.", .8, .8, .8, true) end
     if b.stWord then local c = STC[b.st or "bad"] or STC.bad; GT:AddLine(b.stWord, c[1], c[2], c[3], true) end
+    if k.weapon and get("advice") ~= false then local okA, eA = pcall(advice, GT, k); if not okA then ns.Err("stone advice", eA) end end
     local shards = A.ItemCount(SHARD)
     if it then GT:AddLine("Click: " .. k.does .. ".", .6, .9, .6, true)
     elseif sp then GT:AddLine(("Click: make one (%s). It needs a soul shard; you have %d."):format(sp, shards), shards > 0 and .6 or 1, shards > 0 and .9 or .5, shards > 0 and .6 or .4, true) end
     if sp then GT:AddLine("Right-click: make a new one.", .6, .9, .6, true) else GT:AddLine("You do not know " .. k.spell .. " yet, so right-click does nothing.", .6, .6, .6, true) end
-    GT:AddLine("Border: green = have it, yellow = carried but not on, red = missing.", .6, .6, .6, true)
+    GT:AddLine("Border: green = have it, yellow = carried but not on, red = missing." .. (k.weapon and get("advice") ~= false and " Green dot = the better stone now." or ""), .6, .6, .6, true)
     GT:AddLine("Changes only out of combat. Move the bar by dragging the shard.", .6, .6, .6, true)
     GT:Show()
     ns.Sched.After(0, function() if GT:IsShown() and GT:GetOwner() == b then GT:Show() end end)
@@ -585,6 +660,7 @@ do
     if not ensure() then return end
     local col = get("dir") == "col"
     local st = states()
+    local best; if get("advice") ~= false then local okB, R = pcall(T.Better); best = okB and R.best or nil end
     for _, b in pairs(btns) do b:Hide() end
     for n, e in ipairs(list) do
       local b = btns[e.i]
@@ -597,7 +673,7 @@ do
         b.icon:SetTexture((e.it and (e.it.icon or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, e.it.id)))) or (e.sp and A.SpellIcon(e.sp)) or e.k.icon)
         b.icon:SetDesaturated(e.it == nil); b.icon:SetAlpha(e.it and 1 or .5)
         b.cnt:SetText(e.it and e.it.n > 1 and tostring(e.it.n) or ""); b.plus:SetShown(e.it == nil and e.sp ~= nil)
-        b.pip:Hide()
+        b.pip:SetShown(e.k.weapon and best == e.k.key or false)      -- the better weapon stone now
         b.st, b.stWord = stateOf(e.k, e.it, st); if e.k.key == "soul" then lastState.soul = b.st end
         tint(b, STC[b.st] or STC.bad)
         b.nm:SetText(get("label") and e.k.word:gsub("stone$", "") or "")
@@ -622,12 +698,13 @@ do
       on = true
       for _, e in ipairs(EVS) do ns.Ev.On(e, MOD, go) end
       ns.Ev.OnUnit("UNIT_INVENTORY_CHANGED", "player", MOD, go)
+      ns.Ev.On("PLAYER_REGEN_ENABLED", MOD .. "mix", function() ns.Sched.After(2, function() if on and T.Record() then T.Paint() end end) end)      -- the meter shows its numbers a moment after the fight
       ns.Ev.On("UNIT_AURA", MOD, function(_, unit) if A.InCombat() then return end if unit == "player" or tostring(unit):find("^party") or tostring(unit):find("^raid") then ns.Ev.Coalesce(MOD .. "aura", 2, T.Paint) end end)      -- a soulstone going on or off someone
       go()
     elseif not want and on then
       on = false
       for _, e in ipairs(EVS) do ns.Ev.Off(e, MOD) end
-      ns.Ev.Off("UNIT_AURA", MOD)
+      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix")
       if bar and not A.InCombat() then bar:Hide() end
     elseif want then go() end
   end
@@ -641,6 +718,8 @@ do
       L[#L + 1] = ("%s: setting %s | make spell %s | in bags %s | on weapon %s | click: %s | right-click: %s"):format(k.word, tostring(get(k.key)), tostring(sp), it and (("%s x%d (item %d%s)"):format(it.name, it.n, it.id, it.equip and ", equipped kind" or "")) or "none",
         tostring(k.weapon and weaponOn(k, it) or false), b and tostring(b:GetAttribute("macrotext1")):gsub("\n", " / ") or "no button yet", b and tostring(b:GetAttribute("macrotext2")) or "no button yet")
     end
+    do local R = T.Better(have); local mix, id = mine(); local m = mix[id]
+      L[#L + 1] = ("better weapon stone: %s | %s | estimate Firestone %s, Spellstone %s | read: fire %s%% %s, shadow %s%% %s | tally: %s"):format(tostring(R.best), R.why, R.a and ("%.2f%%"):format(R.a) or "?", R.b and ("%.2f%%"):format(R.b) or "?", tostring(R.fp), tostring(R.fd), tostring(R.sp), tostring(R.sd), m and ("fire %d shadow %d casts %d fights %d"):format(m.f, m.s, m.c, m.n) or "no fight read yet") end
     local list = T.List()
     L[#L + 1] = (not isWarlock()) and "HIDDEN because: this character is not a Warlock" or (not ns.Modules.IsOn(MOD)) and "HIDDEN because: the feature is off (or another addon does this)" or get("bar") == false and "HIDDEN because: Bar is off"
       or #list == 0 and "HIDDEN because: you know no stone spell and carry no stone" or ("should be showing %d button(s)"):format(#list)
@@ -662,6 +741,7 @@ do
     { key = "soul", default = true, kind = "check", label = "Soulstone", tip = "Show the Soulstone icon. Click: put it on the friend under your mouse, your friendly target or you; or make one.", tab = "Stones", preview = true },
     { key = "fire", default = true, kind = "check", label = "Firestone", tip = "Show the Firestone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
     { key = "spell", default = true, kind = "check", label = "Spellstone", tip = "Show the Spellstone icon. Click: put it on your weapon, or make one.", tab = "Stones", preview = true },
+    { key = "advice", default = true, kind = "check", label = "Advice", tip = "The Firestone and Spellstone tooltips say which one is better for you now, from the Fire and Shadow damage you did in your last fights and what each stone gives. A green dot marks it on the bar.", tab = "Stones" },
     { key = "label", default = false, kind = "check", label = "Names", tip = "A short name under each icon.", tab = "Bar" },
     { key = "dir", default = "row", kind = "choice", label = "Layout", choices = { { "row", "Row" }, { "col", "Column" } }, tip = "Icons side by side, or stacked.", tab = "Bar" },
     { key = "scale", default = 1, kind = "slider", min = .6, max = 1.8, step = .1, label = "Scale", tip = "Size of the whole bar.", tab = "Bar" },

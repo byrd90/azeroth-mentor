@@ -323,6 +323,7 @@ function W.Button(parent, label, onClick, w, h)
     local title, line = lab, "Click to " .. lab:lower() .. "."
     if lab == "x" or lab == "X" then title, line = "Close", "Close this window." elseif lab == "-" or lab == "+" then title, line = (lab == "+" and "Bigger" or "Smaller"), "Click to change it." end
     if s.sel ~= nil or (s.GetChecked and false) then line = "Click to show " .. lab:lower() .. "." end
+    if s.tipLine then line = s.tipLine end      -- a card button that says what it does
     GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(title); GameTooltip:AddLine(line, 1, 1, 1, true)
     if W.Skin then pcall(W.Skin, GameTooltip) end
     GameTooltip:Show()

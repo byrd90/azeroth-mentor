@@ -85,6 +85,9 @@ local function make()
   f.just:SetScript("OnEnter", function(s) if GameTooltip and s.link then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); pcall(GameTooltip.SetHyperlink, GameTooltip, s.link); GameTooltip:Show() end end)
   f.just:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   f.here = W.text(b, "GameFontHighlightSmall", "dim"); f.here:SetPoint("TOPLEFT", 0, -70); f.here:SetWidth(CW); f.here:SetJustifyH("LEFT"); f.here:SetWordWrap(false)
+  -- 5.0.815 everything that can be caught in this zone: one strip per kind of water. What is under it sits on its own frame, which moves down by the height of the strips
+  f.strips = {}
+  f.low = CreateFrame("Frame", nil, b); f.low:SetPoint("TOPLEFT", 0, 0); f.low:SetSize(CW, 10); b = f.low
   -- lures
   f.lureLab = W.text(b, "GameFontDisableSmall", "dim"); f.lureLab:SetPoint("TOPLEFT", 0, -90); f.lureLab:SetText("LURE")
   f.lures = {}
@@ -148,6 +151,71 @@ local function make()
   tip(f.newB, "New session", "Starts a fresh count (catches, value, skill points). A new one also starts by itself after an hour without a catch. 'All sessions' keeps adding up for this character.")
   win = f; return f
 end
+local STRIP, TILE = 34, 30
+local function strip(f, i)
+  local s = f.strips[i]; if s then return s end
+  s = CreateFrame("Frame", nil, f.body); s:SetSize(CW, STRIP - 2); s.bg = W.fill(s, "BACKGROUND", "inset"); s.bg:SetAllPoints()
+  s.wash = s:CreateTexture(nil, "BACKGROUND", nil, 2); s.wash:SetPoint("TOPLEFT"); s.wash:SetPoint("BOTTOMLEFT"); s.wash:SetWidth(CW * .6)
+  s.edge = s:CreateTexture(nil, "ARTWORK", nil, 1); s.edge:SetPoint("TOPLEFT"); s.edge:SetPoint("BOTTOMLEFT"); s.edge:SetWidth(3)
+  s.a = W.text(s, "GameFontNormalSmall", "text"); s.a:SetPoint("TOPLEFT", 10, -2); s.a:SetWidth(84); s.a:SetJustifyH("LEFT"); s.a:SetWordWrap(false)
+  s.b = W.text(s, "GameFontDisableSmall", "dim"); s.b:SetPoint("BOTTOMLEFT", 10, 2); s.b:SetWidth(84); s.b:SetJustifyH("LEFT"); s.b:SetWordWrap(false)
+  s.t = {}; f.strips[i] = s; return s
+end
+local function tile(s, k)
+  local t = s.t[k]; if t then return t end
+  t = CreateFrame("Button", nil, s); t:SetSize(TILE, TILE - 2); t:SetPoint("LEFT", 98 + (k - 1) * (TILE + 8), 0)
+  t.ic = t:CreateTexture(nil, "ARTWORK"); t.ic:SetAllPoints(); t.ic:SetTexCoord(.07, .93, .1, .9)
+  t.sh = t:CreateTexture(nil, "ARTWORK", nil, 3); t.sh:SetPoint("BOTTOMLEFT"); t.sh:SetPoint("BOTTOMRIGHT"); t.sh:SetHeight(14); W.Grad(t.sh, "V", 0, 0, 0, .9, 0, 0, 0, 0)
+  t.n = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); t.n:SetPoint("BOTTOM", 1, 1)
+  t.got = t:CreateTexture(nil, "OVERLAY"); t.got:SetSize(5, 5); t.got:SetPoint("TOPRIGHT", -1, -1); t.got:SetColorTexture(.35, .9, .45, 1)
+  t:SetScript("OnEnter", function(x)
+    local GT = _G.GameTooltip; if not GT then return end
+    GT:SetOwner(x, "ANCHOR_RIGHT"); if not (x.id and pcall(GT.SetHyperlink, GT, "item:" .. x.id)) then GT:SetText(x.nm or "?", 1, 1, 1) end
+    GT:AddLine(" ")
+    if x.pct then GT:AddLine(("%s: about %d%% of catches"):format(x.water, x.pct), .55, .8, 1, true) else GT:AddLine("From a pool, or a rare catch", .55, .8, 1, true) end
+    if x.count > 0 then GT:AddLine(("You caught %d in this zone (%d%% of %d)"):format(x.count, math.floor(x.count / math.max(1, x.all) * 100 + .5), x.all), .35, .9, .45, true) else GT:AddLine("You have not caught one in this zone yet", .7, .7, .75, true) end
+    GT:Show()
+  end)
+  t:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+  s.t[k] = t; return t
+end
+local ids
+-- -> the height the strips take
+local function zoneFish(f, sk)
+  local G, FL = ns.FishGuide, ns.FishLog; local n = 0
+  local zone, sub = FL.Zone(), A.Str(A.Safe(_G.GetSubZoneText)); local j = FL.Session().just
+  local list = S.Get("fishing", "zoneFish") ~= false and G and G.Waters and G.Waters(zone, sub, j and j.zone == zone and j.sub == sub and j.name or nil) or nil
+  local mineC, all = FL.ZoneCaught()
+  if list then
+    local seen, more = {}, {}
+    for _, w in ipairs(list) do for _, x in ipairs(w.fish) do seen[G.NAMES[x.id] or ""] = true end end
+    if not ids then ids = {}; for id, nm in pairs(G.NAMES) do ids[nm] = id end end
+    for nm, c in pairs(mineC) do if not seen[nm] and ids[nm] then more[#more + 1] = { id = ids[nm], c = c } end end
+    table.sort(more, function(a, b) if a.c ~= b.c then return a.c > b.c end return a.id < b.id end)
+    table.sort(list, function(a, b) return (a.here and 1 or 0) > (b.here and 1 or 0) end)
+    if #more > 0 then list[#list + 1] = { label = "Also caught", fish = more, own = true } end
+    for _, w in ipairs(list) do
+      n = n + 1; local s = strip(f, n); s:ClearAllPoints(); s:SetPoint("TOPLEFT", 0, -88 - (n - 1) * STRIP)
+      local r, g, b = .45, .5, .6; if w.here then r, g, b = .3, .75, 1 elseif w.own then r, g, b = .35, .85, .45 end
+      s.edge:SetColorTexture(r, g, b, .95); W.Grad(s.wash, "H", r, g, b, w.here and .28 or .1, r, g, b, 0)
+      s.a:SetText(w.label); local low = w.skill and sk and sk < w.skill
+      s.b:SetText(w.own and "by you" or low and ("needs " .. w.skill) or w.here and #list > 1 and "you are here" or ("skill " .. w.skill)); if low then s.b:SetTextColor(1, .45, .35) else s.b:SetTextColor(ns.Theme.C("dim")) end
+      for k = 1, 7 do
+        local x = w.fish[k]
+        if x then
+          local t = tile(s, k); local nm = G.NAMES[x.id]; t.id, t.nm, t.pct, t.water, t.count, t.all = x.id, nm, x.pct, w.label, mineC[nm] or 0, all
+          t.ic:SetTexture((ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, x.id)) or "Interface\\Icons\\INV_Misc_Fish_02"); t.n:SetText(x.pct and (x.pct .. "%") or ("x" .. x.c)); t.got:SetShown(t.count > 0 and not w.own); t:SetAlpha((w.here or w.own) and 1 or .6); t:Show()
+        elseif s.t[k] then s.t[k]:Hide() end
+      end
+      s:Show()
+    end
+  end
+  for i = n + 1, #f.strips do f.strips[i]:Hide() end
+  return n > 0 and n * STRIP + 2 or 0
+end
+-- a new area: the strips follow (only while the window is open)
+ns.Ev.On("ZONE_CHANGED", "fishzone", function() if win and win:IsShown() then P.Paint() end end)
+ns.Ev.On("ZONE_CHANGED_NEW_AREA", "fishzone", function() if win and win:IsShown() then P.Paint() end end)
 local function wanted()
   local FB = ns.FishButton; if not (FB and FB.Knows()) then return false end
   return FB.Pole() or P.force
@@ -198,7 +266,9 @@ function P.Paint(force)
     f.just.name:SetText(("|c%s%s|r%s"):format(col, j.name, (j.qty or 1) > 1 and (" x" .. j.qty) or ""))
     f.just.sub:SetText((j.first and "|cffffd24dfirst catch!|r  " or "") .. (((j.ah or 0) > 0) and ("AH " .. coins(j.ah) .. "  ") or "") .. (((j.sell or 0) > 0) and ("V " .. coins(j.sell)) or "V -"))
   else f.just.ic:Hide(); f.just.edge:Hide(); f.just.wash:Hide(); f.just.link = nil; f.just.name:SetText("|cff9aa3b0Nothing caught yet|r"); f.just.sub:SetText("") end
-  f.here:SetText(FL.Here())
+  local dy = zoneFish(f, sk); f.low:ClearAllPoints(); f.low:SetPoint("TOPLEFT", 0, -dy)
+  do local items, n = FL.ZoneCaught(); local bn, bc; for nm, c in pairs(items) do if not bc or c > bc then bn, bc = nm, c end end      -- the zone's name, and what you caught most of there
+    if dy > 0 then f.here:SetText(("|cffe8eaf0%s|r%s"):format(FL.Zone() or "?", bc and ("   your catches: %s %d%% of %d"):format(bn, math.floor(bc / n * 100 + .5), n) or "")) else f.here:SetText(FL.Here()) end end
   local lures, want = FB.LureList(), FB.Wanted(sk)
   for i, c in ipairs(f.lures) do
     local l = lures[i]
@@ -234,7 +304,7 @@ function P.Paint(force)
   local life, all = FL.Life(); life, all = life or {}, all or {}
   f.life:ClearAllPoints(); f.life:SetPoint("TOPLEFT", 4, -(y + 30)); f.life:SetWidth(CW - 8); f.life:SetWordWrap(false); f.life:SetText(("All sessions: %d catches  "):format(tonumber(life.n) or 0) .. coins(life.worth or 0) .. ((tonumber(all.n) or 0) > (tonumber(life.n) or 0) and ("   |cff8c919bAll characters: %d|r"):format(all.n) or ""))
   f.newB:ClearAllPoints(); f.newB:SetPoint("TOPRIGHT", -3, -(y + 3))      -- on the All combined strip, so the totals line below has the whole width
-  f.fullH = 32 + y + 50
+  f.fullH = 32 + y + 50 + dy
   f:SetHeight(f.fullH)
   f:Show()
 end

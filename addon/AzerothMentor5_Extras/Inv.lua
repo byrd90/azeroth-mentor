@@ -233,6 +233,14 @@ function V.TipLines(id, more)
 end
 -- another addon already lists per-character or bank counts on this tooltip: do not repeat it
 local function otherShows(tt)
+  if not tt then return false end
+  do      -- 5.0.815: some write the numbers at the right ("Inventory ... Total: 6", a character ... "Bags: 6"). Only the left half was read, so Mentor said it again below
+    local name = (tt.GetName and tt:GetName()) or "GameTooltip"
+    for i = 2, math.min(tt:NumLines() or 0, 30) do
+      local R = _G[name .. "TextRight" .. i]; local s = R and R:GetText()
+      if type(s) == "string" and not A.IsSecret(s) then local lw = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower(); if lw:find("^%s*total:?%s*%d") or lw:find("^%s*bags:?%s*%d") or lw:find("^%s*bank:?%s*%d") or lw:find("^%s*mail:?%s*%d") then return true end end
+    end
+  end
   if not tt then return false end      -- a live preview has no tooltip
   local name = (tt.GetName and tt:GetName()) or "GameTooltip"
   for i = 2, math.min(tt:NumLines() or 0, 30) do
@@ -251,7 +259,18 @@ ns.Tips.Add("item", "account", function(tt, data, out)
   local id = tonumber(tostring(link or ""):match("item:(%d+)")); if not id then return end
   if otherShows(tt) then return end
   if tt and ns.Tips.Shows("soulbound", tt) and not (_G.IsShiftKeyDown and _G.IsShiftKeyDown()) then return end      -- a soulbound item (Hearthstone ...) cannot move between characters: who else has one is no use. Shift still lists them
-  for _, l in ipairs(V.TipLines(id, _G.IsShiftKeyDown and _G.IsShiftKeyDown())) do ns.Tips.Line(out, l[1], nil, l[2], l[3], l[4]) end
+  -- 5.0.815 one Inventory section: the total, then a row per character (bags, bank, mail at the right). Shift: every character and how old the bank and mail numbers are
+  local more = _G.IsShiftKeyDown and _G.IsShiftKeyDown(); local total, list = V.Count(id)
+  if total <= 0 or (not more and total == 1 and list[1] and list[1].me) then return end
+  out[#out + 1] = { left = "Inventory", right = "Total: " .. total, r = 1, g = .82, b = .3, inv = 1 }
+  for i, e in ipairs(list) do
+    if i > (more and 12 or 4) then out[#out + 1] = { left = ("  +%d more"):format(#list - i + 1), r = .6, g = .62, b = .68, inv = 2 + i / 100 }; break end
+    local cn, hx = classBits(e.class); local p = {}; local nm = e.name or "?"; if cn and not nm:find(cn, 1, true) then nm = nm .. " " .. cn end      -- several characters can share a first name
+    if e.bags > 0 then p[#p + 1] = "Bags: " .. e.bags end
+    if e.bank > 0 then p[#p + 1] = "Bank: " .. e.bank .. (more and (" (" .. ago(e.seen and e.seen.bank) .. ")") or "") end
+    if e.mail > 0 then p[#p + 1] = "Mail: " .. e.mail .. (more and (" (" .. ago(e.seen and e.seen.mail) .. ")") or "") end
+    out[#out + 1] = { left = ("  |c%s%s|r%s"):format(hx or "ffe8eaf0", nm, e.me and " (you)" or ""), right = table.concat(p, "  "), r = .85, g = .87, b = .92, inv = 2 + i / 100 }
+  end
 end)
 
 -- 5.0.504: a creature tooltip lists the quest items it drops (the game's own "9/10 Turtle Meat" lines); when none are in your bags, say where you hold one (bank, mail, another character)
@@ -571,13 +590,13 @@ ns.Tips.Add("item", "wanted", function(tt, data, out)
   local id = tonumber(tostring(data and (data.link or data.hyperlink) or ""):match("item:(%d+)")); if not id then return end
   local me = myGuid(); local said
   for _, e in ipairs(list()) do if e.id == id then
-    if e.g == me then ns.Tips.Line(out, ("Wanted: %d for you"):format(e.n), nil, 1, .82, .3) elseif e.n > (e.sent or 0) then said = said or {}; said[e.g] = true; ns.Tips.Line(out, ("Send %d to %s: wanted"):format(e.n - (e.sent or 0), who(e.g)), nil, .4, .9, .45) end
+    if e.g == me then ns.Tips.Line(out, ("Wanted: %d for you"):format(e.n), nil, 1, .82, .3); out[#out].inv = 3 elseif e.n > (e.sent or 0) then said = said or {}; said[e.g] = true; ns.Tips.Line(out, ("Send %d to %s: wanted"):format(e.n - (e.sent or 0), who(e.g)), nil, .4, .9, .45); out[#out].inv = 3 end
   end end
   if tt and ns.Tips.Shows("soulbound", tt) then return end
   local info = A.ItemInfo(id); local more = _G.IsShiftKeyDown and _G.IsShiftKeyDown()
   for i, l in ipairs(N.Needs(id, info and info.name)) do
     if i > (more and 6 or 2) then break end
-    if not (said and said[l.g]) then ns.Tips.Line(out, ("Send to %s: %s guide needs %d (has %d)"):format(who(l.g), l.prof, l.n, l.have), nil, .4, .9, .45) end
+    if not (said and said[l.g]) then out[#out + 1] = { left = ("  Send to %s"):format(who(l.g)), right = ("%s: %d / %d"):format(l.prof, l.have, l.n), r = .4, g = .9, b = .45, inv = 4 + i / 100 } end
   end
 end, 45)
 

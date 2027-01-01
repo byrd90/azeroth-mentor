@@ -158,6 +158,7 @@ end
 -- called by the three buttons while the mouse is on them
 local function want(H)
   local k = S.Get(H.Mod, "menu"); if k == "off" or A.InCombat() then return false end
+  if k == "ctrl" then return A.Yes(_G.IsControlKeyDown) end      -- 5.0.815: Shift shows the details of a tooltip everywhere, so the tray opens with Ctrl
   return k == "hover" or A.Yes(_G.IsShiftKeyDown)
 end
 function M.Enter(H, b)

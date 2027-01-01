@@ -185,22 +185,36 @@ local function adopt(tt)
   if _G.hooksecurefunc and tt.Show then pcall(_G.hooksecurefunc, tt, "Show", function(t) P.Clean(t) end) end
   if tt.HookScript then
     pcall(tt.HookScript, tt, "OnSizeChanged", function(t) local s = ST[t]; if s and s.on and not s.busy and s.want and math.abs((tonumber(t:GetHeight()) or 0) - s.want) > .5 then P.Clean(t) end end)
-    pcall(tt.HookScript, tt, "OnTooltipCleared", undo); pcall(tt.HookScript, tt, "OnHide", undo)
+    pcall(tt.HookScript, tt, "OnTooltipCleared", function(t) t.am5more = nil; undo(t) end); pcall(tt.HookScript, tt, "OnHide", undo)
   end
-  if not P.shiftOn then P.shiftOn = true; ns.Ev.On("MODIFIER_STATE_CHANGED", "itemtip", function(_, k) if type(k) == "string" and k:find("SHIFT") then for t, s in pairs(ST) do if s.on and t:IsShown() then P.Clean(t) end end end end) end
+  if not P.shiftOn then P.shiftOn = true; ns.Ev.On("MODIFIER_STATE_CHANGED", "itemtip", function(_, k) if type(k) == "string" and k:find("SHIFT") then for t, s in pairs(ST) do if s.on and t:IsShown() and not P.Rebuild(t) then P.Clean(t) end end end end) end
   return st
 end
 P.Adopt = adopt
 -- Mentor's own lines, fewer and calmer: the verdict first with the word Mentor at the right, then its reason, then at most four more. The rest waits behind Shift.
 local QUIET = { ["Received"] = true, ["Looted"] = true, ["Crafted"] = true }
+-- 5.0.815: pressing or letting go of Shift with a tooltip open builds it again. It was only laid out again before, so "Shift: 2 more" stayed hidden until you pointed at the item a second time.
+-- A tooltip of one of Mentor's own windows is built by that window (it adds lines of its own); any other one is asked to read its data again.
+local function ours(f) for _ = 1, 12 do if not f then return false end if f.am5 or f.am5dock then return true end local n = f.GetName and A.Str(A.Safe(f.GetName, f)); if n and n:sub(1, 3) == "AM5" then return true end f = f.GetParent and A.Safe(f.GetParent, f) end return false end
+function P.Rebuild(tt)
+  if not (tt and tt.am5more and tt:IsShown()) then return false end
+  local o = tt.GetOwner and A.Safe(tt.GetOwner, tt)
+  if o and o ~= _G.UIParent and ours(o) then local fn = o.GetScript and A.Safe(o.GetScript, o, "OnEnter"); if fn then pcall(fn, o); return true end end
+  if tt.RefreshData then local ok = pcall(tt.RefreshData, tt); if ok then return true end end
+  local _, link = A.Safe(tt.GetItem, tt); if type(link) == "string" and not A.IsSecret(link) then pcall(tt.SetHyperlink, tt, link); pcall(tt.Show, tt); return true end
+  return false
+end
 function P.Trim(out, tt, data)
+  local zones = out.zones; out.zones = nil
   if not P.CleanOn() or #out == 0 then return end
   local link = data and (data.link or data.hyperlink); local id = tonumber(tostring(link or ""):match("item:(%d+)"))
   local worn = id and A.Yes(ns.Api.Old.IsEquippedItem, id) and (A.ItemCount(id) or 0) <= 1
   local priced = tt and ns.Tips.Shows("disenchant", tt); local market = tt and (ns.Tips.Shows("\nmarket", tt) or ns.Tips.Shows("\nauction", tt)); local all = shift()
-  local verdict, reason, rest, more = nil, nil, {}, 0
+  local verdict, reason, rest, more, inv, src = nil, nil, {}, 0, {}, nil
   for _, l in ipairs(out) do
     if type(l.left) ~= "string" or A.IsSecret(l.left) then rest[#rest + 1] = l
+    elseif l.src then src = l      -- the drop and seller counts: always one row
+    elseif l.inv then inv[#inv + 1] = l      -- who has it and who to send it to: one block of its own
     else
       local t = plain(l.left); local m = t:match("^Mentor: (.+)$")
       if m and not verdict and m:find("^%u%u%u+") then
@@ -232,7 +246,10 @@ function P.Trim(out, tt, data)
   if reason then out[#out + 1] = reason end
   local kept = 0
   for pass = 1, 2 do for _, l in ipairs(rest) do if (pass == 1) == (l.loud and true or false) then if all or kept < 4 then out[#out + 1] = l; kept = kept + 1 else more = more + 1 end end end end
-  if more > 0 and not all then out[#out + 1] = { left = ("Shift: %d more"):format(more), r = .5, g = .53, b = .6, small = true } end
+  if tt and tt.GetOwner then tt.am5more = (more > 0 or zones or all) and true or nil end
+  if src then out[#out + 1] = src; if more > 0 and not all then src.right = ("Shift: details, %d more"):format(more) end end
+  table.sort(inv, function(a, b) return a.inv < b.inv end); for _, l in ipairs(inv) do out[#out + 1] = l end
+  if (more > 0 or zones) and not all and not src then out[#out + 1] = { left = "Shift: " .. (zones and "drop zones" or "") .. (zones and more > 0 and ", " or "") .. (more > 0 and (more .. " more") or ""), r = .5, g = .53, b = .6, small = true } end
   if #out == 1 then out[1] = nil end
 end
 -- ================= Prices (5.0.715) =================

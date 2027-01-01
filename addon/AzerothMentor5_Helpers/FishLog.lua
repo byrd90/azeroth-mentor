@@ -49,7 +49,7 @@ function F.Record(link, name, icon, qty)
     pp.n = pp.n + qty; pp.items[name] = (pp.items[name] or 0) + qty
   end
   local me = mine().life; me.n = me.n + qty; d.life.n = d.life.n + qty; local ahp = ahOf(link) or 0; me.worth = me.worth + ((ahp > 0) and ahp or sellOf(link)) * qty; d.life.worth = d.life.worth + ((ahp > 0) and ahp or sellOf(link)) * qty   -- the same value the session shows: Auction House price when known, else vendor
-  session.just = { name = name, qty = qty, first = first, icon = icon, link = link, sell = sellOf(link) * qty, ah = (ahOf(link) or 0) * qty }
+  session.just = { zone = z, sub = A.Str(A.Safe(_G.GetSubZoneText)), name = name, qty = qty, first = first, icon = icon, link = link, sell = sellOf(link) * qty, ah = (ahOf(link) or 0) * qty }
   if not session.skill0 and ns.FishButton then session.skill0 = tonumber(ns.FishButton.Skill()) end
 end
 function F.Totals()
@@ -100,6 +100,7 @@ ns.Tips.Add("object", "fishPool", function(tt, data, out)
   ns.Tips.Line(out, seen > 0 and ("From %d of your catches here"):format(seen) or "Guessed from your catches: cast here to learn", nil, .55, .55, .6)
 end)
 function F.Session() return session end
+function F.ZoneCaught() local z = F.Zone(); local zz = z and db().zones[z]; return zz and zz.items or {}, zz and zz.n or 0 end
 function F.Life() return mine().life, db().life end      -- this character, every character
 function F.Card(force)   -- force: the Show the log button (shows it even when the feature is off or not for this character)
   if not force and (not ns.Modules.IsOn("fishing") or not S.Get("fishing", "log")) then return end
@@ -142,6 +143,7 @@ end
 S.Define("fishing", {
   { key = "panel", default = true, kind = "check", label = "Session panel", tip = "Fishing session panel. The one window with your skill, what you just caught, the lure, catches, value and gold per hour, and buttons to cast, lure and put your weapons back. Off: the small log card instead.", tab = "Log" },
   { key = "pooltip", default = true, kind = "check", label = "Pool tooltip", tip = "Point at a fishing pool (a School, wreckage, an oil spill) and the tooltip says what a catch from it is worth, and what it gave you before. It learns from your own catches: it credits the pool you pointed at in the last minute and a half.", tab = "Log" },
+  { key = "zoneFish", default = true, kind = "check", label = "Zone fish", tip = "The fishing window shows everything that can be caught in the zone you are in, per kind of water (coast, inland), with the chance. The water you stand at is lit. Point at a fish for its tooltip.", tab = "Log" },
   { key = "log", default = true, kind = "check", label = "Fishing log card", tip = "A card with what you caught this session, what it is worth and what bites here. Right-click to snooze.", tab = "Log" },
   { key = "button", default = false, kind = "check", label = "Button", tip = "Fishing button and key. A Fish button (and the Interact key, or a spare key) that equips your pole, puts on the best lure and casts; the same key reels in. Out of combat only. Mentor never changes your saved bindings.", tab = "Button" },
   { key = "window", default = true, kind = "check", label = "Fishing bar", tip = "Show the fishing bar. The small movable bar: while a pole is in your bags it is just an icon (click to equip it); with the pole on it shows the next step, your skill and the lure. Drag to move it.", tab = "Button" },

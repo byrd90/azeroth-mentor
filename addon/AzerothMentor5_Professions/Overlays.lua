@@ -152,11 +152,12 @@ function O.ItemTip(owner, id, name, need)
   local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. id)
   if not ok then GameTooltip:SetText(tostring(name or "Item"), 1, 1, 1) end
   GameTooltip:AddLine(" ")
-  if need then GameTooltip:AddLine("Needed: " .. need, 1, .82, 0) end
-  GameTooltip:AddLine("Where it is", .6, .85, 1)
-  for _, l in ipairs(O.OwnedLines(id)) do GameTooltip:AddLine("  " .. l, .85, .85, .85, true) end
+  local own = O.OwnedLines(id)
+  if need then GameTooltip:AddDoubleLine("Needed: " .. need, #own == 1 and own[1] or " ", 1, .82, 0, .85, .85, .85) end
+  if #own > 1 or not need then GameTooltip:AddLine("Where it is", .6, .85, 1); for _, l in ipairs(own) do GameTooltip:AddLine("  " .. l, .85, .85, .85, true) end end
   GameTooltip:AddLine("How to get it", .6, .85, 1)
-  for _, l in ipairs(O.GainLines(id, ns.ItemTip and ns.ItemTip.PricesOn and ns.ItemTip.PricesOn())) do GameTooltip:AddLine("  " .. l, .85, .85, .85, true) end
+  local sh = _G.IsShiftKeyDown and _G.IsShiftKeyDown()
+  for _, l in ipairs(O.GainLines(id, ns.ItemTip and ns.ItemTip.PricesOn and ns.ItemTip.PricesOn())) do if not (sh and l:find("^Drops: ")) then GameTooltip:AddLine("  " .. l, .85, .85, .85, true) end end
   GameTooltip:Show()
 end
 ns.Tips.Add("item", "profuse", function(tt, data, out)
@@ -183,7 +184,8 @@ ns.Tips.Add("item", "profuse", function(tt, data, out)
   for _, l in ipairs(lines) do ns.Tips.Line(out, "Mentor: " .. l, nil, .95, .8, .45) end
   -- how a reagent is gained: vendor and price, drops, disenchanting, the Auction House (only what is known; nothing is guessed)
   if isRe and on("gainTip") and not (tt and O.tipOwner and tt.GetOwner and A.Safe(tt.GetOwner, tt) == O.tipOwner) then
-    for _, l in ipairs(O.GainLines(id)) do ns.Tips.Line(out, "Gained: " .. l, nil, .6, .85, .95) end
+    local short = ns.Modules.IsOn("worth") and S.Get("worth", "fdbShort") ~= false      -- "Dropped by 94, sold by 30" says it already
+    for _, l in ipairs(O.GainLines(id)) do if not (short and (l:find("^Drops: ") or l:find("^Auction House"))) then ns.Tips.Line(out, "Gained: " .. l, nil, .6, .85, .95) end end
   end
 end, 25)
 
@@ -509,155 +511,238 @@ function O.WhereLine(e)
   return P.SrcShort(e)
 end
 function O.IconOf(id) local f = (_G.C_Item and _G.C_Item.GetItemIconByID) or ns.Api.Old.GetItemIcon; local ok, t = pcall(f, id); return ok and t or nil end
-function O.SideText(key)
+-- 5.0.815 the panel as cards: each profession has its own colour
+local TINT = { COOKING = { 1, .6, .25 }, FISHING = { .3, .7, 1 }, FIRSTAID = { .95, .35, .35 }, ALCHEMY = { .35, .85, .6 }, BLACKSMITHING = { .65, .72, .85 }, ENCHANTING = { .72, .5, 1 }, ENGINEERING = { 1, .8, .3 }, LEATHERWORKING = { .85, .6, .38 }, TAILORING = { .95, .55, .8 }, MINING = { .9, .58, .4 }, SMELTING = { .9, .58, .4 }, HERBALISM = { .5, .85, .35 }, SKINNING = { .8, .65, .5 } }
+local RED, GREEN, GOLD, BLUE = { 1, .5, .38 }, { .4, .9, .45 }, { 1, .8, .25 }, { .55, .8, 1 }
+local LOn = function(k) return W.LineOn("professions", k) end
+local function vendorGo(v)
+  return v and function()
+    if ns.Vendors.Open then pcall(ns.Vendors.Open, v) end
+    if not (ns.Places and ns.Places.Lead) then ns.Load("world") end
+    if ns.Places and ns.Places.Lead and v.map and v.x and v.y then ns.Places.Lead({ label = v.name, map = v.map, get = function() return v.x, v.y end }) end
+  end or nil
+end
+local function up1(t) return type(t) == "string" and t:sub(1, 1):upper() .. t:sub(2) or t end
+local function stepIcon(st) return st and ((st.it and O.IconOf(st.it)) or (st.sp and A.SpellIcon(st.sp))) or nil end
+-- the card for a rank to train: who or what teaches it, where, and a click that leads there
+local function trainCard(key, st, now)
+  local T = P.Teacher and P.Teacher(key, st); local n = T and T.list and T.list[1]; local lv = tonumber(st.lvl) or 0
+  local tag = T and (T.how == "book" and "BUY" or T.how == "quest" and "QUEST") or "TRAIN"
+  return { k = "line", tag = tag, col = RED, hot = now, a = (tag ~= "TRAIN" and T.item) or tostring(st.train), b = n and ("%s, %s%s"):format(tostring(n.name), (n.zone and n.zone ~= "None" and n.zone or "a trainer"), n.place and (", " .. n.place) or n.listedAs and (" (a " .. n.listedAs .. " trainer)") or "") or "At a trainer",
+    r = now and "Now" or lv > 0 and ("Level " .. lv) or nil, go = n and function() P.LeadTrainer(n) end or nil,
+    tip = ("%s%s. Until then your skill stops at the cap.%s"):format(tag ~= "TRAIN" and ("Teaches " .. tostring(st.train)) or "The next rank of this profession", lv > 0 and (", needs level " .. lv) or "", n and " Click: an arrow leads you there." or "") }
+end
+-- what the panel shows, in order. Every kind of line keeps its own switch
+function O.SideCards(key)
   local skill, maxRank = P.Skill(key); if not skill then return nil end
-  local g = ns.ProfData and ns.ProfData[key]
-  local L, X = {}, {}      -- 5.0.419: the Skill line is now a bar above the text; X[i] = { icon, go, tip } for line i (5.0.421)
-  local cur = P.Current(key, skill, maxRank)
-  if not cur then L[#L + 1] = "   |cff66ff66Maxed for this rank|r"
-  elseif cur.train then
-    if W.LineOn("professions", "trainer") then
-      local lvTxt = (tonumber(cur.lvl) or 0) > 0 and (", needs level " .. cur.lvl) or ""
-      local T = P.Teacher and P.Teacher(key, cur)
-      if T and T.how ~= "trainer" and T.list[1] then      -- a book or a quest on Forever, not a trainer
-        local n = T.list[1]
-        L[#L + 1] = ("   |cffff8866%s:|r %s |cffcccccc(%s for %s%s)|r"):format(T.how == "book" and "BUY" or "QUEST", T.item, T.how == "book" and "the book" or "the quest", cur.train, lvTxt)
-        L[#L + 1] = ("   |cffff8866WHERE:|r %s, %s%s"):format(n.name, n.zone or "?", n.place and (", " .. n.place) or "")
-      else
-        L[#L + 1] = ("   |cffff8866TRAIN:|r %s |cffcccccc(trainer%s)|r"):format(cur.train, lvTxt)
-        local ts = T and T.list
-        if ts and ts[1] then L[#L + 1] = ("   |cffff8866WHERE:|r %s, %s%s |cff66aaff(click: lead me)|r"):format(ts[1].name, ts[1].zone or "?", ts[1].listedAs and (" (a " .. ts[1].listedAs .. " trainer)") or ""); local t1 = ts[1]; X[#L] = { go = function() P.LeadTrainer(t1) end, tip = "Click: an arrow leads you to the trainer." } end
-      end
-    end
-  else
-    if W.LineOn("professions", "step") then L[#L + 1] = ("   |cff66ff66MAKE:|r %s x%d |cffcccccc(skill %d to %d)|r"):format(cur.r, P.Remaining(cur, skill), math.max(skill, cur.f or skill), cur.t or skill) end
-    if W.LineOn("professions", "legacy") and ns.ProfLegacy then for _, l in ipairs(ns.ProfLegacy.Lines(key, skill)) do L[#L + 1] = "   " .. l.a .. (l.b and ("  " .. l.b) or "") end end
-    if W.LineOn("professions", "source") then
-      local ll, go = O.LearnLine(key, cur, skill)
-      if ll then L[#L + 1] = "      |cffff8866LEARN:|r |cffa8adb8" .. ll .. "|r" .. (go and " |cff66aaff(click: lead me)|r" or ""); if go then X[#L] = { go = go, tip = "Click: an arrow leads you there." } end end
-    end
-    if W.LineOn("professions", "mats") then
-      local srcOn = W.LineOn("professions", "source")
-      for _, e in ipairs(P.Needs(key, skill, maxRank)) do
-        local have = tonumber(e.have) or 0
-        if (e.lack or 0) > 0 then
-          local vv = ns.Vendors and ns.Vendors.Available and ns.Vendors.Available() and ns.Vendors.For(e.name, 1)[1]
-          X[#L + 1] = { icon = e.id and O.IconOf(e.id), item = e.id, name = e.name, need = e.need, go = vv and function()
-            if ns.Vendors.Open then pcall(ns.Vendors.Open, vv) end
-            if not (ns.Places and ns.Places.Lead) then ns.Load("world") end
-            if ns.Places and ns.Places.Lead and vv.map and vv.x and vv.y then ns.Places.Lead({ label = vv.name, map = vv.map, get = function() return vv.x, vv.y end }) end
-          end or nil }
-          L[#L + 1] = ("      |cffff8866NEED|r %s |cffff8866x%d more|r%s%s%s"):format(e.name, e.lack, have > 0 and (" |cff9aa0b0(you have " .. have .. " of " .. (e.need or have + e.lack) .. (O.HaveWhere(e.id) and (": " .. O.HaveWhere(e.id)) or "") .. ")|r") or "", e.vendor and ("  |cffa8adb8" .. money2(e.vendor) .. " each|r") or "", srcOn and ("\n         |cffa8adb8" .. O.WhereLine(e) .. "|r") or "")
-        elseif have > 0 then X[#L + 1] = { icon = e.id and O.IconOf(e.id), item = e.id, name = e.name, need = e.need }; L[#L + 1] = ("      |cff66ff66HAVE|r %s |cff66ff66%d of %d|r%s"):format(e.name, have, e.need or have, (function() local w = O.HaveWhere(e.id); return w and ("\n         |cffa8adb8" .. w .. "|r") or "" end)()) end
-      end
-    end
-    if str(cur.note) and W.LineOn("professions", "step") and not P.RecipeDone(cur) then L[#L + 1] = "      |cffffcc66" .. cur.note .. "|r" end
-    local needs = P.Needs(key, skill, maxRank)
-    local _, idx = P.Current(key, skill, maxRank)
-    if W.LineOn("professions", "keep") then
-      local keep, sell = P.Keep(key, idx, cur, needs)
-      if #keep > 0 then L[#L + 1] = "   |cffffcc33KEEP:|r " .. table.concat(keep, ", ")
-      elseif sell then L[#L + 1] = cur.r:find("^Enchant ") and "   |cff9ad0ffON GEAR:|r put it on gear" or "   |cff9ad0ffSELL or wear|r what you make" end
-    end
-    if W.LineOn("professions", "next") then local nx = P.Next(key, idx); if nx then L[#L + 1] = "   |cffffcc33NEXT:|r " .. nx.r end end
-    if W.LineOn("professions", "total") then
-      local t = {}
-      for _, e in ipairs(P.Total(key, skill, maxRank)) do t[#t + 1] = ("%d %s"):format(e.need, e.name) end
-      if #t > 0 then L[#L + 1] = "   |cffffcc33TOTAL:|r " .. table.concat(t, ", ") end
+  maxRank = tonumber(maxRank) or 75
+  local C, H = {}, { skill = skill, max = maxRank }
+  local cur, idx = P.Current(key, skill, maxRank); H.cur = cur
+  local nt = P.NextTrain and P.NextTrain(key, maxRank)
+  if not cur then H.a, H.b = "Done", "Maxed for this rank"; H.done = true; return C, H end
+  if cur.train then
+    H.a, H.b = "Train", tostring(cur.train); if LOn("trainer") then C[1] = trainCard(key, cur, true) end
+    return C, H
+  end
+  if LOn("step") then
+    local n = P.Remaining(cur, skill); H.a = cur.r:find("^Enchant ") and ("Cast " .. n) or ("Make " .. n); H.b = (cur.r:gsub("^Enchant ", "")); H.c = ("%d-%d"):format(math.max(skill, cur.f or skill), cur.t or skill)
+  else H.a, H.b = "Skill " .. skill, "" end
+  H.icon = stepIcon(cur); H.item = cur.it
+  if LOn("chance") and cur.y and cur.gn and cur.gr and cur.gr > cur.y and skill < maxRank then H.chance = cur end
+  -- the next rank can be learned before the cap is reached: then it comes first, or the skill-ups stop
+  if nt and LOn("trainer") then
+    local lv = tonumber(A.Safe(_G.UnitLevel, "player")) or 0
+    if skill >= (tonumber(nt.need) or nt.at) and lv >= (tonumber(nt.lvl) or 0) then C[#C + 1] = trainCard(key, nt, true); H.warn = "Train now"
+    elseif maxRank - skill <= 15 then C[#C + 1] = trainCard(key, nt, false) end
+  end
+  if LOn("source") then
+    local ll, go = O.LearnLine(key, cur, skill)
+    if ll then C[#C + 1] = { k = "line", tag = "LEARN", col = RED, a = cur.r, b = up1(ll), go = go, tip = "You do not know this recipe yet." .. (go and " Click: an arrow leads you there." or "") } end
+  end
+  if LOn("legacy") and ns.ProfLegacy then
+    for _, l in ipairs(ns.ProfLegacy.Lines(key, skill)) do
+      local a1 = tostring(l.a):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""); local b1 = l.b and tostring(l.b):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or nil
+      C[#C + 1] = { k = "line", tag = l.act and "DO" or "LEGACY", col = l.act and GREEN or GOLD, a = up1((a1:gsub("^Legacy%s*", ""):gsub("^Do:%s*", ""))), b = up1(b1), tips = l.tip }
     end
   end
-  return table.concat(L, "\n"), skill, maxRank or 75, L, X
+  local needs = P.Needs(key, skill, maxRank)
+  if LOn("mats") and #needs > 0 then
+    local first = true
+    for _, e in ipairs(needs) do
+      local have, lack = tonumber(e.have) or 0, tonumber(e.lack) or 0
+      if lack > 0 or have > 0 then
+        if first then C[#C + 1] = { k = "head", a = "Materials" }; first = false end
+        local v = lack > 0 and ns.Vendors and ns.Vendors.Available and ns.Vendors.Available() and ns.Vendors.For(e.name, 1)[1] or nil
+        local hw = have > 0 and O.HaveWhere(e.id) or nil
+        C[#C + 1] = { k = "mat", icon = e.id and O.IconOf(e.id), item = e.id, name = e.name, need = e.need, have = have, lack = lack, a = e.name, go = vendorGo(v),
+          b = lack > 0 and LOn("source") and ((e.vendor and (money2(e.vendor) .. "  ") or "") .. up1((tostring(O.WhereLine(e) or ""):gsub("^[Vv]endor ", "")))) or up1(hw), r = ("%d / %d"):format(math.min(have, e.need or have), e.need or have) }
+      end
+    end
+  end
+  if str(cur.note) and LOn("step") and not P.RecipeDone(cur) then 
+    local note = cur.note; for _, e in ipairs(C) do if e.tag == "LEARN" then note = note:gsub("^Buy Recipe: .-%)%.?%s*", "") end end      -- the Learn card says where to buy it
+    if note == "Cooking Fire" then note = "Needs a cooking fire" end
+    if note ~= "" then C[#C + 1] = { k = "line", tag = "NOTE", col = GOLD, a = note } end
+  end
+  if LOn("keep") then
+    local keep, sell = P.Keep(key, idx, cur, needs)
+    if #keep > 0 then C[#C + 1] = { k = "line", tag = "KEEP", col = GOLD, a = table.concat(keep, ", "), tip = "Later steps use these: do not sell them." }
+    elseif sell then local en = cur.r:find("^Enchant "); C[#C + 1] = { k = "line", tag = en and "GEAR" or "SELL", col = BLUE, a = en and "Put it on gear" or "Sell or wear what you make" } end
+  end
+  local nx = LOn("next") and P.Next(key, idx) or nil
+  local tot = LOn("total") and P.Total(key, skill, maxRank) or {}
+  if nx or #tot > 0 then C[#C + 1] = { k = "head", a = "After this" } end
+  if nx then C[#C + 1] = { k = "mat", icon = stepIcon(nx), item = nx.it, name = nx.r, a = nx.r, b = nx.f and nx.t and ("Skill %d to %d"):format(nx.f, nx.t) or nil, r = (tonumber(nx.n) or 0) > 1 and ("x" .. P.Remaining(nx, nx.f)) or nil, plain = true } end
+  if #tot > 0 then C[#C + 1] = { k = "grid", list = tot } end
+  return C, H
+end
+local function fstr(f, tpl, just) local t = f:CreateFontString(nil, "OVERLAY", tpl or "GameFontHighlightSmall"); t:SetJustifyH(just or "LEFT"); t:SetWordWrap(false); return t end
+local function cut(t) if t.SetTexCoord then t:SetTexCoord(.07, .93, .07, .93) end return t end
+local function offTip() if GameTooltip then GameTooltip:Hide() end end
+local function spark(f) local t = f:CreateTexture(nil, "OVERLAY", nil, 6); t:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark"); if t.SetBlendMode then t:SetBlendMode("ADD") end return t end
+local function makeHero(par)
+  local h = CreateFrame("Button", nil, par); h:SetHeight(106)
+  h.bg = W.RTex(h, "BACKGROUND", 0, "card"); h.bg:SetAllPoints()
+  h.wash = h:CreateTexture(nil, "BACKGROUND", nil, 2); h.wash:SetPoint("TOPLEFT", 3, -3); h.wash:SetPoint("BOTTOMRIGHT", -3, 3)
+  h.top = h:CreateTexture(nil, "ARTWORK"); h.top:SetPoint("TOPLEFT", 8, 0); h.top:SetPoint("TOPRIGHT", -8, 0); h.top:SetHeight(2)
+  h.ring = {}; for i, sz in ipairs({ 62, 52 }) do local t = W.RTex(h, "BORDER", i, "knob"); t:SetSize(sz, sz); t:SetPoint("CENTER", h, "TOPLEFT", 38, -36); h.ring[i] = t end
+  h.ic = cut(h:CreateTexture(nil, "OVERLAY")); h.ic:SetSize(38, 38); h.ic:SetPoint("CENTER", h, "TOPLEFT", 38, -36)
+  h.a = fstr(h, "GameFontNormalLarge"); h.a:SetPoint("TOPLEFT", 76, -10); h.b = fstr(h); h.b:SetPoint("TOPLEFT", 76, -31); h.c = fstr(h, "GameFontDisableSmall"); h.b:SetWordWrap(true); h.b:SetJustifyV("TOP"); h.c:SetPoint("BOTTOMLEFT", h.a, "BOTTOMRIGHT", 8, 1)
+  h.chip = W.RTex(h, "BORDER", 2, "card"); h.chip:SetSize(66, 42); h.chip:SetPoint("TOPRIGHT", -8, -10)
+  h.ce = h:CreateTexture(nil, "ARTWORK"); h.ce:SetHeight(2); h.ce:SetPoint("TOPLEFT", h, "TOPRIGHT", -68, -10); h.ce:SetPoint("TOPRIGHT", -14, -10)
+  h.cv = fstr(h, "GameFontNormalLarge", "CENTER"); h.cv:SetPoint("TOP", h, "TOPRIGHT", -41, -17); h.cl = fstr(h, "GameFontDisableSmall", "CENTER"); h.cl:SetPoint("TOP", h, "TOPRIGHT", -41, -36); h.cl:SetText("Skill-up")
+  h.track = W.RTex(h, "BORDER", 3, "card"); h.track:SetHeight(10); h.track:SetPoint("BOTTOMLEFT", 8, 8); h.track:SetPoint("BOTTOMRIGHT", -8, 8)
+  h.fill = h:CreateTexture(nil, "ARTWORK", nil, 5); h.fill:SetHeight(6); h.fill:SetPoint("LEFT", h.track, "LEFT", 2, 0); h.spark = spark(h); h.spark:SetSize(16, 24); h.spark:SetPoint("CENTER", h.fill, "RIGHT", 0, 0)
+  h.sl = fstr(h); h.sl:SetPoint("BOTTOMLEFT", 10, 20); h.sr = fstr(h, nil, "RIGHT"); h.sr:SetPoint("BOTTOMRIGHT", -10, 20)
+  h:SetScript("OnEnter", function(s) if s.item then O.ItemTip(s, s.item, s.iname, nil) end end); h:SetScript("OnLeave", offTip)
+  return h
+end
+-- the skill-up bar: orange, yellow, green, grey, with a lit marker at your skill
+local function makeZones(par)
+  local z = CreateFrame("Frame", nil, par); z:SetHeight(30); z.seg, z.lab = {}, {}
+  for k = 1, 4 do z.seg[k] = z:CreateTexture(nil, "ARTWORK"); z.seg[k]:SetHeight(9) end
+  z.gl = z:CreateTexture(nil, "ARTWORK", nil, 3); z.gl:SetHeight(4)
+  for k = 1, 3 do z.lab[k] = fstr(z, "GameFontDisableSmall", "CENTER") end
+  z.glow = spark(z); z.glow:SetSize(22, 32); z.mark = z:CreateTexture(nil, "OVERLAY", nil, 7); z.mark:SetColorTexture(1, 1, 1, 1); z.mark:SetSize(2, 15)
+  z:EnableMouse(true); z:SetScript("OnEnter", function(s) if GameTooltip and s.tipText then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(s.tipText, 1, 1, 1, 1, true); GameTooltip:Show() end end); z:SetScript("OnLeave", offTip)
+  return z
+end
+local ZC = { { 1, .5, .25 }, { 1, .82, .1 }, { .35, .8, .35 }, { .5, .5, .54 } }
+local function makeCard(par)
+  local r = CreateFrame("Button", nil, par)
+  r.bg = W.RTex(r, "BACKGROUND", 0, "card"); r.bg:SetAllPoints(); r.wash = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.wash:SetPoint("TOPLEFT", 3, -3); r.wash:SetPoint("BOTTOMRIGHT", -3, 3)
+  r.bar = r:CreateTexture(nil, "ARTWORK"); r.bar:SetWidth(3); r.bar:SetPoint("TOPLEFT", 0, -7); r.bar:SetPoint("BOTTOMLEFT", 0, 7)
+  r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, .07)
+  r.ie = W.RTex(r, "BORDER", 1, "chip"); r.ie:SetSize(30, 30); r.ie:SetPoint("LEFT", 8, 0); r.ic = cut(r:CreateTexture(nil, "ARTWORK")); r.ic:SetSize(26, 26); r.ic:SetPoint("CENTER", r.ie, "CENTER")
+  r.tg = W.RTex(r, "BORDER", 1, "chip"); r.tg:SetHeight(16); r.tt = fstr(r, nil, "CENTER"); r.tt:SetPoint("CENTER", r.tg, "CENTER", 0, 0)
+  r.a = fstr(r); r.b = fstr(r, "GameFontDisableSmall"); r.r = fstr(r, nil, "RIGHT"); r.r2 = fstr(r, "GameFontDisableSmall", "RIGHT")
+  r.tk = r:CreateTexture(nil, "ARTWORK"); r.tk:SetHeight(3); r.tk:SetColorTexture(0, 0, 0, .45); r.fl = r:CreateTexture(nil, "ARTWORK", nil, 3); r.fl:SetHeight(3); r.fl:SetPoint("LEFT", r.tk, "LEFT")
+  r.ln = r:CreateTexture(nil, "ARTWORK"); r.ln:SetHeight(2)
+  r:SetScript("OnClick", function(s) if s.go then pcall(s.go) end end)
+  r:SetScript("OnEnter", function(s)
+    if s.item then O.ItemTip(s, s.item, s.iname, s.need); return end
+    if not GameTooltip or not (s.tip or s.full) then return end
+    GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(s.full or "", 1, 1, 1, 1, true); for _, l in ipairs(type(s.tip) == "table" and s.tip or { s.tip }) do GameTooltip:AddLine(tostring(l), .8, .8, .8, true) end GameTooltip:Show()
+  end)
+  r:SetScript("OnLeave", offTip)
+  return r
 end
 function O.PaintSide()
   local key, f = O.curKey, O.curFrame
   if not (key and f and on("sidePanel") and ns.Modules.IsOn("professions") and P.Available()) then if sideWin then sideWin:Hide() end return end
-  local text, sk, smax, lines, extra = O.SideText(key); if not text then if sideWin then sideWin:Hide() end return end
-  local chanceCur   -- 5.0.484/486: the craft the guide wants now, for the skill-up bar under the Skill bar
-  if W.LineOn("professions", "chance") then
-    local c0 = P.Current(key, tonumber(sk) or 0, tonumber(smax) or 75)
-    if c0 and not c0.train and c0.y and c0.gn and c0.gr and c0.gr > c0.y and (tonumber(sk) or 0) < (tonumber(smax) or 0) then chanceCur = c0 end
-  end
+  local cards, H = O.SideCards(key); if not cards then if sideWin then sideWin:Hide() end return end
+  local sk, smax = H.skill, H.max
   if not sideWin then
     sideWin = W.New({ key = "profside", title = "Professions: next", w = 310, h = 120 })
-    sideWin.barBg = sideWin.body:CreateTexture(nil, "BACKGROUND"); sideWin.barBg:SetPoint("TOPLEFT", 2, -2); sideWin.barBg:SetPoint("TOPRIGHT", -2, -2); sideWin.barBg:SetHeight(14); sideWin.barBg:SetColorTexture(.05, .05, .08, 1)
-    sideWin.barFill = sideWin.body:CreateTexture(nil, "ARTWORK"); sideWin.barFill:SetPoint("TOPLEFT", sideWin.barBg, "TOPLEFT", 0, 0); sideWin.barFill:SetHeight(14); sideWin.barFill:SetColorTexture(.35, .5, .95, .9)
-    sideWin.barTxt = sideWin.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); sideWin.barTxt:SetPoint("CENTER", sideWin.barBg, "CENTER", 0, 0)
-    sideWin.txt = sideWin.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); sideWin.txt:SetPoint("TOPLEFT", 4, -24); sideWin.txt:SetWidth(290); sideWin.txt:SetSpacing(3); sideWin.txt:SetJustifyH("LEFT"); sideWin.txt:SetJustifyV("TOP")
     sideWin.ico = sideWin.head:CreateTexture(nil, "ARTWORK"); sideWin.ico:SetSize(18, 18); sideWin.ico:SetPoint("LEFT", 6, 0); sideWin.ico:SetTexCoord(.07, .93, .07, .93)
     sideWin.title:ClearAllPoints(); sideWin.title:SetPoint("LEFT", sideWin.ico, "RIGHT", 6, 0)
+    sideWin.hero = makeHero(sideWin.body); sideWin.hero:SetPoint("TOPLEFT", 4, -2); sideWin.zones = makeZones(sideWin.body); sideWin.cards, sideWin.tiles = {}, {}
   end
-  do   -- the title is the profession that is open, with its icon
-    local g = ns.ProfData and ns.ProfData[key]
-    sideWin.title:SetText(g and g.name or key)
-    sideWin.ico:SetTexture(P.Icon and P.Icon(key) or "Interface\\Icons\\INV_Misc_QuestionMark")
-  end
-  -- 5.0.421: one row per line: an icon for a reagent, and a click that leads you to the vendor or trainer
-  sideWin.txt:Hide()
-  sideWin.rows = sideWin.rows or {}
-  local yy = 24
-  do   -- the skill-up bar, in the style of the profession window: orange, yellow, green, grey, a marker at your skill, the chance on the right
-    local sb = sideWin.sup
-    if not sb then
-      sb = CreateFrame("Frame", nil, sideWin.body); sb:SetHeight(36); sideWin.sup = sb
-      sb.you = sb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); sb.you:SetPoint("TOPLEFT", 2, 0)
-      sb.pct = sb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); sb.pct:SetPoint("TOPRIGHT", -2, 0)
-      sb.seg = {}
-      for k, c in ipairs({ { .85, .5, .3 }, { .9, .8, .1 }, { .3, .75, .3 }, { .5, .5, .5 } }) do local t = sb:CreateTexture(nil, "ARTWORK"); t:SetColorTexture(c[1], c[2], c[3], 1); t:SetHeight(7); sb.seg[k] = t end
-      sb.mark = sb:CreateTexture(nil, "OVERLAY"); sb.mark:SetColorTexture(1, 1, 1, 1); sb.mark:SetSize(2, 13)
-      sb.lab = {}; for k = 1, 3 do sb.lab[k] = sb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") end
-      sb:EnableMouse(true)
-      sb:SetScript("OnEnter", function(self) if GameTooltip and self.tipText then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tipText, 1, 1, 1, 1, true); GameTooltip:Show() end end)
-      sb:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  local g = ns.ProfData and ns.ProfData[key]; local icon = P.Icon and P.Icon(key) or "Interface\\Icons\\INV_Misc_QuestionMark"
+  sideWin.title:SetText(g and g.name or key); sideWin.ico:SetTexture(icon)
+  local BW = math.max(200, (tonumber(sideWin.body:GetWidth()) or 308) - 8); local c = TINT[key] or { ns.Theme.C("accent") }
+  local pr, pg, pb = ns.Theme.C("panel"); local cr, cg, cb = ns.Theme.C("btn")
+  -- the banner: what to make, how likely a skill-up is, and how far to the cap
+  local h = sideWin.hero; h:SetWidth(BW); h.bg:SetColorTexture(pr * .8 + c[1] * .1, pg * .8 + c[2] * .1, pb * .8 + c[3] * .1)
+  W.Grad(h.wash, "H", c[1], c[2], c[3], .30, c[1], c[2], c[3], .02); W.Grad(h.top, "H", c[1], c[2], c[3], 1, c[1], c[2], c[3], 0)
+  for i, t in ipairs(h.ring) do t:SetColorTexture(c[1], c[2], c[3], i == 1 and .16 or .32) end
+  h.ic:SetTexture(H.icon or icon); h.item, h.iname = H.item, H.b
+  h.a:SetText(H.a or ""); h.a:SetTextColor(1, 1, 1); h.b:SetText(H.b or ""); h.b:SetTextColor(math.min(1, c[1] * .6 + .4), math.min(1, c[2] * .6 + .4), math.min(1, c[3] * .6 + .4)); h.c:SetText(H.c or ""); h.c:SetTextColor(ns.Theme.C("dim"))
+  local ch = H.chance; local tw = BW - 84 - (ch and 76 or 0); h.a:SetWidth(0); h.b:SetWidth(tw); h.c:SetWidth(0)
+  local pc, zc = 0, ZC[4]
+  if ch then pc = sk < ch.y and 100 or math.max(0, math.min(100, math.floor((ch.gr - sk) / (ch.gr - ch.y) * 100 * (ns.ProfLegacy and ns.ProfLegacy.Mult() or 1) + .5))); zc = sk < ch.y and ZC[1] or sk < ch.gn and ZC[2] or pc > 0 and ZC[3] or ZC[4]; h.cv:SetText(pc .. "%"); h.cv:SetTextColor(zc[1], zc[2], zc[3]); h.chip:SetColorTexture(0, 0, 0, .32); h.ce:SetColorTexture(zc[1], zc[2], zc[3], 1) end
+  for _, t in ipairs({ h.chip, h.ce, h.cv, h.cl }) do t:SetShown(ch ~= nil) end
+  local p = math.min(1, sk / math.max(1, smax)); h.track:SetColorTexture(0, 0, 0, .42); h.fill:SetWidth(math.max(2, (BW - 20) * p))
+  W.Grad(h.fill, "H", c[1] * .55, c[2] * .55, c[3] * .55, 1, math.min(1, c[1] * 1.1), math.min(1, c[2] * 1.1), math.min(1, c[3] * 1.1), 1)
+  h.sl:SetText(("Skill %d / %d"):format(sk, smax)); h.sr:SetText(H.warn or H.done and "Maxed" or (sk >= smax and "At the cap" or (smax - sk) .. " to the cap")); if H.done then h.sr:SetTextColor(GREEN[1], GREEN[2], GREEN[3]) elseif H.warn or sk >= smax then h.sr:SetTextColor(RED[1], RED[2], RED[3]) else h.sr:SetTextColor(ns.Theme.C("dim")) end
+  local yy = 114
+  local z = sideWin.zones
+  if ch then
+    local w = BW - 8; local lo = math.max(0, ch.y - (ch.gn - ch.y)); local hi = ch.gr + (ch.gn - ch.y) * .5; local span = math.max(1, hi - lo)
+    local function X(v) return math.max(0, math.min(w, (v - lo) / span * w)) end
+    local pts = { lo, ch.y, ch.gn, ch.gr, hi }
+    z:ClearAllPoints(); z:SetPoint("TOPLEFT", sideWin.body, "TOPLEFT", 8, -yy); z:SetWidth(w); z:Show()
+    for k = 1, 4 do local t, q = z.seg[k], ZC[k]; t:ClearAllPoints(); t:SetPoint("TOPLEFT", z, "TOPLEFT", X(pts[k]), -3); t:SetWidth(math.max(1, X(pts[k + 1]) - X(pts[k]) - (k < 4 and 1 or 0))); W.Grad(t, "V", q[1] * .55, q[2] * .55, q[3] * .55, 1, q[1], q[2], q[3], 1) end
+    z.gl:ClearAllPoints(); z.gl:SetPoint("TOPLEFT", 0, -3); z.gl:SetWidth(w); W.Grad(z.gl, "V", 1, 1, 1, .02, 1, 1, 1, .22)
+    z.mark:ClearAllPoints(); z.mark:SetPoint("TOPLEFT", X(sk) - 1, 0); z.glow:ClearAllPoints(); z.glow:SetPoint("CENTER", z.mark, "CENTER")
+    for k, v in ipairs({ ch.y, ch.gn, ch.gr }) do local l, q = z.lab[k], ZC[k + 1]; l:ClearAllPoints(); l:SetPoint("TOP", z, "TOPLEFT", X(v), -16); l:SetText(v); l:SetTextColor(q[1], q[2], q[3]) end
+    z.tipText = "The chance that one craft of " .. ch.r .. " raises your skill at skill " .. sk .. ": orange 100%, yellow and green fall toward 0% at grey (" .. ch.gr .. ")."
+    yy = yy + 34
+  else z:Hide() end
+  local nc, ng = 0, 0
+  for _, e in ipairs(cards) do
+    if e.k == "grid" then
+      local sz, per = 32, math.max(1, math.floor((BW + 4) / 36))
+      for i, m in ipairs(e.list) do
+        ng = ng + 1; local t = sideWin.tiles[ng]
+        if not t then
+          t = CreateFrame("Button", nil, sideWin.body); t:SetSize(sz, sz); t.e = W.RTex(t, "BACKGROUND", 0, "chip"); t.e:SetAllPoints(); t.ic = cut(t:CreateTexture(nil, "ARTWORK")); t.ic:SetPoint("TOPLEFT", 2, -2); t.ic:SetPoint("BOTTOMRIGHT", -2, 2)
+          t.n = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); t.n:SetPoint("BOTTOMRIGHT", -2, 2); t:SetScript("OnEnter", function(s) if s.item then O.ItemTip(s, s.item, s.iname, s.need) elseif GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(s.iname, 1, 1, 1); GameTooltip:AddLine("You need " .. tostring(s.need) .. " to the end of this rank.", .8, .8, .8, true); GameTooltip:Show() end end); t:SetScript("OnLeave", offTip)
+          sideWin.tiles[ng] = t
+        end
+        local ok = (tonumber(m.have) or 0) >= m.need; local q = ok and GREEN or c
+        t.item, t.iname, t.need = m.id, m.name, m.need; t.ic:SetTexture(m.id and O.IconOf(m.id) or "Interface\\Icons\\INV_Misc_QuestionMark"); t.ic:SetAlpha(ok and .55 or 1); t.e:SetColorTexture(q[1] * .8, q[2] * .8, q[3] * .8, ok and 1 or .7)
+        t.n:SetText(m.need); t.n:SetTextColor(ok and GREEN[1] or 1, ok and GREEN[2] or 1, ok and GREEN[3] or 1)
+        t:ClearAllPoints(); t:SetPoint("TOPLEFT", sideWin.body, "TOPLEFT", 4 + ((i - 1) % per) * 36, -yy - math.floor((i - 1) / per) * 36); t:Show()
+      end
+      yy = yy + math.ceil(#e.list / per) * 36 + 2
+    else
+      nc = nc + 1; local r = sideWin.cards[nc]; if not r then r = makeCard(sideWin.body); sideWin.cards[nc] = r end
+      local head, mat = e.k == "head", e.k == "mat"; local q = e.col or c
+      r.go, r.item, r.iname, r.need, r.tip, r.full = e.go, e.item, e.name, e.need, e.tips or e.tip, not mat and not head and e.a or nil
+      r:EnableMouse(not head); r:ClearAllPoints(); r:SetPoint("TOPLEFT", sideWin.body, "TOPLEFT", 4, -yy); r:SetWidth(BW)
+      for _, t in ipairs({ r.bg, r.wash, r.bar, r.hl }) do t:SetShown(not head) end
+      r.ie:SetShown(mat); r.ic:SetShown(mat); r.tg:SetShown(e.k == "line"); r.tt:SetShown(e.k == "line"); r.ln:SetShown(head)
+      r.b:SetShown(not head and e.b ~= nil); r.r:SetShown(not head and e.r ~= nil); r.r2:SetShown(mat and e.r2 ~= nil)
+      local bar = mat and not e.plain and (tonumber(e.need) or 0) > 0; r.tk:SetShown(bar); r.fl:SetShown(bar and e.have > 0)
+      r.a:ClearAllPoints(); r.b:ClearAllPoints(); r.r:ClearAllPoints(); r.r2:ClearAllPoints(); r.a:SetWordWrap(false)
+      local hgt
+      if head then
+        hgt = 18; r.a:SetWidth(0); r.a:SetPoint("LEFT", 2, 0); r.a:SetText(tostring(e.a):upper()); r.a:SetTextColor(c[1], c[2], c[3]); r.ln:ClearAllPoints(); r.ln:SetPoint("LEFT", r.a, "RIGHT", 8, 0); r.ln:SetPoint("RIGHT", -2, 0); W.Grad(r.ln, "H", c[1], c[2], c[3], .8, c[1], c[2], c[3], 0)
+      else
+        r.bg:SetColorTexture(cr * .9 + q[1] * .07, cg * .9 + q[2] * .07, cb * .9 + q[3] * .07); W.Grad(r.wash, "H", q[1], q[2], q[3], e.hot and .34 or .16, q[1], q[2], q[3], 0); r.bar:SetColorTexture(q[1], q[2], q[3], .95)
+        local rw = 0
+        r.r:SetText(e.r or ""); r.r2:SetText(e.r2 or ""); if e.r then rw = math.max(tonumber(r.r:GetStringWidth()) or 0, e.r2 and tonumber(r.r2:GetStringWidth()) or 0) + 10 end
+        r.a:SetTextColor(ns.Theme.C("text")); r.a:SetText(e.a or ""); r.b:SetText(e.b or ""); do local dr, dg, db = ns.Theme.C("dim"); r.b:SetTextColor(dr, dg, db); r.r2:SetTextColor(dr, dg, db) end
+        if mat then
+          hgt = 42; local full = not e.plain and (e.lack or 0) <= 0; local m = full and GREEN or e.plain and c or RED
+          r.ic:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.ie:SetColorTexture(q[1] * .7, q[2] * .7, q[3] * .7, .9)
+          r.a:SetPoint("TOPLEFT", 46, e.b and -6 or -14); r.b:SetPoint("TOPLEFT", 46, -20); r.a:SetWidth(BW - 54 - rw); r.b:SetWidth(BW - 54 - (e.r2 and rw or 0)); r.b:SetWordWrap(false)
+          r.r:SetPoint("TOPRIGHT", -8, (e.b or e.r2) and -6 or -14); r.r2:SetPoint("TOPRIGHT", -8, -20); r.r:SetTextColor(m[1], m[2], m[3])
+          if bar then r.tk:ClearAllPoints(); r.tk:SetPoint("BOTTOMLEFT", 46, 4); r.tk:SetWidth(BW - 54); r.fl:SetWidth(math.max(1, (BW - 54) * math.min(1, e.have / e.need))); W.Grad(r.fl, "H", m[1] * .6, m[2] * .6, m[3] * .6, 1, m[1], m[2], m[3], 1) end
+        else
+          r.tt:SetText(e.tag); r.tt:SetTextColor(q[1], q[2], q[3]); local tgw = math.max(46, (tonumber(r.tt:GetStringWidth()) or 30) + 12); r.tg:SetWidth(tgw); r.tg:SetColorTexture(q[1] * .28, q[2] * .28, q[3] * .28, 1)
+          r.tg:ClearAllPoints(); r.tg:SetPoint("TOPLEFT", 8, -6); local lx = tgw + 15
+          r.a:SetWordWrap(e.b == nil); r.a:SetPoint("TOPLEFT", lx, -7); r.a:SetWidth(BW - lx - 8 - rw); r.b:SetPoint("TOPLEFT", lx, -22); r.b:SetWidth(BW - lx - 8); r.b:SetWordWrap(true); r.b:SetJustifyV("TOP")
+          r.r:SetPoint("TOPRIGHT", -8, -7); r.r:SetTextColor(q[1], q[2], q[3])
+          hgt = e.b and 28 + math.max((tonumber(r.b:GetStringWidth()) or 0) > (BW - lx - 8) * .93 and 26 or 12, math.ceil(tonumber(r.b:GetStringHeight()) or 12)) or math.max(28, math.ceil(tonumber(r.a:GetStringHeight()) or 12) + 14)
+        end
+      end
+      r:SetHeight(hgt); r:Show(); yy = yy + hgt + 4
     end
-    if chanceCur then
-      local c, skl = chanceCur, tonumber(sk) or 0
-      local pc = skl < c.y and 100 or math.max(0, math.min(100, math.floor((c.gr - skl) / (c.gr - c.y) * 100 * (ns.ProfLegacy and ns.ProfLegacy.Mult() or 1) + .5)))
-      local col = skl < c.y and "ff8040" or (skl < c.gn and "ffd100" or (pc > 0 and "66dd66" or "909090"))
-      local w = (tonumber(sideWin.body:GetWidth()) or 300) - 12
-      local lo = math.max(0, c.y - (c.gn - c.y)); local hi = c.gr + (c.gn - c.y) * .5; local span = math.max(1, hi - lo)
-      local function X(v) return math.max(0, math.min(w, (v - lo) / span * w)) end
-      local pts = { lo, c.y, c.gn, c.gr, hi }
-      sb:ClearAllPoints(); sb:SetPoint("TOPLEFT", sideWin.body, "TOPLEFT", 6, -24); sb:SetWidth(w); sb:Show()
-      for k = 1, 4 do local t = sb.seg[k]; t:ClearAllPoints(); t:SetPoint("TOPLEFT", sb, "TOPLEFT", X(pts[k]), -14); t:SetWidth(math.max(1, X(pts[k + 1]) - X(pts[k]))) end
-      sb.mark:ClearAllPoints(); sb.mark:SetPoint("TOPLEFT", sb, "TOPLEFT", X(skl) - 1, -11)
-      for k, v in ipairs({ c.y, c.gn, c.gr }) do local f = sb.lab[k]; f:ClearAllPoints(); f:SetPoint("TOP", sb, "TOPLEFT", X(v), -24); f:SetText(v) end
-      sb.you:SetText("You: " .. skl .. "  |cffa8adb8" .. c.r .. "|r"); sb.pct:SetText(("|cff%s%d%% chance|r"):format(col, pc))
-      sb.tipText = "The chance that one craft of " .. c.r .. " raises your skill at skill " .. skl .. ": orange 100%, yellow and green fall toward 0% at grey (" .. c.gr .. ")."
-      yy = yy + 40
-    else sb:Hide() end
   end
-  for i, line in ipairs(lines or {}) do
-    local r = sideWin.rows[i]
-    if not r then
-      r = CreateFrame("Button", nil, sideWin.body); r:SetWidth(296)
-      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(16, 16); r.ic:SetTexCoord(.07, .93, .07, .93)
-      r.fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.fs:SetJustifyH("LEFT"); r.fs:SetJustifyV("TOP"); r.fs:SetSpacing(2)
-      r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, .08)
-      r:SetScript("OnClick", function(self) if self.go then pcall(self.go) end end)
-      r:SetScript("OnEnter", function(self) if self.item then O.ItemTip(self, self.item, self.iname, self.need) elseif self.tipText and GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tipText, 1, 1, 1, 1, true); GameTooltip:Show() end end)
-      r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-      sideWin.rows[i] = r
-    end
-    local x = extra and extra[i] or {}
-    local clean = line:gsub("^%s+", "")
-    local indent = math.min(14, #(line:match("^%s*")) * 2)
-    r.go, r.tipText, r.item, r.iname, r.need = x.go, x.tip, x.item, x.name, x.need
-    r:EnableMouse(x.go ~= nil or x.item ~= nil or x.tip ~= nil)
-    r.ic:ClearAllPoints(); r.fs:ClearAllPoints()
-    local left = indent
-    if x.icon then r.ic:SetTexture(x.icon); r.ic:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -1); r.ic:Show(); left = indent + 20 else r.ic:Hide() end
-    r.fs:SetPoint("TOPLEFT", r, "TOPLEFT", left, 0); r.fs:SetWidth(296 - left); r.fs:SetText(clean)
-    local h = math.max(x.icon and 18 or 0, tonumber(r.fs:GetStringHeight()) or 12) + 4
-    r:SetHeight(h); r:ClearAllPoints(); r:SetPoint("TOPLEFT", sideWin.body, "TOPLEFT", 4, -yy); r:Show()
-    yy = yy + h
-  end
-  for i = #(lines or {}) + 1, #sideWin.rows do sideWin.rows[i]:Hide() end
+  for i = nc + 1, #sideWin.cards do sideWin.cards[i]:Hide() end; for i = ng + 1, #sideWin.tiles do sideWin.tiles[i]:Hide() end
   sideWin.rowsH = yy - 24
-  do
-    local bw = (tonumber(sideWin.body:GetWidth()) or 300) - 4
-    sideWin.barFill:SetWidth(math.max(1, bw * math.min(1, (tonumber(sk) or 0) / math.max(1, tonumber(smax) or 1))))
-    sideWin.barTxt:SetText(("Skill %d / %d"):format(tonumber(sk) or 0, tonumber(smax) or 0))
-  end
   do   -- Create / Create all / Create the guide's amount: act on the recipe the guide wants now
     local g = ns.ProfData and ns.ProfData[key]
     local cur = P.Current(key, tonumber(sk) or 0, tonumber(smax) or 75)
@@ -691,6 +776,7 @@ function O.PaintSide()
       b:SetAlpha(not unl and b.note and not (rinfo and rinfo.enchant and (rinfo.can or 1) > 0) and .5 or 1)
       b.text:SetText(unl and "Learn" or rinfo and rinfo.enchant and "Enchant" or i == 3 and ("Guide x" .. guide) or d[1])
       b:ClearAllPoints(); b:SetPoint("TOPLEFT", sideWin.body, "TOPLEFT", 4 + (i - 1) * 98, -(sideWin.rowsH + 30))
+      b:SetSelected((unl and i == 1) or (i == 3 and not b.note) or false)      -- the one to press is lit
       if b.rec and not hide then b:Show() else b:Hide() end
     end
     if cur and not cur.train then sideWin.rowsH = sideWin.rowsH + 26 end

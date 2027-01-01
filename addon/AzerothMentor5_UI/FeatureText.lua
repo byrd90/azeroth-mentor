@@ -116,6 +116,11 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "worth", 815, { "fdbShort" }, "Shorter item tooltips: hold Shift for the details" },
+    { "fishing", 815, { "zoneFish" }, "The fishing window shows what can be caught in your zone" },
+    { "stones", 815, { "advice" }, "Firestone or Spellstone: the tooltips say which is better for you now" },
+    { "worth", 815, { "fdbZones" }, "Drop zones: hold Shift on an item to see where it drops" },
+    { "professions", 815, { "sidePanel" }, "Guide beside the profession window: new look, and it says when the next rank can be trained" },
     { "food", 814, { "itemTip" }, "Food, Mana and Health buttons show the item's own tooltip, with what a click does" },
     { "journal", 810, { "usable" }, "Usable: weapons your class cannot use are hidden too" },
     { "worth", 808, { "nodeSkill" }, "Skill: herb and ore nodes coloured by the skill they need, on map pins and the minimap tooltip" },
@@ -199,7 +204,7 @@ do
     { "journal", 698, {}, "Dungeons: levels on a ruler with you on it, and the bosses as a route" },
     { "food", 698, {}, "Food: the Shift menu is a tray, food at the left and drinks at the right" },
     { "dothint", 683, { "dies", "dieSkull", "dieBand", "dieText", "diePlates", "dieFrame", "dieIcon", "dieSide", "dieSize" }, "DoTs: a green tick on mobs your damage-over-time spells will finish off" },
-    { "food", 683, { "menu", "menuKeys" }, "Food: Menu (hold Shift on the Food, Mana or Health button)" },
+    { "food", 683, { "menu", "menuKeys" }, "Food: Menu (hold Ctrl on the Food, Mana or Health button)" },
     { "journal", 682, { "art", "show", "usable" }, "Dungeons: rebuilt with pictures, boss faces, drops, quests and maps" },
     { "party", 681, { "updates" }, "Party: Updates (a card when a newer Mentor is out)" },
     { "items", 680, { "questWait" }, "Quest items: which character needs them next, and a card when they wait for you" },
@@ -280,4 +285,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.814"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.815"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -36,6 +36,62 @@ G.FACTS = {
   "Raw fish is used in many Cooking recipes and counts as meat for Hunter Feed Pet.",
 }
 
+-- 5.0.815 what can be caught where: per zone the kinds of water (item id, chance per catch in percent). Facts from wowhandbook.com "Fishing" (the game's fishing tables, read Jan 2027); they match his own catches so far.
+-- Several fish chances can add up to less than 100: the rest is small things (bottles, chests, potions). Pools are not in it: a pool always gives its own fish.
+G.NAMES = { [6291] = "Raw Brilliant Smallfish", [6289] = "Raw Longjaw Mud Snapper", [6303] = "Raw Slitherskin Mackerel", [6308] = "Raw Bristle Whisker Catfish", [6361] = "Raw Rainbow Fin Albacore", [6317] = "Raw Loch Frenzy", [6358] = "Oily Blackmouth",
+  [6359] = "Firefin Snapper", [6362] = "Raw Rockscale Cod", [8365] = "Raw Mithril Head Trout", [4603] = "Raw Spotted Yellowtail", [13758] = "Raw Redgill", [13759] = "Raw Nightfin Snapper", [13760] = "Raw Sunscale Salmon", [13757] = "Lightning Eel",
+  [13422] = "Stonescale Eel", [13754] = "Raw Glossy Mightfish", [13756] = "Raw Summer Bass", [13755] = "Winter Squid", [7973] = "Big-mouth Clam", [13889] = "Raw Whitescale Salmon", [13890] = "Plated Armorfish", [13888] = "Darkclaw Lobster",
+  [13893] = "Large Raw Mightfish", [6299] = "Sickly Looking Fish", [6458] = "Oil Covered Fish", [6522] = "Deviate Fish", [12238] = "Darkshore Grouper", [21071] = "Raw Sagefish", [21153] = "Raw Greater Sagefish",
+  [21113] = "Watertight Trunk", [21150] = "Iron Bound Trunk", [21228] = "Mithril Bound Trunk", [6307] = "Message in a Bottle", [21114] = "Rumsey Rum Dark" }
+local W1 = {
+  start = { 6291, 59, 6289, 40 }, scoast = { 6303, 98 }, sick = { 6291, 45, 6289, 30, 6299, 15 }, city = { 6289, 50, 6308, 30, 6291, 18 }, coast75 = { 6361, 50, 6303, 34, 6358, 15 },
+  in55 = { 6308, 63, 6289, 35 }, coast55 = { 6361, 59, 6358, 25, 6359, 15 }, in130 = { 8365, 58, 6308, 40 }, coast130 = { 6362, 55, 4603, 20, 6358, 12, 6359, 12 },
+  in205 = { 13758, 35, 13759, 18, 13760, 18, 6358, 10, 8365, 10, 13757, 7 }, coast205 = { 4603, 25, 13422, 15, 13754, 15, 13756, 15, 6359, 10, 6362, 10, 7973, 8 }, in330 = { 13889, 31, 13759, 17, 13760, 17, 13890, 17, 13757, 12, 13758, 5 },
+  sludge = { 6289, 36, 6308, 15, 6458, 10, 6291, 7 } }
+-- zone = { skill needed, { label, fish, "sub-areas" or nil for the rest of the zone } ... }
+local one = function(sk, f) return { sk, { "All water", f } } end
+G.ZONES = {
+  ["Dun Morogh"] = one(1, W1.start), ["Elwynn Forest"] = one(1, W1.start), ["Mulgore"] = one(1, W1.start), ["Darnassus"] = one(1, W1.city), ["Ironforge"] = one(1, W1.city), ["City of Ironforge"] = one(1, W1.city), ["Orgrimmar"] = one(1, W1.city), ["Stormwind City"] = one(1, W1.city), ["Thunder Bluff"] = one(1, W1.city),
+  ["Undercity"] = one(1, { 6289, 40, 6308, 15, 6299, 15, 6291, 13 }), ["Loch Modan"] = one(1, { 6289, 50, 6308, 30, 6317, 25, 6291, 18 }), ["Duskwood"] = one(55, W1.in55), ["Redridge Mountains"] = one(55, W1.in55), ["Alterac Mountains"] = one(130, W1.in130), ["Thousand Needles"] = one(130, W1.in130),
+  ["Felwood"] = one(205, W1.in205), ["Moonglade"] = one(205, W1.in205), ["Un'Goro Crater"] = one(205, W1.in205), ["Western Plaguelands"] = one(205, W1.in205), ["Tanaris"] = one(205, W1.coast205),
+  ["Burning Steppes"] = one(330, W1.in330), ["Eastern Plaguelands"] = one(330, W1.in330), ["Silithus"] = one(330, W1.in330), ["Winterspring"] = one(330, W1.in330),
+  ["Durotar"] = { 1, { "Coast", W1.scoast }, { "River", W1.start, "Tor'kren Farm;Southfury River;Sen'jin Village" } }, ["Teldrassil"] = { 1, { "Inland", W1.start }, { "Coast", W1.scoast, "Rut'theran Village" } },
+  ["Tirisfal Glades"] = { 1, { "Inland", W1.sick }, { "Coast", W1.scoast, "Whispering Shore;The Whispering Shore;North Coast;The North Coast" } },
+  ["Silverpine Forest"] = { 1, { "Inland", W1.sick }, { "Coast", W1.coast75, "The Great Sea;South Tide's Run;North Tide's Run;The Skittering Dark" } },
+  ["Westfall"] = { 1, { "Inland", W1.city }, { "Coast", W1.coast75, "Westfall Lighthouse;Longshore" } },
+  ["Darkshore"] = { 1, { "Coast", { 6361, 30, 12238, 30, 6303, 19, 6358, 10 } }, { "River", { 6289, 35, 12238, 30, 6291, 18, 6308, 15 }, "Cliffspring River;Wildbend River;Grove of the Ancients;Cliffspring Falls;Twilight Vale;Ruins of Mathystra" } },
+  ["The Barrens"] = { 1, { "Coast", W1.coast75 }, { "River", W1.city, "Blackthorn Ridge;Southern Barrens;Southfury River;Dreadmist Peak" }, { "Oases", { 6289, 40, 6522, 30, 6308, 15, 6291, 13 }, "The Stagnant Oasis;Lushwater Oasis;The Lushwater Oasis;The Forgotten Pools" }, { "Sludge Fen", W1.sludge, "The Sludge Fen" } },
+  ["Ashenvale"] = { 55, { "Inland", W1.in55 }, { "Coast", W1.coast55, "The Zoram Strand;Zoram Strand" } }, ["Hillsbrad Foothills"] = { 55, { "Inland", W1.in55 }, { "Coast", W1.coast55, "Western Strand;Eastern Strand;Southshore" } },
+  ["Stonetalon Mountains"] = { 55, { "Inland", W1.in55 }, { "Dirty", W1.sludge, "Blackwolf River;Cragpool Lake" } }, ["Wetlands"] = { 55, { "Inland", W1.in55 }, { "Coast", W1.coast55, "Deepwater Tavern;The Lost Fleet;Menethil Bay;Baradin Bay;Menethil Harbor" } },
+  ["Arathi Highlands"] = { 130, { "Inland", W1.in130 }, { "Coast", W1.coast130, "The Drowned Reef;Faldir's Cove" } },
+  ["Desolace"] = { 130, { "Inland", W1.in130 }, { "Coast", W1.coast130, "Sar'theris Strand;Shadowprey Village;Ranazjar Isle;Ethel Rethor;The Veiled Sea" } },
+  ["Dustwallow Marsh"] = { 130, { "Inland", W1.in130 }, { "Coast", W1.coast130, "Alcaz Island;Dreadmurk Shore;Tidefury Cove;Dustwallow Bay;Theramore Isle" } },
+  ["Stranglethorn Vale"] = { 130, { "Inland", W1.in130 }, { "Coast", W1.coast130, "Southern Savage Coast;The Savage Coast;Yojamba Isle;Bloodsail Compound;The Cape of Stranglethorn;Ruins of Aboraz;The Crystal Shore;Zuuldaia Ruins;Grom'gol Base Camp;The Vile Reef;Wild Shore;Booty Bay" }, { "Jaguero", W1.coast205, "Jaguero Isle", 205 } },
+  ["Swamp of Sorrows"] = { 130, { "Inland", W1.in130 }, { "Coast", W1.coast130, "Misty Reed Strand;The Forbidding Sea;Stagalbog" } },
+  ["Azshara"] = { 205, { "Inland", W1.in205 }, { "Coast", W1.coast205, "The Ruined Reaches;Southridge Beach;Jagged Reef;Tower of Eldara;The Shattered Strand;Temple of Arkkoran" }, { "Bay", { 13888, 40, 13756, 20, 13422, 18, 7973, 10, 4603, 5, 13893, 5 }, "Scalebeard's Cave;Bay of Storms;Hetaera's Clutch", 330 } },
+  ["Feralas"] = { 205, { "Inland", W1.in130 }, { "Coast", W1.coast205, "The Forgotten Coast" }, { "Verdantis", W1.in205, "Verdantis River" }, { "Jademir", W1.in330, "Jademir Lake", 330 } },
+  ["The Hinterlands"] = { 205, { "Inland", W1.in205 }, { "Coast", W1.coast205, "Revantusk Village;The Overlook Cliffs" } },
+}
+-- the waters of a zone: { { label, fish = { { id, chance } ... }, skill, here = true for the water you stand at } ... }; nil for a zone nobody knows. last = the name of your latest catch there: it tells the
+-- coast from the inland water where the area's name alone does not
+function G.Waters(zone, sub, last)
+  local z = G.ZONES[zone or ""]; if not z then return nil end
+  local out, hit = {}, nil
+  for i = 2, #z do
+    local w = z[i]; local e = { label = w[1], skill = w[4] or z[1], fish = {}, rest = w[3] == nil }
+    for k = 1, #w[2], 2 do e.fish[#e.fish + 1] = { id = w[2][k], pct = w[2][k + 1] } end
+    if w[3] and sub and sub ~= "" and (";" .. w[3] .. ";"):find(";" .. sub .. ";", 1, true) then hit = e end
+    out[#out + 1] = e
+  end
+  if not hit then
+    local function has(e) for _, f in ipairs(e.fish) do if G.NAMES[f.id] == last then return true end end return false end
+    local rest, other, n; for _, e in ipairs(out) do if e.rest then rest = e elseif last and has(e) then other, n = other or e, (n or 0) + 1 end end
+    hit = (last and rest and not has(rest) and other) or rest
+  end
+  if hit then hit.here = true end
+  return out
+end
+
 local function db() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.fishbutton or {}; AzerothMentor5DB.m.fishbutton = d; return d end
 local function count(id) return A.ItemCount(id) or 0 end
 local function faction() return A.Safe(_G.UnitFactionGroup, "player") end

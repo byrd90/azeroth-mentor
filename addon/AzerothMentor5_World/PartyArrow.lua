@@ -282,9 +282,9 @@ do
     table.sort(l2, function(p, q) return p[2] < q[2] end)
     for _, e in ipairs(l2) do
       local l = e[1]; near = near or l; local n = T.Next(l)
-      rows[#rows + 1] = { type = "ship", text = l.b.n .. "  " .. (n and ((n < 30 and "|cffff6655" or "|cffffffff") .. "leaves in " .. mmss(n) .. "|r") or "|cff9d9d9dnot timed|r"),
+      rows[#rows + 1] = { type = "ship", text = l.b.n .. "  " .. (n and ((n < 30 and "|cffff6655" or "|cffffffff") .. "leaves in " .. mmss(n) .. "|r") or "|cff9d9d9dno timer yet|r"),
         click = l.a.m and l.a.px and function() P.Lead({ label = "Ship to " .. l.b.n, map = l.a.m, get = function() return l.a.px, l.a.py end }) end or nil, clickTip = "Click: an arrow to this dock.",
-        tip = { "Ship to " .. l.b.n, (l.took and ("The crossing takes about " .. mmss(l.took) .. ". ") or "") .. (l.p and ("It leaves every " .. mmss(l.p) .. ". ") or "") .. (n and "" or "Press Left when you see it leave, or ride it. Two departures close together teach Mentor how often it runs.") } }
+        tip = { "Ship to " .. l.b.n, (l.took and ("The crossing takes about " .. mmss(l.took) .. ". ") or "") .. (l.p and ("It leaves every " .. mmss(l.p) .. ". ") or "") .. (n and "" or "Not timed yet: press It just left when you see it leave, or ride it. Two departures in a row teach Mentor how often it runs.") } }
     end
     return rows, near
   end
@@ -297,8 +297,8 @@ do
     if sig == lastSig and not force then return end
     shown, lastSig = true, sig
     ns.Dock.Show("travel", { title = "Travel", icon = "Interface\\Icons\\INV_Misc_Map_01", w = 260, rows = rows, nobadge = true, sig = "travel", lineTypes = { { key = "ship", label = "Departures" }, { key = "ride", label = "Arrival" } },
-      buttons = near and { { "Left", function() T.Left(near, clock()); lastSig = nil; T.Card(true) end } } or nil,
-      tip = "Boats and zeppelins at this dock. Times come from your own rides and from pressing Left when a ship leaves. They can differ after a server restart. Right-click to snooze." })
+      buttons = near and { { "It just left", function() T.Left(near, clock()); lastSig = nil; T.Card(true); ns.Say("Travel: noted. " .. (T.Next(near) and "The card now counts down to the next one." or "Press it again the next time this ship leaves and Mentor knows how often it runs.")) end, "Press this at the moment the ship to " .. near.b.n .. " leaves the dock. Two presses in a row (or riding it) teach Mentor how often it runs, then this card counts down to the next one." } } or nil,
+      tip = "Boats and zeppelins at this dock. Times come from your own rides and from pressing It just left when a ship leaves. They can differ after a server restart. Right-click to snooze." })
   end
   local on = false
   function T.Apply()
