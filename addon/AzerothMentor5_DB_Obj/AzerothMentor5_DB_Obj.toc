@@ -2,7 +2,7 @@
 ## Title: Azeroth Mentor data: Obj
 ## Notes: Game data Azeroth Mentor loads only when a feature needs it (obj, odrop). Derived from ForeverDB by Fatedfr, GPL-3.0: see LICENSE-DATA.txt.
 ## Author: byrd90 (data: Fatedfr)
-## Version: 5.0.818
+## Version: 5.0.819
 ## LoadOnDemand: 1
 ## X-License: GPL-3.0
 

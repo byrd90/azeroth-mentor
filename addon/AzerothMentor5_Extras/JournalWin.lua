@@ -91,7 +91,7 @@ local function newFace(parent, size, model)
     local p = pics().face[(tostring(b[1]):lower():gsub("[^%w]", ""))]
     if p and hasFile("Interface\\EncounterJournal\\UI-EJ-BOSS-" .. p[2]) then t:SetTexture(p[1]); t:SetTexCoord(.24, .76, 0, 1); return end
     if r and r.icon then t:SetTexture(r.icon); t:SetTexCoord(.24, .76, 0, 1); return end
-    local face = id and ((m().bossFace and m().bossFace[id]) or (ns.Seed and ns.Seed.mobs and ns.Seed.mobs[id] and ns.Seed.mobs[id].d))
+    local fl = ns.Data and rawget(ns.Data, "FACE"); local face = fl and ((id and fl[id]) or fl[(tostring(b[1]):lower():gsub("^the ", ""):gsub("[^%w]", ""))]) or id and ((m().bossFace and m().bossFace[id]) or (ns.Seed and ns.Seed.mobs and ns.Seed.mobs[id] and ns.Seed.mobs[id].d))
     if face and _G.SetPortraitTextureFromCreatureDisplayID then t:SetTexCoord(0, 1, 0, 1); if pcall(_G.SetPortraitTextureFromCreatureDisplayID, t, face) then return end end
     if id and f.wantModel then
       if f.model == nil then local ok, mm = pcall(CreateFrame, "PlayerModel", nil, f); f.model = ok and type(mm) == "table" and mm.SetCreature and mm or false; if f.model then f.model:SetPoint("TOPLEFT", 3, -3); f.model:SetPoint("BOTTOMRIGHT", -3, 3); f.model:EnableMouse(false) end end

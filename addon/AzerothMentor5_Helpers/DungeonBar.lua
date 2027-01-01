@@ -176,6 +176,12 @@ local function ejIcons(name)
   return out
 end
 local function faces() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; AzerothMentor5DB.m.bossFace = AzerothMentor5DB.m.bossFace or {}; return AzerothMentor5DB.m.bossFace end
+-- the boss's picture number: what you have seen, else the shipped list
+local function faceOf(b)
+  local t = ns.Data and rawget(ns.Data, "FACE")
+  return b.npc and faces()[b.npc] or t and (b.npc and t[b.npc] or t[norm(b.name)]) or b.npc and ns.Seed and ns.Seed.mobs and ns.Seed.mobs[b.npc] and ns.Seed.mobs[b.npc].d or nil
+end
+B.FaceOf = faceOf
 local function learnFace(unit)
   local f = _G.UnitCreatureDisplayID; if not f then return end
   local idx = matchBoss(unit); if not idx then return end
@@ -190,6 +196,7 @@ local function snapKey(b) return b.npc or norm(b.name) end
 local function snap(unit)
   if not (_G.SetPortraitTexture and win_ and win_()) then return false end
   local idx = matchBoss(unit); local b = idx and st.list[idx]; if not b or st.test then return false end
+  if unit ~= "target" and faceOf(b) then return false end      -- its picture is known: only a boss you target is photographed
   local k = snapKey(b); local e = snaps[k]; if e and (e.close or unit ~= "target") then return false end      -- once is enough; a targeted one replaces one taken from far away
   local t = e and e.t or win_().body:CreateTexture(nil, "ARTWORK", nil, 1)
   if not pcall(_G.SetPortraitTexture, t, unit) then t:Hide(); return false end
@@ -207,7 +214,7 @@ local function paintFace(tex, b)
   local ic = st.name and ejIcons(st.name)[norm(b.name)]
   tex.am5face = true
   if ic then tex:SetTexCoord(0, 1, 0, 1); tex:SetTexture(ic); return end
-  local d = b.npc and (faces()[b.npc] or (ns.Seed and ns.Seed.mobs and ns.Seed.mobs[b.npc] and ns.Seed.mobs[b.npc].d))      -- what you have seen, else the shipped data
+  local d = faceOf(b)
   if d and _G.SetPortraitTextureFromCreatureDisplayID then tex:SetTexCoord(0, 1, 0, 1); pcall(_G.SetPortraitTextureFromCreatureDisplayID, tex, d); return end
   do local e = emblem(b); if e then tex:SetTexCoord(.08, .92, .08, .92); tex:SetTexture(e); return end end
   tex.am5face = false      -- no face known yet: a dim skull, so a row of identical bright skulls does not shout
@@ -543,6 +550,7 @@ end
 local function mark(i) if i and st.list and not st.kills[i] then st.kills[i] = true; st.lastKill = { i = i, t = A.Now() }; if not st.test then save(); armReset(); pcall(runKill) end; B.Update(); return true end end
 local function byName(nm)
   nm = A.Str(nm); if not (st.list and nm) then return nil end
+  do local f = ns.Data and rawget(ns.Data, "FIGHT"); nm = f and f[norm(nm)] or nm end      -- "Deathless Guardians" is the fight with Deathless Marrow
   for i, b in ipairs(st.list) do if norm(b.name) == norm(nm) or norm(nm):find(norm(b.name), 1, true) then return i end end
 end
 local function onLoot()

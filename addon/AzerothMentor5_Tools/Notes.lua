@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.819", lines = { { "f", "Dungeon bar and Dungeon journal: 270 of 276 bosses show their real face from the start, no need to see them first. Killing Deathless Marrow is now ticked off." } } },
   { v = "5.0.818", lines = { { "f", "Dungeon bar: wrong boss faces are gone. A boss gets its real portrait when you see it. Bigger title, clean portrait frames, and four drops per boss with the shared one included." } } },
   { v = "5.0.817", lines = { { "f", "Dungeon bar has a new look: rounded cards, the next boss lit in gold, one progress piece per boss. Boss faces are found by themselves. The Drowned City has levels, fight tips and loot, and Alcaz Prison, Blackmaw Hold, Shaper's Terrace and Krol'dok Stronghold have boss loot." } } },
   { v = "5.0.816", lines = { { "f", "Party arrows window can be vertical or horizontal (Layout, in the window's own options or in settings)." } } },
@@ -3538,4 +3539,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.818"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.819"      -- the version of these files (Core/Lazy.lua: Disk)
