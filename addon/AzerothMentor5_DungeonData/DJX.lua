@@ -84,4 +84,21 @@ D.JOURNAL["Excavation Site: Wetlands"] = {
     ["Relic Guardian"] = { level = 31, tip = "It sleeps until someone clicks the Archival Panel, so rest to full first. Thunderclap slows everyone within 10 yards: ranged stay back. Face it away from the group (Arcing Smash). War Stomp and Knock Away land on the tank: keep a taunt ready." },
   },
 }
+-- The Drowned City: levels from conquestcapped.com, fights from wowhandbook.com (both read Jan 2027), in Mentor's own words; not checked in game. face = the picture until the real one is known
+D.JOURNAL["The Drowned City"] = {
+  info = {
+    { "level", "Levels 35 to 40, 5 players. Bosses are level 37 to 40." },
+    { "where", "Underwater cave west of the Vile Reef, Stranglethorn Vale (21.5, 27.7). Bring water breathing." },
+    { "watch", "Two Glowing Pearls open the way to the last bosses: click the one by Var'Taka and the one by Captain Dreadrise after you kill them." },
+    { "watch", "The shark in the middle pool is not a boss. Stay out of the water when you can." },
+  },
+  bosses = {
+    ["Zul'Alai"] = { level = 37, face = "INV_Misc_Head_Troll_01", tip = "His slam stuns everyone close: ranged and healers stay back, melee step out of it. Near 30% he hits faster and heals himself. Save damage and tank cooldowns for that." },
+    ["Var'Taka"] = { level = 38, face = "INV_Spear_05", tip = "Two priestesses heal him. Control one, kill the other, then the second, then him. Face him away (cleave). If his harpoon pulls you in, move out. Then click the Glowing Pearl behind him." },
+    ["Primeval Elemental"] = { level = 38, face = "Spell_Frost_SummonWaterElemental", tip = "Optional, reached through an underwater passage. Kill the Undying Offerings to bring it out. It slows the group: watch your breath and go up for air." },
+    ["Captain Dreadrise"] = { level = 38, face = "INV_Misc_Head_Undead_01", tip = "Interrupt Waterbolt Volley, it hits everyone. When someone is caught in a bubble, break it fast. Then click the second Glowing Pearl." },
+    ["Deathless Marrow"] = { level = 39, face = "INV_Misc_Bone_ElfSkull_01", tip = "Waves of undead keep coming. Every one you kill makes him take more damage, so clear them first, then burst him." },
+    ["Min'loth the Serpent"] = { level = 40, face = "Spell_Nature_GuardianWard", tip = "Two fights in one: beaten once, he turns into a serpent with full health. Save mana and cooldowns. Face him away. In the second part he fears people and poisons everyone: cleanse at once." },
+  },
+}
 ns.Mark("Data/DJX")

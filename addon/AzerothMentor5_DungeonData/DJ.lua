@@ -9,13 +9,13 @@ local ns = AzerothMentor5NS
 ns.Data = ns.Data or {}
 local DJ = {}
 ns.Data.DJ = DJ
-DJ["alcaz-prison"]={name="Alcaz Prison",lo=48,hi=53,zone="Dustwallow Marsh",place="Alcaz Island",missing=true,boss={},quests={}}
+DJ["alcaz-prison"]={name="Alcaz Prison",lo=48,hi=53,zone="Dustwallow Marsh",place="Alcaz Island",missing=nil,boss={},quests={}}
 do local B, Q = DJ["alcaz-prison"].boss, DJ["alcaz-prison"].quests
-B[#B+1]={"Overseer Wrex",nil,{}}
-B[#B+1]={"Tidemistress Ca'zass",nil,{}}
-B[#B+1]={"Katerina the Cleaner",nil,{}}
-B[#B+1]={"The Questioner",nil,{}}
-B[#B+1]={"Blazeroar",255702,{}}
+B[#B+1]={"Overseer Wrex",255391,{276732,"Alcaz Willcrusher",276733,"Grips of Control",276734,"Wrex's Pinky Ring"}}
+B[#B+1]={"Tidemistress Ca'zass",255997,{276735,"Tidesong Wand",276736,"Seascale Bracers",276737,"Cloak of the Tidemistress"}}
+B[#B+1]={"Katerina the Cleaner",257016,{276738,"Katerina's Shanker",276739,"Cutthroat Chestguard",276740,"Sentimental Locket"}}
+B[#B+1]={"The Questioner",256236,{276741,"Defias Enforcer's Shoulderpads",276742,"Girdle of Extracted Answers",276743,"Fingerbreaker Stamp"}}
+B[#B+1]={"Blazeroar",255702,{276744,"Zarla's Snack Pouch",276745,"Beastbond Robe",276746,"Defias Enforcer's Legguards"}}
 end
 DJ["blackfathom-deeps"]={name="Blackfathom Deeps",lo=24,hi=32,zone="Ashenvale",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["blackfathom-deeps"].boss, DJ["blackfathom-deeps"].quests
@@ -38,15 +38,15 @@ Q[#Q+1]={1275,"Researching the Corruption",18,"A","Gershala Nightwhisper in Aube
 Q[#Q+1]={1200,"Blackfathom Villainy",18,"A","Bring the head of Twilight Lord Kelris to Dawnwatcher Selgorm in Darnassus."}
 Q[#Q+1]={1199,"Twilight Falls",20,"A","Bring 10 Twilight Pendants to Argent Guard Manados in Darnassus."}
 end
-DJ["blackmaw-hold"]={name="Blackmaw Hold",lo=55,hi=60,zone="Azshara",place="Northern mountains",missing=true,boss={},quests={}}
+DJ["blackmaw-hold"]={name="Blackmaw Hold",lo=55,hi=60,zone="Azshara",place="Northern mountains",missing=nil,boss={},quests={}}
 do local B, Q = DJ["blackmaw-hold"].boss, DJ["blackmaw-hold"].quests
-B[#B+1]={"Withermaw",nil,{}}
-B[#B+1]={"Impaan the Imprisoner",nil,{}}
-B[#B+1]={"Elder Shaman Bloodmane",nil,{}}
-B[#B+1]={"Bonesnout the Unbroken",nil,{}}
-B[#B+1]={"Varrox Bleakhoof",247234,{}}
-B[#B+1]={"Blackmaw Behemoth",nil,{}}
-B[#B+1]={"Unbound Spirit",nil,{}}
+B[#B+1]={"Withermaw",247195,{280062,"Cloak of the Fleshborer",280063,"Bloodfur Bulwark",280064,"Withering Grips"}}
+B[#B+1]={"Impaan the Imprisoner",247206,{280056,"Flameslash Crescent",280057,"Robes of Dark Summons",280058,"Impish Chain Hood"}}
+B[#B+1]={"Elder Shaman Bloodmane",247209,{280068,"Bloody Claws of Attack",280069,"Shamanic Wristguards",280070,"Veilpiercer Girdle"}}
+B[#B+1]={"Bonesnout the Unbroken",247198,{280059,"Tuskblade Halberd",280060,"Lucky Shovelnose Tuft",280061,"Spike Crested Bracers"}}
+B[#B+1]={"Varrox Bleakhoof",247234,{280074,"Scalding Flamehoof",280075,"Bleak Eye Shoulderplates",280076,"Horns of Varrox"}}
+B[#B+1]={"Blackmaw Behemoth",247207,{280065,"Behemoth Bones",280066,"Trousers of the Ebon Giant",280067,"Blackmaw Chain Belt"}}
+B[#B+1]={"Unbound Spirit",247231,{280071,"Flamebreak Talisman",280072,"Cowl of Dark Ambition",280073,"Burnished Pridescales"}}
 end
 DJ["blackrock-depths"]={name="Blackrock Depths",lo=52,hi=60,zone="Burning Steppes",place="Blackrock Mountain",missing=nil,boss={},quests={}}
 do local B, Q = DJ["blackrock-depths"].boss, DJ["blackrock-depths"].quests
@@ -190,7 +190,7 @@ B[#B+1]={"Electrocutioner 6000",6235,{9447,"Electrocutioner Lagnut",9446,"Electr
 B[#B+1]={"Crowd Pummeler 9-60",6229,{9450,"Gnomebot Operating Boots",9449,"Manual Crowd Pummeler",274068,"Thermaplugg Medal of Honor"},"Launch Bay",43.2,88.3}
 B[#B+1]={"Mekgineer Thermaplugg",7800,{9461,"Charged Gear",9492,"Electromagnetic Gigaflux Reactivator",4415,"Schematic: Craftsman's Monocle",9458,"Thermaplugg's Central Core",9459,"Thermaplugg's Left Arm",4413,"Schematic: Discombobulator Ray",6716,"Schematic: EZ-Thro Dynamite",4411,"Schematic: Flame Deflector",6672,"Schematic: Flash Bomb",4416,"Schematic: Goblin Land Mine",7192,"Schematic: Goblin Rocket Boots",4417,"Schematic: Large Seaforium Charge",4408,"Schematic: Mechanical Squirrel",4412,"Schematic: Moonsight Rifle",11828,"Schematic: Pet Bombling",4414,"Schematic: Portable Bronze Mortar",4410,"Schematic: Shadow Goggles",4409,"Schematic: Small Seaforium Charge",9299,"Thermaplugg's Safe Combination"},"Tinkers' Court",31.1,30.3}
 B[#B+1]={"Dark Iron Ambassador",6228,{9455,"Emissary Cuffs",9456,"Glass Shooter",9457,"Royal Diplomatic Scepter"},"Tinkers' Court",29.5,54}
-B[#B+1]={"Techbot",nil,{9277,"Techbot's Memory Core"}}
+B[#B+1]={"Techbot",6231,{9277,"Techbot's Memory Core"}}
 Q[#Q+1]={2842,"Chief Engineer Scooty",20,"H","Speak with Scooty in Booty Bay."}
 Q[#Q+1]={2843,"Gnomer-gooooone!",20,"H","Wait for Scooty to calibrate the Goblin Transponder."}
 Q[#Q+1]={2904,"A Fine Mess",24,"U","Escort Kernobee to the Clockwerk Run exit and then report to Scooty in Booty Bay."}
@@ -219,10 +219,10 @@ Q[#Q+1]={96394,"The Restless Dead",10,"A","Kill 15 Enraged Apparitions, 10 Torme
 end
 DJ["kroldok-stronghold"]={name="Krol'dok Stronghold",lo=40,hi=45,zone="Riverglades",place="",missing=true,boss={},quests={}}
 do local B, Q = DJ["kroldok-stronghold"].boss, DJ["kroldok-stronghold"].quests
-B[#B+1]={"Slavecrusher Grox",nil,{}}
-B[#B+1]={"Twilight Commander Zarmok",nil,{}}
+B[#B+1]={"Slavecrusher Grox",258966,{274995,"Slavecrusher Scepter",274996,"Resistance Breaker Spaulder",274997,"Chain of Binding"}}
+B[#B+1]={"Twilight Commander Zarmok",258972,{274999,"Shadecaster's Leggings",275000,"Zarmok's Plated Signet"}}
 B[#B+1]={"Handler Ashka",nil,{}}
-B[#B+1]={"Nar'gurk",nil,{}}
+B[#B+1]={"Nar'gurk",258964,{275005,"Krol'dok Warplate Chest",275006,"Krol'dok Warplate Helmet"}}
 B[#B+1]={"Overseer Mugg",nil,{}}
 end
 DJ["lower-blackrock-spire"]={name="Lower Blackrock Spire",lo=55,hi=60,zone="Burning Steppes",place="Blackrock Mountain",missing=nil,boss={},quests={}}
@@ -419,19 +419,19 @@ Q[#Q+1]={1013,"The Book of Ur",16,"H","Bring the Book of Ur to Keeper Bel'dugur 
 Q[#Q+1]={1098,"Deathstalkers in Shadowfang",18,"H","Find the Deathstalker Adamant and Deathstalker Vincent."}
 Q[#Q+1]={1014,"Arugal Must Die",18,"H","Kill Arugal and bring his head to Dalar Dawnweaver at the Sepulcher."}
 end
-DJ["shapers-terrace"]={name="Shaper's Terrace",lo=58,hi=60,zone="Un'Goro Crater",place="",missing=true,boss={},quests={}}
+DJ["shapers-terrace"]={name="Shaper's Terrace",lo=58,hi=60,zone="Un'Goro Crater",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["shapers-terrace"].boss, DJ["shapers-terrace"].quests
-B[#B+1]={"Titanosaur",nil,{}}
-B[#B+1]={"Ravasaur Hunters",nil,{}}
-B[#B+1]={"Thunderhoof",nil,{}}
-B[#B+1]={"Venomridge",nil,{}}
-B[#B+1]={"Direhorn Matriarch",nil,{}}
-B[#B+1]={"Cinder",nil,{}}
-B[#B+1]={"King Op",nil,{}}
-B[#B+1]={"Snowtalon",nil,{}}
-B[#B+1]={"Bolt",nil,{}}
-B[#B+1]={"Vitrix",nil,{}}
-B[#B+1]={"Nanaya",261809,{}}
+B[#B+1]={"Titanosaur",253201,{280009,"Titanosaur Scale Pendant",280010,"Gargantuan Wristguards",280011,"Deeproar Cord"}}
+B[#B+1]={"Ravasaur Hunters",253214,{280012,"Talon of Tor'Rel",280013,"Frostfang Mail Vest",280014,"Raptorscale Bulwark",287038,"Naturopathy Footpads",287039,"Tattered Explorer's Cuffs",287041,"Time-Forgotten Bindings",287043,"Predaceous Band",287045,"Ancient Mattock"}}
+B[#B+1]={"Thunderhoof",261812,{280018,"Hammer of Thundering Hooves",280019,"Dinofrill Casque",280020,"Deep Jungle Rifle"}}
+B[#B+1]={"Venomridge",261813,{280015,"Venomvessel Ring",280016,"Spiderchitin Wrap",280017,"Octoclaw Chain Boots"}}
+B[#B+1]={"Direhorn Matriarch",262127,{280021,"Tooth of the Matriarch",280022,"Scaleguard Scimitar",280045,"Regal Direhorn Drape"}}
+B[#B+1]={"Cinder",261974,{280028,"Heartflame Gauntlets",280029,"Cinderedge Crescent"}}
+B[#B+1]={"King Op",261993,{280026,"Albinofur Grips",280027,"Crownroar Chestplate"}}
+B[#B+1]={"Snowtalon",262297,{280026,"Albinofur Grips",280027,"Crownroar Chestplate"}}
+B[#B+1]={"Bolt",262081,{280031,"Sparklance Wand",280032,"Bolt's Charged Eyeball"}}
+B[#B+1]={"Vitrix",272561,{280026,"Albinofur Grips",280027,"Crownroar Chestplate",280028,"Heartflame Gauntlets",280029,"Cinderedge Crescent",280031,"Sparklance Wand",280032,"Bolt's Charged Eyeball"}}
+B[#B+1]={"Nanaya",261809,{280023,"Nanaya's Control Spire",280024,"Legplates of Reinforced Crystal",280025,"Leggings of Curation"}}
 end
 DJ["stratholme-main-gate"]={name="Stratholme (Main Gate)",lo=58,hi=60,zone="Eastern Plaguelands",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["stratholme-main-gate"].boss, DJ["stratholme-main-gate"].quests
@@ -443,7 +443,7 @@ B[#B+1]={"Malor the Zealous",11032,{12845,"Medallion of Faith"},"Stratholme (Mai
 B[#B+1]={"Crimson Hammersmith",11120,{12827,"Plans: Serenity",18781,"Bottom Half of Advanced Armorsmithing: Volume II",13351,"Crimson Hammersmith's Apron"},"Stratholme (Main Gate)",12.5,47.6}
 B[#B+1]={"Cannon Master Willey",10997,{18721,"Barrage Girdle",13382,"Cannonball Runner",22407,"Helm of the New Moon",22405,"Mantle of the Scarlet Crusade",13381,"Master Cannoneer Boots",13377,"Miniature Cannon Balls",22403,"Nacreous Shell Necklace",12839,"Plans: Heartseeker",22406,"Redemption",16708,"Shadowcraft Spaulders",22404,"Willey's Back Scratcher",13380,"Willey's Portable Howitzer"},"Stratholme (Main Gate)",4.3,51}
 B[#B+1]={"Archivist Galford",10811,{13386,"Archivist Cape",18716,"Ash Covered Boots",16692,"Devout Gloves",13387,"Foresight Girdle",22897,"Tome of Conjure Food VII",13385,"Tome of Knowledge",12811,"Righteous Orb",14679,"Of Love and Family"},"Stratholme (Main Gate)",27.2,75}
-B[#B+1]={"Balnazzar",nil,{13353,"Book of the Dead",14512,"Pattern: Truefaith Vestments",13359,"Crown of Tyranny",13348,"Demonshear",13369,"Fire Striders",13360,"Gift of the Elven Magi",18718,"Grand Crusader's Helm",18717,"Hammer of the Grand Crusader",16725,"Lightforge Boots",18720,"Shroud of the Nathrezim",12103,"Star of Mystaria",13358,"Wyrmtongue Shoulders",13520,"Recipe: Flask of Distilled Wisdom",13250,"Head of Balnazzar"},"Stratholme (Main Gate)",20.5,81.8}
+B[#B+1]={"Balnazzar",10813,{13353,"Book of the Dead",14512,"Pattern: Truefaith Vestments",13359,"Crown of Tyranny",13348,"Demonshear",13369,"Fire Striders",13360,"Gift of the Elven Magi",18718,"Grand Crusader's Helm",18717,"Hammer of the Grand Crusader",16725,"Lightforge Boots",18720,"Shroud of the Nathrezim",12103,"Star of Mystaria",13358,"Wyrmtongue Shoulders",13520,"Recipe: Flask of Distilled Wisdom",13250,"Head of Balnazzar"},"Stratholme (Main Gate)",20.5,81.8}
 B[#B+1]={"Skul",10393,{13394,"Skul's Cold Embrace",13395,"Skul's Fingerbone Claws",13396,"Skul's Ghastly Touch"},"Stratholme (Main Gate)",81.5,43.8}
 B[#B+1]={"Postmaster Malown",11143,{13393,"Malown's Slam",13390,"The Postmaster's Band",13392,"The Postmaster's Seal",13391,"The Postmaster's Treads",13389,"The Postmaster's Trousers",13388,"The Postmaster's Tunic"},"Stratholme (Main Gate)",55.8,68.4}
 Q[#Q+1]={5848,"Of Love and Family",52,"U","Travel to Stratholme, in the northern part of the Plaguelands. It is in the Scarlet Bastion that you will find the painting 'Of Love and Family,' hidden behind another painting depicting the twin moons of our world.  Return the painting to "}
@@ -494,7 +494,7 @@ Q[#Q+1]={4143,"Haze of Evil",47,"A","Collect 5 samples of Atal'ai Haze, then ret
 end
 DJ["the-deadmines"]={name="The Deadmines",lo=17,hi=26,zone="Westfall",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["the-deadmines"].boss, DJ["the-deadmines"].quests
-B[#B+1]={"Rhahk'Zor",nil,{273289,"Ogre Loincloth",5187,"Rhahk'Zor's Hammer",872,"Rockslicer"},"The Deadmines",36.5,61.2}
+B[#B+1]={"Rhahk'Zor",644,{273289,"Ogre Loincloth",5187,"Rhahk'Zor's Hammer",872,"Rockslicer"},"The Deadmines",36.5,61.2}
 B[#B+1]={"Sneed",643,{273293,"Bandsaw Wristbands",1937,"Buzz Saw",2169,"Buzzer Blade",285292,"Dull Sawblade",5195,"Gold-flecked Gloves",5194,"Taskmaster Axe",210178,"Schematic: Shredder Autosalvage Unit",7365,"Gnoam Sprecklesprocket"},"The Deadmines",50.2,86.8}
 B[#B+1]={"Gilnid",1763,{273297,"Goblin Hammer",1156,"Lavishly Jeweled Ring",5199,"Smelting Pants"},"Ironclad Cove",12.5,75.9}
 B[#B+1]={"Mr. Smite",646,{284715,"First Mate Band",7230,"Smite's Mighty Hammer",5196,"Smite's Reaver",5192,"Thief's Blade"},"Ironclad Cove",55.2,25.4}
@@ -510,14 +510,14 @@ Q[#Q+1]={167,"Oh Brother. . .",15,"A","Bring Foreman Thistlenettle's Explorers' 
 Q[#Q+1]={2040,"Underground Assault",15,"A","Retrieve the Gnoam Sprecklesprocket from the Deadmines and return it to Shoni the Shilent in Stormwind."}
 Q[#Q+1]={373,"The Unsent Letter",16,"A","Deliver the Letter to the City Architect to Baros Alexston in Stormwind."}
 end
-DJ["the-drowned-city"]={name="The Drowned City",lo=35,hi=40,zone="Stranglethorn Vale",place="",missing=true,boss={},quests={}}
+DJ["the-drowned-city"]={name="The Drowned City",lo=35,hi=40,zone="Stranglethorn Vale",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["the-drowned-city"].boss, DJ["the-drowned-city"].quests
-B[#B+1]={"Zul'Alai",nil,{}}
-B[#B+1]={"Var'Taka",nil,{}}
-B[#B+1]={"Captain Dreadrise",nil,{}}
-B[#B+1]={"Deathless Guardians",nil,{}}
-B[#B+1]={"Primeval Elemental",nil,{}}
-B[#B+1]={"Min'loth the Serpent",260274,{}}
+B[#B+1]={"Zul'Alai",258905,{274598,"Bloodslash Axe",274599,"Oathbound Bracers",274600,"Berserker Shackles"}}
+B[#B+1]={"Var'Taka",258924,{274601,"Harpoon of Command",274602,"Brinebelly Leggings",274613,"Priestess Cloak"}}
+B[#B+1]={"Primeval Elemental",263886,{274611,"Robe of the Drowned",274612,"Waterlogged Burial Shroud",274615,"Heart of the Primeval"}}
+B[#B+1]={"Captain Dreadrise",260042,{274603,"Dreadfrost Saber",274604,"Frosty Blunderbuss",274605,"Briny Sash"}}
+B[#B+1]={"Deathless Marrow",260202,{274606,"Bloodspine Staff",274607,"Viscera Spaulders",274614,"Knucklebone Ring"}}
+B[#B+1]={"Min'loth the Serpent",260274,{274608,"Maw of Min'loth",274609,"Serpentbane Crown",274610,"Ritual-Binder's Gloves"}}
 end
 DJ["the-stockade"]={name="The Stockade",lo=24,hi=32,zone="Stormwind City",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["the-stockade"].boss, DJ["the-stockade"].quests
@@ -629,4 +629,4 @@ Q[#Q+1]={2770,"Gahz'rilla",40,"U","Bring Gahz'rilla's Electrified Scale to Wizzl
 Q[#Q+1]={2991,"Nekrum's Medallion",40,"A","Bring Nekrum's Medallion to Thadius Grimshade in the Blasted Lands."}
 end
 ns.Mark("Data/DJ")
-AzerothMentor5NS.disk = "5.0.816"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.817"      -- the version of these files (Core/Lazy.lua: Disk)

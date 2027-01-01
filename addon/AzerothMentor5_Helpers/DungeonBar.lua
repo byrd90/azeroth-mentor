@@ -134,7 +134,7 @@ local function matchBoss(unit)
   if not st.list then return nil end
   local nm = A.Str(A.Safe(_G.UnitName, unit))
   local guid = A.Str(A.Safe(_G.UnitGUID, unit)); local npc = guid and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
-  for i, b in ipairs(st.list) do if (npc and b.npc and b.npc == npc) or (nm and norm(nm) == norm(b.name)) then return i end end
+  for i, b in ipairs(st.list) do if (npc and b.npc and b.npc == npc) or (nm and (norm(nm) == norm(b.name) or norm(nm) .. "s" == norm(b.name))) then return i end end
 end
 -- 5.0.544: a boss (or a boss-named unit) you see, target or point at tells which wing you are in, when the zone name does not
 local B_ = nil
@@ -182,12 +182,39 @@ local function learnFace(unit)
   local d = A.Num(A.Safe(f, unit)); local b = st.list[idx]
   if d and d > 0 and b and b.npc and faces()[b.npc] ~= d then faces()[b.npc] = d; return true end
 end
+-- 5.0.817: a boss nobody has seen yet gets its real face too. Its model is loaded once out of sight, which tells its picture id; that is kept, and from then on it is a plain portrait. One boss at a time, a few tries, only inside a dungeon.
+local probeM, probing; local tried = {}
+local function probe()
+  if probing or st.test or not st.armed or not _G.SetPortraitTextureFromCreatureDisplayID then return end
+  local b; for _, x in ipairs(st.list or {}) do if x.npc and not faces()[x.npc] and (tried[x.npc] or 0) < 3 then b = x; break end end
+  if not b then if probeM then probeM:Hide() end return end
+  if probeM == nil then
+    local ok, m = pcall(CreateFrame, "PlayerModel", nil, _G.UIParent); probeM = ok and type(m) == "table" and m.SetCreature and (m.GetDisplayInfo or m.GetCreatureDisplayID) and m or false
+    if probeM then probeM:SetSize(1, 1); probeM:SetPoint("BOTTOMLEFT", 0, 0); probeM:SetAlpha(0); if probeM.EnableMouse then probeM:EnableMouse(false) end end
+  end
+  if not probeM then return end
+  tried[b.npc] = (tried[b.npc] or 0) + 1; probing = true; probeM:Show(); pcall(probeM.ClearModel or function() end, probeM); pcall(probeM.SetCreature, probeM, b.npc)
+  ns.Sched.After(.6, function()
+    probing = nil; local d = A.Num(A.Safe(probeM.GetDisplayInfo or probeM.GetCreatureDisplayID, probeM))
+    if d and d > 0 then faces()[b.npc] = d; ns.Ev.Coalesce("dbarpaint", .2, B.Paint) end
+    probe()
+  end)
+end
+-- the picture until the face is known: one that fits the boss (from Mentor's notes, else from its name), so a row is not the same skull six times
+local WORDS = { { "elemental", "Spell_Frost_SummonWaterElemental" }, { "serpent", "Spell_Nature_GuardianWard" }, { "drak", "INV_Misc_Head_Dragon_01" }, { "dragon", "INV_Misc_Head_Dragon_01" }, { "zul", "INV_Misc_Head_Troll_01" }, { "jin", "INV_Misc_Head_Troll_01" }, { "atal", "INV_Misc_Head_Troll_01" },
+  { "mur", "INV_Misc_Head_Murloc_01" }, { "orc", "INV_Misc_Head_Orc_01" }, { "warchief", "INV_Misc_Head_Orc_01" }, { "dwarf", "INV_Misc_Head_Dwarf_01" }, { "ironforge", "INV_Misc_Head_Dwarf_01" }, { "captain", "INV_Misc_Head_Human_01" }, { "lord", "INV_Misc_Head_Human_01" }, { "baron", "INV_Misc_Head_Undead_01" },
+  { "bone", "INV_Misc_Bone_ElfSkull_01" }, { "death", "INV_Misc_Bone_ElfSkull_01" }, { "wolf", "Ability_Hunter_Pet_Wolf" }, { "spider", "Ability_Hunter_Pet_Spider" }, { "gnome", "INV_Misc_Head_Gnome_01" }, { "bot", "INV_Misc_Head_ClockworkGnome_01" }, { "flame", "Spell_Fire_Fire" }, { "fire", "Spell_Fire_Fire" } }
+local function emblem(b)
+  local nd = notes(st.name or ""); local nb = nd and nd.bosses and nd.bosses[b.name]; if nb and nb.face then return I .. nb.face end
+  local l = tostring(b.name):lower(); for _, w in ipairs(WORDS) do if l:find(w[1], 1, true) then return I .. w[2] end end
+end
 local function paintFace(tex, b)
   local ic = st.name and ejIcons(st.name)[norm(b.name)]
   tex.am5face = true
   if ic then tex:SetTexCoord(0, 1, 0, 1); tex:SetTexture(ic); return end
   local d = b.npc and (faces()[b.npc] or (ns.Seed and ns.Seed.mobs and ns.Seed.mobs[b.npc] and ns.Seed.mobs[b.npc].d))      -- what you have seen, else the shipped data
   if d and _G.SetPortraitTextureFromCreatureDisplayID then tex:SetTexCoord(0, 1, 0, 1); pcall(_G.SetPortraitTextureFromCreatureDisplayID, tex, d); return end
+  do local e = emblem(b); if e then tex:SetTexCoord(.08, .92, .08, .92); tex:SetTexture(e); return end end
   tex.am5face = false      -- no face known yet: a dim skull, so a row of identical bright skulls does not shout
   tex:SetTexCoord(.08, .92, .08, .92); tex:SetTexture(SKULL)
 end
@@ -287,13 +314,23 @@ local function item(i)
   local it = win.items[i]; if it then return it end
   it = CreateFrame("Button", nil, win.body); it:RegisterForClicks("AnyUp")
   -- 5.0.288: every boss is a small card: a coloured edge (gold = next, green = killed, grey = to do), a dark inside, the face, the name, then the drops
-  it.ring = it:CreateTexture(nil, "BACKGROUND", nil, -2); it.ring:SetAllPoints(it); it.ring:SetColorTexture(.25, .27, .33, 1)
-  it.cbg = it:CreateTexture(nil, "BACKGROUND", nil, -1); it.cbg:SetPoint("TOPLEFT", 1, -1); it.cbg:SetPoint("BOTTOMRIGHT", -1, 1); it.cbg:SetColorTexture(.09, .1, .13, .96)
+  -- 5.0.817 look: rounded cards lit in their state's colour (gold = next, green = killed, blue-grey = to do), the portrait in a bright frame, its place in the order, and a word on the one to fight now
+  it.glow = W.RTex(it, "BACKGROUND", -4, "card", { plus = 2 }); it.glow:SetPoint("TOPLEFT", -2, 2); it.glow:SetPoint("BOTTOMRIGHT", 2, -2); it.glow:SetColorTexture(1, .78, .2, .55); it.glow:Hide()
+  it.ring = W.RTex(it, "BACKGROUND", -3, "card", { plus = 1 }); it.ring:SetAllPoints(it)
+  it.cbg = W.RTex(it, "BACKGROUND", -2, "card"); it.cbg:SetPoint("TOPLEFT", 1, -1); it.cbg:SetPoint("BOTTOMRIGHT", -1, 1)
+  it.wash = it:CreateTexture(nil, "BACKGROUND", nil, 1); it.wash:SetPoint("TOPLEFT", 4, -3); it.wash:SetPoint("TOPRIGHT", -4, -3)
+  it.topl = it:CreateTexture(nil, "BORDER"); it.topl:SetHeight(2); it.topl:SetPoint("TOPLEFT", 8, 0); it.topl:SetPoint("TOPRIGHT", it, "TOP", 0, 0); it.topr = it:CreateTexture(nil, "BORDER"); it.topr:SetHeight(2); it.topr:SetPoint("TOPRIGHT", -8, 0); it.topr:SetPoint("TOPLEFT", it, "TOP", 0, 0)
   it.hl = it:CreateTexture(nil, "HIGHLIGHT"); it.hl:SetPoint("TOPLEFT", 1, -1); it.hl:SetPoint("BOTTOMRIGHT", -1, 1); it.hl:SetColorTexture(1, 1, 1, .07)
-  it.tex = it:CreateTexture(nil, "ARTWORK"); it.tex:SetPoint("TOP", 0, -5); it.tex:SetTexCoord(.08, .92, .08, .92); it.tex:SetTexture(SKULL)
-  it.lvl = it:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); it.lvl:SetPoint("BOTTOMLEFT", it.tex, "BOTTOMLEFT", 1, 1); it.lvl:SetJustifyH("LEFT")
-  it.chk = it:CreateTexture(nil, "OVERLAY"); it.chk:SetSize(16, 16); it.chk:SetPoint("TOPRIGHT", it, "TOPRIGHT", -2, -2); it.chk:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
-  it.name = it:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); it.name:SetPoint("TOP", it.tex, "BOTTOM", 0, -4); it.name:SetWordWrap(true); it.name:SetJustifyH("CENTER"); it.name:SetJustifyV("TOP"); if it.name.SetMaxLines then pcall(it.name.SetMaxLines, it.name, 2) end
+  it.tex = it:CreateTexture(nil, "ARTWORK"); it.tex:SetPoint("TOP", 0, -8); it.tex:SetTexCoord(.08, .92, .08, .92); it.tex:SetTexture(SKULL)
+  it.fr = W.RTex(it, "BORDER", 2, "chip", { plus = 1 }); it.fr:SetPoint("TOPLEFT", it.tex, "TOPLEFT", -3, 3); it.fr:SetPoint("BOTTOMRIGHT", it.tex, "BOTTOMRIGHT", 3, -3)
+  it.fi = it:CreateTexture(nil, "BORDER", nil, 4); it.fi:SetPoint("TOPLEFT", it.tex, "TOPLEFT", -1, 1); it.fi:SetPoint("BOTTOMRIGHT", it.tex, "BOTTOMRIGHT", 1, -1); it.fi:SetColorTexture(.03, .03, .05, 1)
+  it.gloss = it:CreateTexture(nil, "ARTWORK", nil, 3); it.gloss:SetPoint("TOPLEFT", it.tex); it.gloss:SetPoint("TOPRIGHT", it.tex); W.Grad(it.gloss, "V", 1, 1, 1, 0, 1, 1, 1, .2)
+  it.ord = it:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); it.ord:SetPoint("TOPLEFT", 6, -5)
+  it.nowb = W.RTex(it, "ARTWORK", 5, "chip"); it.nowb:SetSize(34, 12); it.nowb:SetPoint("CENTER", it.tex, "BOTTOM", 0, -2); it.nowb:SetColorTexture(1, .8, .22, 1)
+  it.now = it:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); it.now:SetPoint("CENTER", it.nowb, "CENTER", 0, 0); it.now:SetTextColor(.1, .07, 0); it.now:SetShadowColor(0, 0, 0, 0)
+  it.lvl = it:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); it.lvl:SetPoint("TOPRIGHT", it, "TOPRIGHT", -6, -5); it.lvl:SetJustifyH("RIGHT")
+  it.chk = it:CreateTexture(nil, "OVERLAY"); it.chk:SetSize(22, 22); it.chk:SetPoint("CENTER", it.tex, "CENTER", 0, 0); it.chk:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+  it.name = it:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); it.name:SetPoint("TOP", it.tex, "BOTTOM", 0, -9); it.name:SetWordWrap(true); it.name:SetJustifyH("CENTER"); it.name:SetJustifyV("TOP"); if it.name.SetMaxLines then pcall(it.name.SetMaxLines, it.name, 2) end
   it:SetScript("OnEnter", bossTip); it:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   it:SetScript("OnClick", function(s, btn) if btn == "RightButton" then st.kills[s.idx] = (not st.kills[s.idx]) or nil; st.open[s.idx] = nil; save(); B.Update() elseif btn == "LeftButton" and st.kills[s.idx] and get("fold") ~= false then st.open[s.idx] = (not st.open[s.idx]) or nil; B.Paint() end end)
   it.won = it:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); it.won:SetJustifyH("CENTER"); it.won:SetTextColor(.95, .85, .45); it.won:SetWordWrap(false)
@@ -335,7 +372,7 @@ function B.Paint()
   if showLoot then for _, vi in ipairs(vis) do local b = st.list[vi]; if b.loot then maxNl = math.max(maxNl, math.min(#b.loot, ln)) end end end
   local lrows = math.ceil(maxNl / cols)
   local nsz = math.floor(num("nameSize", 7, 16, 9)); local nameH = names and (nsz * 2 + 6) or 0
-  local baseH = 6 + icon + (names and (nameH + 4) or 4)
+  local baseH = 9 + icon + (names and (nameH + 9) or 9)
   local rowh = baseH + (lrows > 0 and (lrows * (ls + 2) + 4) or 0) + 5 + 4
   local showCount = get("count") ~= false
   local kc0 = count()
@@ -351,8 +388,8 @@ function B.Paint()
   if win.wingBtn then win.wingBtn:SetShown(#wingList(st.list) >= 2) end
   if not win.cnt then
     win.cnt = win.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); win.cnt:SetPoint("TOPLEFT", 2, 0)
-    win.barbg = win.body:CreateTexture(nil, "ARTWORK"); win.barbg:SetColorTexture(.16, .17, .21, 1); win.barbg:SetHeight(3); win.barbg:SetPoint("TOPLEFT", 0, -1)
-    win.barfill = win.body:CreateTexture(nil, "OVERLAY"); win.barfill:SetHeight(3); win.barfill:SetPoint("TOPLEFT", 0, -1)
+    win.barbg = win.body:CreateTexture(nil, "ARTWORK"); win.barbg:SetColorTexture(.16, .17, .21, 1); win.barbg:SetHeight(6); win.barbg:SetPoint("TOPLEFT", 0, 0); win.segs = {}
+    win.barfill = win.body:CreateTexture(nil, "OVERLAY"); win.barfill:SetHeight(6); win.barfill:SetPoint("TOPLEFT", 0, 0)
   end
   local kc = count()
   win.cnt:Hide()
@@ -368,13 +405,22 @@ function B.Paint()
     local r0 = math.floor((p - 1) / perRow); rowSum[r0] = (rowSum[r0] or 0) + slotW[p]
     if rowSum[r0] - 4 > totalW then totalW = rowSum[r0] - 4 end
   end
-  win.barbg:SetShown(showCount); win.barfill:SetShown(showCount and kc > 0)
-  win.barbg:SetWidth(totalW); win.barfill:SetWidth(math.max(1, totalW * (n > 0 and kc / n or 0)))
-  if kc >= n and n > 0 then win.barfill:SetColorTexture(.3, .85, .35, 1) else win.barfill:SetColorTexture(1, .82, .2, 1) end
-  local top = showCount and 9 or 0
+  win.barbg:Hide(); win.barfill:Hide()      -- 5.0.817: the line above the cards is one piece per boss, in order: green = killed, gold = next, dark = to do
+  local top = showCount and 13 or 2
   local nd = get("level") ~= false and notes(st.name or "")
   local cur = st.cur
   if not cur then for _, i in ipairs(vis) do if not st.kills[i] then cur = i; break end end end
+  do
+    local gw = n > 0 and (totalW - (n - 1) * 2) / n or 0
+    for p = 1, math.max(n, #win.segs) do
+      local t = win.segs[p]; if not t then t = win.body:CreateTexture(nil, "ARTWORK"); t:SetHeight(6); win.segs[p] = t end
+      if p <= n and showCount then
+        t:ClearAllPoints(); t:SetPoint("TOPLEFT", (p - 1) * (gw + 2), 0); t:SetWidth(math.max(1, gw)); local i = vis[p]
+        if st.kills[i] then W.Grad(t, "V", .14, .5, .2, 1, .4, .95, .45, 1) elseif i == cur then W.Grad(t, "V", .7, .42, .05, 1, 1, .86, .3, 1) else W.Grad(t, "V", .12, .13, .17, 1, .22, .24, .3, 1) end
+        t:Show()
+      else t:Hide() end
+    end
+  end
   for p = 1, math.max(n, #win.items) do
     local it = win.items[p]
     if p > n then if it then it:Hide() end
@@ -389,7 +435,7 @@ function B.Paint()
         local r, g, bl = 1, .82, 0
         if pl > 0 and ln > 0 then local d = ln - pl; if d >= 5 then r, g, bl = 1, .1, .1 elseif d >= 3 then r, g, bl = 1, .5, .25 elseif d >= -2 then r, g, bl = 1, .82, 0 elseif d >= -(math.floor(pl / 10) + 5) then r, g, bl = .25, .85, .25 else r, g, bl = .6, .6, .6 end end
         it.lvl:SetText(tostring(lv)); it.lvl:SetTextColor(r, g, bl); it.lvl:Show()
-        local lf = it.lvl:GetFont(); if lf then pcall(it.lvl.SetFont, it.lvl, lf, math.max(9, math.floor(icon * .32)), "OUTLINE") end
+        local lf = it.lvl:GetFont(); if lf then pcall(it.lvl.SetFont, it.lvl, lf, 10, "OUTLINE") end
       else it.lvl:Hide() end
       local folded = fold and dead and not st.open[i] and true or false
       it.name:SetText(b.name or "?"); it.name:SetShown(names and not folded); it.name:SetTextColor(dead and .6 or .95, dead and .8 or .95, dead and .6 or .95)
@@ -398,9 +444,18 @@ function B.Paint()
       local f, _, fl = it.name:GetFont(); if f then pcall(it.name.SetFont, it.name, f, math.floor(num("nameSize", 7, 16, 9)), fl) end
       local hasFace = it.tex.am5face; it.tex:SetAlpha(dead and (num("dimDead", 0, 100, 45) / 100) or (hasFace and 1 or .35))
       it.chk:SetShown(dead and get("check") ~= false or false)
-      if dead then it.ring:SetColorTexture(.22, .5, .28, 1); it.cbg:SetColorTexture(.08, .12, .09, .96)
-      elseif cur == i and get("ring") ~= false then it.ring:SetColorTexture(1, .82, .2, 1); it.cbg:SetColorTexture(.13, .12, .08, .96)
-      else it.ring:SetColorTexture(.25, .27, .33, 1); it.cbg:SetColorTexture(.09, .1, .13, .96) end
+      local isCur = not dead and cur == i and get("ring") ~= false
+      local cr, cg, cb = .45, .55, .78; if dead then cr, cg, cb = .3, .85, .4 elseif isCur then cr, cg, cb = 1, .8, .25 end
+      it.ring:SetColorTexture(cr * (isCur and 1 or .5), cg * (isCur and 1 or .5), cb * (isCur and 1 or .5), 1)
+      it.cbg:SetColorTexture(.075 + cr * .03, .08 + cg * .03, .105 + cb * .03, 1)
+      it.wash:SetHeight(math.max(10, icon + 12)); W.Grad(it.wash, "V", cr, cg, cb, 0, cr, cg, cb, isCur and .38 or dead and .22 or .16)
+      W.Grad(it.topl, "H", cr, cg, cb, 0, cr, cg, cb, .95); W.Grad(it.topr, "H", cr, cg, cb, .95, cr, cg, cb, 0)
+      it.fr:SetColorTexture(cr * .85, cg * .85, cb * .85, 1); it.gloss:SetHeight(math.floor(icon * .45)); it.gloss:SetShown(not dead)
+      if folded then it.lvl:Hide() end
+      it.ord:SetText(tostring(p)); it.ord:SetTextColor(cr, cg, cb); it.ord:SetShown(not folded)
+      it.glow:SetShown(isCur); it.nowb:SetShown(isCur); it.now:SetShown(isCur)
+      if isCur then it.now:SetText(st.cur == i and "NOW" or "NEXT"); local nf, _, nfl = it.now:GetFont(); if nf then pcall(it.now.SetFont, it.now, nf, 8, "") end end
+      if not dead then it.name:SetTextColor(isCur and 1 or .92, isCur and .92 or .94, isCur and .65 or .98) end
       local col, row = (p - 1) % perRow, math.floor((p - 1) / perRow)
       local xs = 0; for j = p - col, p - 1 do xs = xs + slotW[j] end
       it:SetSize(cwI, rowh - 4); it:ClearAllPoints(); it:SetPoint("TOPLEFT", win.body, "TOPLEFT", xs, -(top + row * rowh))
@@ -408,7 +463,7 @@ function B.Paint()
       local dd = dead and st.drops[i]
       if dd and #dd > 0 then
         local nl = #dd; local tw = nl * ls + (nl - 1) * 2; local y0 = -(baseH + 1)
-        if folded then y0 = -(6 + icon + 4) end
+        if folded then y0 = -(9 + icon + 8) end
         local names = {}
         for k = 1, nl do
           local e = fixDrop(dd[k]); local l = lootBtn(it, k); l.id, l.nm = tonumber(e.id), e.nm
@@ -470,7 +525,7 @@ function B.Update(force)
   end
   if not st.list then if win then win:Hide() end; return end
   ensure(); B.Paint(); win:Show()
-  if not st.test then B.Arm(true) end
+  if not st.test then B.Arm(true); ns.Sched.After(2, probe) end
 end
 
 -- ---------- noticing kills ----------
@@ -595,13 +650,13 @@ S.Define("dungeonbar", {
   { key = "names", default = true, kind = "check", label = "Boss names", tip = "The name under each portrait.", tab = "Look" },
   { key = "count", default = true, kind = "check", label = "Kills / bosses", tip = "The 'Bosses 0 / 4' count above the portraits.", tab = "Look" },
   { key = "check", default = true, kind = "check", label = "Check mark", tip = "Check mark on killed bosses. A check mark over each boss you killed.", tab = "Look" },
-  { key = "level", default = true, kind = "check", label = "Boss levels", tip = "Each boss's level on its portrait (from Mentor's dungeon notes), coloured against your own level.", tab = "Look" },
+  { key = "level", default = true, kind = "check", label = "Boss levels", tip = "Each boss's level in the corner of its card (from Mentor's dungeon notes), coloured against your own level.", tab = "Look" },
   { key = "ring", default = true, kind = "check", label = "Gold ring", tip = "Gold ring on the current boss. A ring around the boss you are on (your target, else the next one not killed).", tab = "Look" },
   { key = "loot", default = true, kind = "check", label = "Loot drops", tip = "A row of small drop icons under each boss (hover one for the item, shift-click links it). A green frame marks a drop that would be an upgrade for you.", tab = "Look" },
   { key = "upg", default = true, kind = "check", label = "Mark upgrades", tip = "Green frame on a drop icon, and a line in the boss tooltip, when the item would be better than what you wear.", tab = "Look" },
   { key = "lootN", default = 3, kind = "slider", min = 1, max = 8, step = 1, label = "Drops per boss", tip = "How many drop icons show under each boss (the tooltip lists up to ten).", tab = "Look" },
   { key = "lootSize", default = 16, kind = "slider", min = 12, max = 28, step = 2, label = "Drop icon size", tip = "Size of the small loot icons.", tab = "Look" },
-  { key = "icon", default = 32, kind = "slider", min = 20, max = 64, step = 2, label = "Portrait size", tip = "Size of each boss portrait.", tab = "Look" },
+  { key = "icon", default = 40, kind = "slider", min = 20, max = 64, step = 2, label = "Portrait size", tip = "Size of each boss portrait.", tab = "Look" },
   { key = "nameSize", default = 9, kind = "slider", min = 7, max = 16, step = 1, label = "Name text size", tip = "Size of the boss names.", tab = "Look" },
   { key = "perRow", default = 6, kind = "slider", min = 3, max = 20, step = 1, label = "Bosses per row", tip = "How many bosses fit on one row before it wraps.", tab = "Look" },
   { key = "dimDead", default = 45, kind = "slider", min = 0, max = 100, step = 5, label = "Dead boss dim", tip = "Killed boss brightness. How bright a killed boss stays.", tab = "Look" },
