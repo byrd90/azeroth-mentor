@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.816", lines = { { "f", "Party arrows window can be vertical or horizontal (Layout, in the window's own options or in settings)." } } },
   { v = "5.0.815", lines = { { "f", "Profession guide window has a new look and says when the next rank can be trained. Item tooltips are shorter: dropped by and sold by counts, one Inventory section, hold Shift for drop zones and sellers. Firestone and Spellstone tooltips say which is better for you now. The fishing window shows what can be caught in your zone. Travel card: the Left button is now It just left." } } },
   { v = "5.0.814", lines = { { "f", "Food, Mana and Health buttons show the item's own tooltip, with Mentor's lines under it: what a click does, how much of your health or mana it fills, what comes next, and your key. Setting: Item tooltip (Button tab)." } } },
   { v = "5.0.813", lines = { { "f", "One dock by default again. Move any card to its own dock with Shift+right-click (only that card moves), or sort them all with Settings > Windows > Docks > Split. Reset brings every card back to one dock." } } },
@@ -3535,4 +3536,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.815"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.816"      -- the version of these files (Core/Lazy.lua: Disk)

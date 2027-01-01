@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "places", 816, { "a_layout" }, "Party arrows: Layout, vertical or horizontal" },
     { "worth", 815, { "fdbShort" }, "Shorter item tooltips: hold Shift for the details" },
     { "fishing", 815, { "zoneFish" }, "The fishing window shows what can be caught in your zone" },
     { "stones", 815, { "advice" }, "Firestone or Spellstone: the tooltips say which is better for you now" },
@@ -285,4 +286,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.815"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.816"      -- the version of these files (Core/Lazy.lua: Disk)

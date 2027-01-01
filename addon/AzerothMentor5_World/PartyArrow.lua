@@ -95,9 +95,12 @@ function Q.Update()
   local f = scaleFor(math.min(#list, MAXPA)); local rh = math.floor(28 * f + .5)
   if not fontPath then local ok, p, sz = pcall(function() return _G.GameFontHighlight:GetFont() end); fontPath, fontSize = (ok and type(p) == "string") and p or false, (ok and tonumber(sz)) or 14 end
   local shown, w = 0, 150
+  -- 5.0.816 side by side (Layout: Horizontal): each member takes the room its text needs, in steps of 10 so a changing distance does not make the row shake; a row that would be wider than the screen goes on below
+  local flat = get("a_layout") == "h"; local cx, line, widest = 0, 0, 0
+  local sw = flat and ((tonumber(A.Safe(_G.UIParent.GetWidth, _G.UIParent)) or 1200) * .9 / math.max(.3, tonumber(win:GetScale()) or 1)) or 0
   for i = 1, math.min(#list, MAXPA) do
     local e, r = list[i], row(i); shown = i
-    r:ClearAllPoints(); r:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -(i - 1) * rh)
+    if not flat then r:ClearAllPoints(); r:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -(i - 1) * rh) end
     if r.lf ~= f then   -- only when the scale changed
       r.lf = f; r:SetHeight(rh); local a = math.floor(22 * f + .5); r.arrow:SetSize(a, a)
       if fontPath then r.text:SetFont(fontPath, math.max(8, math.floor(fontSize * f + .5)), "") end
@@ -113,17 +116,23 @@ function Q.Update()
     else r.arrow:Hide(); dist = (m and px) and (zoneName(e.u) or "other zone") or "position hidden"; r:SetAlpha((tonumber(get("a_fadeTo")) or 100) >= 100 and 1 or .6) end
     local txt = (get("p_name") == false and "" or (e.name .. "  ")) .. (get("p_ydist") == false and "" or dist)
     if r.ltxt ~= txt then r.ltxt = txt; r.text:SetText(txt) end
-    w = math.max(w * (f < 1 and 0 or 1), 40 * f + (r.text:GetStringWidth() or 80))
+    local need = 40 * f + (r.text:GetStringWidth() or 80)
+    if flat then
+      need = math.ceil(need / 10) * 10; if r.hw and r.hn == e.name and need < r.hw and r.hw - need <= 10 then need = r.hw end; r.hw, r.hn = need, e.name
+      if cx > 0 and cx + need > sw then cx, line = 0, line + 1 end
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT", win.body, "TOPLEFT", cx, -line * rh); cx = cx + need; widest = math.max(widest, cx); w = widest
+    else w = math.max(w * (f < 1 and 0 or 1), need) end
     r:Show()
   end
   for i = shown + 1, #rows do rows[i]:Hide() end
-  local nh, nw = 44 + math.max(1, shown) * rh, math.floor(math.max(w, 120) + 24)
+  local nh, nw = 44 + (flat and line + 1 or math.max(1, shown)) * rh, math.floor(math.max(w, 120) + 24)
   if win.fullH ~= nh or win.lastW ~= nw then win.fullH, win.lastW = nh, nw; win:SetWidth(nw); win:Apply() end      -- only when the size really changed
 end
 local function stopRows() ns.Sched.Stop("partyarrows") end
 function Q.Show()
   if not win then
     win = W.New({ key = "partyarrows", title = "Party arrows", w = 200, h = 80, noesc = true })
+    win.extraOpts = { { label = function() return "Layout: " .. (get("a_layout") == "h" and "Horizontal" or "Vertical") end, click = function() S.Set("places", "a_layout", get("a_layout") == "h" and "v" or "h"); win.lastW = nil; Q.Update() end } }
     win.close:SetScript("OnClick", function() win:Hide(); stopRows(); Q.closed = true; W.cfg("partyarrows").wasOpen = false end)   -- closed by you: stays closed until you leave the group or switch it off and on
     W.Tip(win.head, "Party arrows", "One arrow for each person in your group, with their name and distance. Close it to hide it; with the switch on it comes back next time you group up.", "ANCHOR_BOTTOM")
   end
@@ -175,6 +184,7 @@ S.Define("places", {
   { key = "a_autoscale", default = true, kind = "check", label = "Shrink in groups", tip = "Shrink with a bigger group. With more than 3 group members the arrows, names and spacing get smaller so the window stays small. Off: always full size.", tab = "Party arrow" },
   { key = "a_size", default = 100, kind = "slider", min = 50, max = 200, step = 5, label = "Window size (%)", tip = "How big the arrows, names and spacing are, for any group size. With Shrink on, a bigger group makes it smaller than this.", tab = "Party arrow" },
   { key = "a_minscale", default = 55, kind = "slider", min = 30, max = 100, step = 5, label = "Smallest size (%)", tip = "How small a big group may shrink the arrows, as a share of the window size above.", tab = "Party arrow" },
+  { key = "a_layout", default = "v", kind = "choice", label = "Layout", tip = "The arrows window: one member under the other, or side by side in a row. Also in the window's own options.", choices = { { "v", "Vertical" }, { "h", "Horizontal" } }, tab = "Party arrow" },
   { key = "a_auto", default = false, kind = "check", label = "Follow group", tip = "Arrow follows my group. While you are in a group outside an instance, Mentor points an arrow at your group by itself: everyone, the nearest member, or your leader. Anything you ask the arrow for yourself (a place) is left alone. Off until you turn it on.", tab = "Party arrow" },
   { key = "a_who", default = "all", kind = "choice", label = "Who it points at", tip = "Everyone: one small arrow per member in one window. Nearest: one arrow that follows whoever is nearest. Leader: one arrow for your group leader.", choices = { { "all", "Everyone" }, { "nearest", "Nearest" }, { "leader", "Leader" } }, tab = "Party arrow" },
 })
