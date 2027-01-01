@@ -64,7 +64,8 @@ local function paint()
     elseif now and not now.empty then kind = "other" else kind = "free" end
     local c = COL[kind]
     b.edge:SetColorTexture(c[1], c[2], c[3], kind == "free" and .35 or .9)
-    b.fill:SetColorTexture(c[1] * .18, c[2] * .18, c[3] * .18, .95)
+    local lo, hi = kind == "blocked" and .10 or .16, kind == "free" and .30 or kind == "blocked" and .18 or .42
+    W.Grad(b.fill, "V", c[1] * lo, c[2] * lo, c[3] * lo, .97, c[1] * hi, c[2] * hi, c[3] * hi, .97)      -- a key cap, lit from above in the colour of what it is
     local show = (idea and idea.spell) or (now and now.spell)
     local tex = spellIcon(show)
     if tex and not blocked then b.icon:SetTexture(tex); b.icon:Show() else b.icon:Hide() end
@@ -74,7 +75,7 @@ local function paint()
   for _, l in ipairs(f.layers) do l:SetSelected(l.prefix == layer) end
   local n, same = 0, 0
   for _, e in pairs(ideas) do n = n + 1; local now = B.Now(e.key); if now and now.spell == e.spell then same = same + 1 end end
-  f.sum:SetText(("%d spells have a suggested key; %d are on that key now."):format(n, same))
+  f.sum:SetText(("|cff5ce07a%d|r of %d spells are on their suggested key"):format(same, n)); f.pbg:SetWidth(f.pw); f.pfg:SetWidth(math.max(1, f.pw * (n > 0 and same / n or 0)))
 end
 local TEXT = { idea = "Suggested, not on the key yet.", same = "Suggested, and it is on this key.", other = "Something else is on this key.", blocked = "You walk with this key: Mentor never uses it.", free = "Free." }
 local function tip(b)
@@ -100,8 +101,10 @@ function B.Open()
         b:SetPoint("TOPLEFT", 4 + (INDENT[r] + i - 1) * (UNIT + GAP), -30 - (r - 1) * (UNIT + GAP))
         b.edge = b:CreateTexture(nil, "BACKGROUND"); b.edge:SetAllPoints()
         b.fill = b:CreateTexture(nil, "BORDER"); b.fill:SetPoint("TOPLEFT", 2, -2); b.fill:SetPoint("BOTTOMRIGHT", -2, 2)
-        b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 4, -4); b.icon:SetPoint("BOTTOMRIGHT", -4, 4); b.icon:SetTexCoord(.08, .92, .08, .92)
-        b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.label:SetPoint("TOPLEFT", 4, -3); b.label:SetText(base)
+        b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 2, -2); b.icon:SetPoint("BOTTOMRIGHT", -2, 2); b.icon:SetTexCoord(.08, .92, .08, .92)
+        b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.label:SetPoint("TOPLEFT", 4, -3); b.label:SetText(base); b.label:SetShadowColor(0, 0, 0, 1); b.label:SetShadowOffset(1, -1)
+        b.shine = b:CreateTexture(nil, "ARTWORK", nil, 2); b.shine:SetPoint("TOPLEFT", 2, -2); b.shine:SetPoint("TOPRIGHT", -2, -2); b.shine:SetHeight(UNIT / 2 - 2); W.Grad(b.shine, "V", 1, 1, 1, 0, 1, 1, 1, .12)
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .14)
         b.base = base
         b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         local function done(r, why) if win then win.note:SetText(r and (type(r) == "string" and ("Put " .. r .. " on the key.") or "Cleared.") or why or ""); end B.Dirty(); K.Dirty() end
@@ -122,8 +125,9 @@ function B.Open()
       local t = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); t:SetPoint("LEFT", sw, "RIGHT", 4, 0); t:SetText(k[2]); x = x + 24 + #k[2] * 6
     end
     f.sum = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.sum:SetPoint("TOPLEFT", 4, ly - 22); f.sum:SetJustifyH("LEFT")
-    f.note = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.note:SetPoint("TOPLEFT", 4, ly - 40); f.note:SetWidth(width - 20); f.note:SetJustifyH("LEFT")
-    f.note:SetText("Hover a key for details. With \"Let Mentor change my keys\" on: pick a spell up from your spellbook and click a key to put it there; right-click a key to clear it. Undo is in the Keys window.")
+    f.note = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.note:SetPoint("TOPLEFT", 4, ly - 50)
+    f.pw = width - 28; f.pbg = f.body:CreateTexture(nil, "ARTWORK"); f.pbg:SetHeight(5); f.pbg:SetPoint("TOPLEFT", 4, ly - 39); f.pbg:SetColorTexture(1, 1, 1, .10); f.pfg = f.body:CreateTexture(nil, "OVERLAY"); f.pfg:SetHeight(5); f.pfg:SetPoint("TOPLEFT", 4, ly - 39); W.Grad(f.pfg, "H", .2, .6, .35, 1, .45, .95, .55, 1); f.note:SetWidth(width - 20); f.note:SetJustifyH("LEFT")
+    f.note:SetText("Hover a key for details. Drop a spell on a key to put it there, right-click clears it (needs \"Let Mentor change my keys\").")
   end
   win:Show(); paint()
 end

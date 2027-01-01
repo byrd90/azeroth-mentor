@@ -141,18 +141,23 @@ function G.Open()
     win.body:ClearAllPoints(); win.body:SetPoint("TOPLEFT", 8, -32); win.body:SetPoint("BOTTOMRIGHT", -8, 8)
     win.fs = {}
   end
-  local y = 0
+  local y, hn = 0, 0
+  local HC = { { .4, .9, .5 }, { .35, .75, 1 }, { 1, .78, .3 }, { .75, .55, 1 }, { .4, .85, .85 } }
+  for _, h in pairs(win.hb or {}) do h:Hide() end
   for _, fs in ipairs(win.fs) do fs:Hide() end
   for i, l in ipairs(lines()) do
     local fs = win.fs[i]
     if not fs then fs = win.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); win.fs[i] = fs end
     fs:ClearAllPoints(); fs:SetWidth(490); fs:SetJustifyH("LEFT"); fs:SetWordWrap(true)
-    if l[1] == "h" then fs:SetFontObject("GameFontNormal"); y = y + 6 else fs:SetFontObject("GameFontHighlightSmall") end
-    fs:SetPoint("TOPLEFT", 0, -y); fs:SetText(l[2]); fs:Show()
-    if l[1] == "h" then fs:SetTextColor(1, .82, 0) elseif l[1] == "d" then fs:SetTextColor(.62, .66, .72) else fs:SetTextColor(.9, .9, .95) end
-    y = y + (tonumber(fs:GetStringHeight()) or 14) + 4
+    local hb = win.hb and win.hb[i]; if hb then hb:Hide() end
+    if l[1] == "h" then
+      win.hb = win.hb or {}; hb = hb or CreateFrame("Frame", nil, win.body); win.hb[i] = hb; hb:SetFrameLevel(math.max(1, win.body:GetFrameLevel())); hb:SetSize(500, 20); y = y + 6; hb:ClearAllPoints(); hb:SetPoint("TOPLEFT", 0, -y + 3); W.Dress(hb, { head = true, rgb = HC[(hn % #HC) + 1] }); hb:Show(); hn = hn + 1
+      fs:SetFontObject("GameFontNormal") else fs:SetFontObject("GameFontHighlightSmall") end
+    fs:SetPoint("TOPLEFT", 8, -y); fs:SetText(l[2]); fs:Show()
+    if l[1] == "h" then fs:SetTextColor(1, 1, 1) elseif l[1] == "d" then fs:SetTextColor(.62, .66, .72) else fs:SetTextColor(.9, .9, .95) end
+    y = y + (tonumber(fs:GetStringHeight()) or 14) + (l[1] == "h" and 7 or 4)
   end
-  win.fullH = math.min(700, y + 48); win:Apply(); win:Show()
+  win.fullH = math.min(740, y + 48); win:Apply(); win:Show()
 end
 -- ---------- the fishing key window ----------
 local kw

@@ -168,20 +168,21 @@ local function tipItem(b, id)
 end
 local function build()
   local f = W.New({ key = "mailsaved", title = "Saved list", w = 380, h = 330 })
-  f.tabL = W.Button(f.body, "Saved", function() view.tab = "list"; view.pick = nil; MV.Paint() end, 80, 20); f.tabL:SetPoint("TOPLEFT", 0, 0)
-  f.tabA = W.Button(f.body, "Add item", function() view.tab = "add"; view.pick = nil; MV.Paint() end, 90, 20); f.tabA:SetPoint("LEFT", f.tabL, "RIGHT", 6, 0)
+  f.tabL = W.Button(f.body, "Saved", function() view.tab = "list"; view.pick, view.off = nil, 0; MV.Paint() end, 80, 20); f.tabL:SetPoint("TOPLEFT", 0, 0)
+  f.tabA = W.Button(f.body, "Add item", function() view.tab = "add"; view.pick, view.off = nil, 0; MV.Paint() end, 90, 20); f.tabA:SetPoint("LEFT", f.tabL, "RIGHT", 6, 0)
   f.fill = W.Button(f.body, "Add to mail", function() MV.Fill(nil, false) end, 100, 20); f.fill:SetPoint("TOPRIGHT", 0, 0)
   MV.AddIcon(f)
   W.Tip(f.fill, "Add to mail", "Puts the saved items from your bags into the send slots for the character in the To box (or the one with the most waiting). Nothing is sent until you press Send.", "ANCHOR_BOTTOM")
   f.note = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.note:SetPoint("TOPLEFT", 0, -26); f.note:SetWidth(360); f.note:SetJustifyH("LEFT")
+  f.body:EnableMouseWheel(true); f.body:SetScript("OnMouseWheel", function(_, d) view.off = math.max(0, (view.off or 0) - d * 3); MV.Paint() end)      -- 5.0.830: more than nine saved items could not be reached
   f.rows = {}
   for i = 1, ROWS do
     local r = CreateFrame("Frame", nil, f.body); r:SetSize(360, 24); r:SetPoint("TOPLEFT", 0, -44 - (i - 1) * 26)
-    r.btn = CreateFrame("Button", nil, r); r.btn:SetSize(22, 22); r.btn:SetPoint("LEFT", 0, 0)
-    r.icon = r.btn:CreateTexture(nil, "ARTWORK"); r.icon:SetAllPoints()
+    r.btn = CreateFrame("Button", nil, r); r.btn:SetSize(22, 22); r.btn:SetPoint("LEFT", 6, 0)
+    r.icon = r.btn:CreateTexture(nil, "ARTWORK"); r.icon:SetAllPoints(); r.icon:SetTexCoord(.07, .93, .07, .93)
     r.sel = r.btn:CreateTexture(nil, "OVERLAY"); r.sel:SetPoint("TOPLEFT", -2, 2); r.sel:SetPoint("BOTTOMRIGHT", 2, -2); r.sel:SetColorTexture(1, .82, .2, .5); r.sel:Hide()
-    r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetPoint("LEFT", 28, 0); r.a:SetWidth(170); r.a:SetJustifyH("LEFT")
-    r.b = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.b:SetPoint("LEFT", 202, 0); r.b:SetWidth(100); r.b:SetJustifyH("LEFT")
+    r.a = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.a:SetPoint("LEFT", 34, 0); r.a:SetWidth(262); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
+    r.b = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.b:SetPoint("LEFT", 30, 0); r.b:SetWidth(200); r.b:SetJustifyH("LEFT"); r.hico = r:CreateTexture(nil, "ARTWORK"); r.hico:SetSize(18, 18); r.hico:SetPoint("LEFT", 7, 0)
     r.c = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.c:SetPoint("LEFT", 304, 0); r.c:SetWidth(30); r.c:SetJustifyH("RIGHT")
     r.x = W.Button(r, "x", function(s) if s.id then MV.Remove(s.id); MV.Paint() end end, 20, 18); r.x:SetPoint("RIGHT", 0, 0)
     W.Tip(r.x, "Remove", "Takes this item off the saved list. Mail will stop adding it.", "ANCHOR_LEFT")
@@ -206,7 +207,13 @@ function MV.Paint()
     local w = MV.Waiting()
     for id, e in pairs(db()) do rows[#rows + 1] = { id = id, e = e, n = w[id] or 0 } end
     table.sort(rows, function(a, b) if a.e.to ~= b.e.to then return a.e.to < b.e.to end return (a.e.name or "") < (b.e.name or "") end)
-    f.note:SetText(#rows == 0 and "Empty. Mail an item to one of your characters and it is saved here, or use Add item." or "Items Mail adds for a character when the Send tab opens.")
+    f.total = #rows
+    if showC then      -- a heading for each character: the name once, not on every line
+      local out, cur = {}, nil
+      for _, r in ipairs(rows) do if not cur or cur.head ~= r.e.to then cur = { head = r.e.to, k = 0, n = 0 }; out[#out + 1] = cur end cur.k = cur.k + 1; cur.n = cur.n + r.n; out[#out + 1] = r end
+      rows = out
+    end
+    f.note:SetText(#rows == 0 and "Empty. Mail an item to one of your characters and it is saved here, or use Add item." or ((f.total or #rows) .. " items" .. (#rows > ROWS and ", scroll for more" or ". Mail adds them when the Send tab opens")))
     f.chipNote:SetText("")
   else
     local seen = {}
@@ -220,14 +227,20 @@ function MV.Paint()
     f.note:SetText(view.pick and ("Now pick who gets " .. (view.pick.name or "it") .. ".") or "Pick an item from your bags, then a character.")
     f.chipNote:SetText(view.pick and "" or "")
   end
+  local off = math.max(0, math.min(view.off or 0, #rows - ROWS)); view.off = off
   for i, r in ipairs(f.rows) do
-    local d = rows[i]
-    if not d then r:Hide() else
+    local d = rows[off + i]
+    if d and d.head then
+      local cl = classOf(d.head); local c = W.ClassRGB(cl) or { .7, .74, .8 }
+      r:Show(); r.btn:Hide(); r.x:Hide(); r.sel:Hide(); r.a:SetText(""); r.hico:SetTexture(W.ClassIcon(cl) or "Interface\\Icons\\INV_Letter_15"); r.hico:Show(); r.b:SetText(d.head .. "  |cff9aa0ae" .. d.k .. "|r"); r.b:SetTextColor(c[1], c[2], c[3]); r.c:SetText(d.n > 0 and ("|cff55e070" .. d.n .. "|r") or "")
+      W.Dress(r, { head = true, rgb = c })
+    elseif not d then r:Hide() else
+      r.hico:Hide(); W.Dress(r, { i = i, glow = d.n > 0 and view.tab == "list" and { .35, .9, .45 } or nil })
       r:Show(); r.btn.entry = { id = d.id, name = d.e.name, icon = d.e.icon }; tipItem(r.btn, d.id)
       if showI then r.icon:SetTexture(d.e.icon); r.btn:Show() else r.btn:Show(); r.icon:SetTexture(nil) end
-      r.a:SetText(d.e.name or ("item " .. d.id))
+      local q = tonumber((select(3, A.ItemInfo(d.id)))); local qc = q and q > 1 and _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q]; r.a:SetText(d.e.name or ("item " .. d.id)); if qc then r.a:SetTextColor(qc.r, qc.g, qc.b) else r.a:SetTextColor(.92, .93, .96) end
       if view.tab == "list" then
-        r.b:SetText(showC and (classHex(classOf(d.e.to)) .. d.e.to .. "|r") or ""); r.c:SetText(showN and (d.n > 0 and ("|cff55e070" .. d.n .. "|r") or "|cff808080-|r") or "")
+        r.b:SetText(""); r.c:SetText(showN and (d.n > 0 and ("|cff55e070" .. d.n .. "|r") or "|cff808080-|r") or "")
         r.x.id = d.id; r.x:Show(); r.sel:Hide()
       else
         r.b:SetText(""); r.c:SetText(showN and tostring(d.n) or ""); r.x:Hide(); r.sel:SetShown(view.pick and view.pick.id == d.id)
@@ -240,7 +253,7 @@ function MV.Paint()
     if view.tab == "add" and view.pick and c then b.name = c.name; b:SetLabel(classHex(c.class) .. c.name:sub(1, 12) .. "|r"); b:Show() else b.name = nil; b:Hide() end
   end
   f.fill:SetShown(view.tab == "list")
-  f.fullH = 44 + ROWS * 26 + 30 + (view.tab == "add" and view.pick and 66 or 0); f:Apply()
+  f.fullH = 44 + ROWS * 26 + 42 + (view.tab == "add" and view.pick and 66 or 0); f:Apply()
 end
 function MV.Open()
   if not ns.Modules.IsOn("mail") then return end

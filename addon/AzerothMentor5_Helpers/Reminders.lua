@@ -53,7 +53,7 @@ function R.Paint()
   for i = 1, ROWS do
     local r, x = f.rows[i], l[i]
     if x then
-      r.t:SetText(tostring(x.title)); r.s:SetText(tostring(x.text or "")); r.id = x.id
+      W.Dress(r, { i = i, edge = { 1, .78, .3 } }); r.t:SetText(tostring(x.title)); r.s:SetText(tostring(x.text or "")); r.id = x.id
       r.open:SetScript("OnClick", function() R.Go(x) end); r.done:SetScript("OnClick", function() R.Done(x.id) end)
       r:Show()
     else r:Hide() end

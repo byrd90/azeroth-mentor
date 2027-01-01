@@ -196,7 +196,8 @@ function I.Draw()
   local counts, sel = I.Counts(), f.sel
   for i, g in ipairs(I.Groups) do
     local b = f.gb[i]
-    b:SetLabel(("%s %d"):format(g.label, counts[g.key] or 0)); b:SetSelected(sel == g.key)
+    local n = counts[g.key] or 0
+    b:SetLabel(("%s |cff%02x%02x%02x%d|r"):format(g.label, g.color[1] * 255, g.color[2] * 255, g.color[3] * 255, n)); b:SetSelected(sel == g.key); b:SetAlpha((n > 0 or sel == g.key) and 1 or .5)
     b:SetColor((sel == g.key) and { g.color[1] * .45, g.color[2] * .45, g.color[3] * .45 } or nil)
   end
   local list = {}
@@ -206,8 +207,8 @@ function I.Draw()
     local r = f.rows[i]
     if not r then
       r = CreateFrame("Button", nil, f.content); r:SetSize(488, ROWH); r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 2, 0)
-      r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.name:SetPoint("LEFT", 26, 0); r.name:SetWidth(190); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+      r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 7, 0); r.icon:SetTexCoord(.07, .93, .07, .93)
+      r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.name:SetPoint("LEFT", 31, 0); r.name:SetWidth(186); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
       r.why = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.why:SetPoint("LEFT", 222, 0); r.why:SetWidth(196); r.why:SetJustifyH("LEFT"); r.why:SetWordWrap(false)
       r.val = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.val:SetPoint("RIGHT", -4, 0)
       r:SetScript("OnEnter", function(s) if s.link and GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(s.link); GameTooltip:AddLine(" ", 1, 1, 1)
@@ -227,25 +228,29 @@ function I.Draw()
     r.icon:SetTexture(e.rec.icon or (e.info and e.info.icon)); r.name:SetText(e.info and e.info.link or e.name)
     local g = I.Groups[I.Index[e.group]]
     r.why:SetTextColor(g.color[1], g.color[2], g.color[3]); r.why:SetText(e.why or "")
-    r.val:SetText(e.value > 0 and ns.Api.Money(e.value, "colour") or ""); r:Show()
+    r.val:SetText(e.value > 0 and ns.Api.Money(e.value, "colour") or ""); W.Dress(r, { i = i, edge = g.color }); r:Show()
   end
   for i = n + 1, #f.rows do f.rows[i]:Hide() end
   f.content:SetHeight(math.max(10, n * ROWH))
   f.head2:SetText(sel and I.Groups[I.Index[sel]].help or "Everything in your bags, grouped by what to do with it.")
-  local used, total = ns.State.Bags(); f.foot:SetText(("%d of %d slots used. Vendor value of Junk + Vendor: %s"):format(used, total, ns.Api.Money(I.VendorValue({ junk = true, vendor = true }), "colour")))
+  local used, total = ns.State.Bags(); used, total = tonumber(used) or 0, tonumber(total) or 0
+  local worth = ns.Api.Money(I.VendorValue({ junk = true, vendor = true }), "colour")
+  local function chip(k, label) local g = I.Groups[I.Index[k]]; return { label, tostring(counts[k] or 0), nil, { g.label, g.help } } end
+  W.Banner(f, { icon = "Interface\\Icons\\INV_Misc_Bag_08", a = used .. " / " .. total, b = "Sell: " .. worth, bar = total > 0 and used / total or 0, barl = (total - used) .. " slots free", barr = "", chips = { chip("upgrade", "Upgrade"), chip("vendor", "Vendor"), chip("junk", "Junk") } })
+  f.foot:SetText(#list == 0 and "Nothing in this group." or (#list .. " items" .. (#list > n and (", the first " .. n .. " shown") or "")))
 end
 function I.Review()
   local f = I.win
   if not f then
-    f = W.New({ key = "bagreview", title = "Bag review", w = 540, h = 500 })
+    f = W.New({ key = "bagreview", title = "Bag review", w = 540, h = 600 })
     f.rows, f.gb = {}, {}
-    f.head2 = W.text(f.body, "GameFontHighlightSmall", "dim"); f.head2:SetPoint("TOPLEFT", 0, 0); f.head2:SetWidth(510); f.head2:SetJustifyH("LEFT")
+    f.head2 = W.text(f.body, "GameFontHighlightSmall", "dim"); f.head2:SetPoint("TOPLEFT", 4, -102); f.head2:SetWidth(506); f.head2:SetJustifyH("LEFT")
     for i, g in ipairs(I.Groups) do
-      local b = W.Button(f.body, g.label, nil, 166, 20); b:SetPoint("TOPLEFT", ((i - 1) % 3) * 170, -18 - math.floor((i - 1) / 3) * 22)
+      local b = W.Button(f.body, g.label, nil, 166, 20); b:SetPoint("TOPLEFT", ((i - 1) % 3) * 170, -120 - math.floor((i - 1) / 3) * 22)
       b:SetScript("OnClick", function() f.sel = (f.sel ~= g.key) and g.key or nil; I.Draw() end); f.gb[i] = b
     end
     f.scroll = CreateFrame("ScrollFrame", "AM5Scroll_bagreview", f.body, "UIPanelScrollFrameTemplate"); ns.Window.SkinScroll(f.scroll)
-    f.scroll:SetPoint("TOPLEFT", 0, -(18 + math.ceil(#I.Groups / 3) * 22 + 6))      -- below however many rows of group buttons there are; f.scroll:SetPoint("BOTTOMRIGHT", -24, 22)
+    f.scroll:SetPoint("TOPLEFT", 0, -(120 + math.ceil(#I.Groups / 3) * 22 + 6)); f.scroll:SetPoint("BOTTOMRIGHT", -24, 22)      -- below however many rows of group buttons there are. 5.0.830: the second point had slipped into this comment, so the list had no height and stayed empty
     f.inset = W.fill(f.scroll, "BACKGROUND", "inset"); f.inset:SetAllPoints()
     f.content = CreateFrame("Frame", nil, f.scroll); f.content:SetSize(488, 10); f.scroll:SetScrollChild(f.content)
     f.foot = W.text(f.body, "GameFontHighlightSmall", "dim"); f.foot:SetPoint("BOTTOMLEFT", 0, 2)
@@ -276,12 +281,13 @@ function I.MakeRoom()
   f.t:SetText(("Free %d slots (you have %d free)"):format(n, free or 0))
   local shown = math.min(#list, n)
   for i = 1, shown do
-    local r = f.rows[i]; if not r then r = W.text(f.body, "GameFontHighlightSmall", "text"); r:SetJustifyH("LEFT"); r:SetWidth(360); f.rows[i] = r end
-    local e = list[i]; r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -28 - (i - 1) * 18)
-    r:SetText((e.info and e.info.link or e.name) .. (W.LineOn("makeroom", "value") and ("  " .. ns.Api.Money(e.value, "colour")) or "") .. "  |cff9a9a9a" .. I.Groups[I.Index[e.group]].label .. "|r"); r:Show()
+    local r = f.rows[i]; if not r then r = CreateFrame("Frame", nil, f.body); r:SetSize(360, 20); r.ico = r:CreateTexture(nil, "ARTWORK"); r.ico:SetSize(16, 16); r.ico:SetPoint("LEFT", 7, 0); r.ico:SetTexCoord(.07, .93, .07, .93)
+      r.t = W.text(r, "GameFontHighlightSmall", "text"); r.t:SetJustifyH("LEFT"); r.t:SetPoint("LEFT", 28, 0); r.t:SetPoint("RIGHT", -6, 0); r.t:SetWordWrap(false); f.rows[i] = r end
+    local e = list[i]; r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -28 - (i - 1) * 21); r.ico:SetTexture(e.rec.icon or (e.info and e.info.icon)); W.Dress(r, { i = i, edge = I.Groups[I.Index[e.group]].color })
+    r.t:SetText((e.info and e.info.link or e.name) .. (W.LineOn("makeroom", "value") and ("  " .. ns.Api.Money(e.value, "colour")) or "") .. "  |cff9a9a9a" .. I.Groups[I.Index[e.group]].label .. "|r"); r:Show()
   end
   for i = shown + 1, #f.rows do f.rows[i]:Hide() end
-  f.fullH = 70 + shown * 18; f:Apply(); f:Show(); f:Raise()
+  f.fullH = 70 + shown * 21; f:Apply(); f:Show(); f:Raise()
 end
 
 -- ---------- sell coin: the vendor card (what you can vendor, one button), and optional auto-sell of gray items ----------

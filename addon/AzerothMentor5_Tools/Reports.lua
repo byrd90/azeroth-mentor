@@ -177,7 +177,9 @@ function R.Paintlist()
   for i = 1, ROWS do
     local row, r = f.rows[i], d[n - i + 1]
     if r then
-      row.id = r.id; row.t:SetText(("#%d  %s  %s: %s"):format(r.id, (r.date or ""):sub(6, 16), r.kind or "", ((r.text or ""):gsub("%s+", " ")):sub(1, 40)))
+      local k = tostring(r.kind or ""):lower(); local idea = k:find("idea", 1, true) ~= nil
+      row.id = r.id; row.t:SetText(("|cffb9c0cc#%d|r  %s"):format(r.id, ((r.text or ""):gsub("%s+", " ")))); row.d:SetText((r.date or ""):sub(6, 16)); row.ico:SetTexture(idea and "Interface\\Icons\\INV_Misc_Lantern_01" or "Interface\\Icons\\INV_Misc_Note_01")
+      W.Dress(row, { i = i, edge = idea and { .45, .8, 1 } or { 1, .5, .4 } })
       row:Show()
     else row:Hide() end
   end
@@ -190,7 +192,8 @@ function R.Open()
     f.rows = {}
     for i = 1, ROWS do
       local row = CreateFrame("Frame", nil, f.body); row:SetSize(450, 24); row:SetPoint("TOPLEFT", 0, -(i - 1) * 26)
-      row.t = W.text(row, "GameFontHighlightSmall", "text"); row.t:SetPoint("LEFT", 0, 0); row.t:SetWidth(330); row.t:SetJustifyH("LEFT")
+      row.t = W.text(row, "GameFontHighlightSmall", "text"); row.ico = row:CreateTexture(nil, "ARTWORK"); row.ico:SetSize(18, 18); row.ico:SetPoint("LEFT", 7, 0); row.ico:SetTexCoord(.07, .93, .07, .93)
+      row.t:SetPoint("LEFT", 31, 0); row.t:SetWidth(226); row.t:SetJustifyH("LEFT"); row.t:SetWordWrap(false); row.d = W.text(row, "GameFontDisableSmall", "dim"); row.d:SetPoint("LEFT", 262, 0)
       row.copy = W.Button(row, "Copy", function() for _, r in ipairs(R.List()) do if r.id == row.id then ns.TestWin.Copy(R.Text(r)) end end end, 54, 20); row.copy:SetPoint("RIGHT", -62, 0)
       row.del = W.Button(row, "Delete", function() R.Delete(row.id) end, 56, 20); row.del:SetPoint("RIGHT", 0, 0)
       f.rows[i] = row

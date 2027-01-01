@@ -189,14 +189,14 @@ paint = function()
   for i = 1, math.max(#names, #win.rows) do
     local n, r = names[i], win.rows[i]
     if n and not r then
-      r = _G.CreateFrame("Frame", nil, win.body); r:SetSize(450, 22)
-      r.use = W.Button(r, "", nil, 190, 20); r.use:SetPoint("LEFT", 0, 0)
+      r = _G.CreateFrame("Frame", nil, win.body); r:SetSize(456, 24)
+      r.use = W.Button(r, "", nil, 190, 20); r.use:SetPoint("LEFT", 8, 0)
       r.del = W.Button(r, "Delete", nil, 120, 20); r.del:SetPoint("LEFT", r.use, "RIGHT", 6, 0)
       r.share = W.Button(r, "Share", nil, 60, 20); r.share:SetPoint("LEFT", r.del, "RIGHT", 6, 0)
       win.rows[i] = r
     end
     if n then
-      r:ClearAllPoints(); r:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -170 - (i - 1) * 24)
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -236 - (i - 1) * 26); W.Dress(r, { i = i, edge = act == n and { .4, .9, .5 } or nil })
       r.use:SetLabel((act == n and "In use: " or "Use: ") .. n); r.use:SetSelected(act == n)
       r.use:SetScript("OnClick", function() local ok, err, a, b = P.Use(n); ns.Say(ok and ("Using profile " .. n .. ": " .. a .. " settings and " .. b .. " module switches changed.") or err); paint() end)
       r.del:SetLabel(st.confirm == n and "Click again to delete" or "Delete")
@@ -205,33 +205,37 @@ paint = function()
       r:Show()
     elseif r then r:Hide() end
   end
-  local y = 170 + math.max(#names, 1) * 24 + 8
-  win.imHead:ClearAllPoints(); win.imHead:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -y)
-  win.im:ClearAllPoints(); win.im:SetPoint("TOPLEFT", win.body, "TOPLEFT", 6, -y - 18)
+  W.Banner(win, { icon = "Interface\\Icons\\INV_Misc_Book_09", a = S.SlotName():gsub("^%l", string.upper), b = act and ("Profile: " .. act) or "Window places are always shared", bar = #names / MAX, barl = #names .. " of " .. MAX .. " saved", barr = "" })
+  local y = 236 + math.max(#names, 1) * 26 + 8
+  win.imHead:ClearAllPoints(); win.band3:ClearAllPoints(); win.band3:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -y); win.imHead:SetPoint("TOPLEFT", win.body, "TOPLEFT", 8, -y - 5)
+  win.im:ClearAllPoints(); win.im:SetPoint("TOPLEFT", win.body, "TOPLEFT", 8, -y - 30)
   win.imBtn:ClearAllPoints(); win.imBtn:SetPoint("LEFT", win.im, "RIGHT", 8, 0)
-  win.exBtn:ClearAllPoints(); win.exBtn:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -y - 50)
-  win.fullH = y + 116; win:Apply()
+  win.exBtn:ClearAllPoints(); win.exBtn:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, -y - 56)
+  win.fullH = y + 124; win:Apply()
 end
 local function build()
   win = W.New({ key = "profiles", title = "Profiles", w = 480, h = 360 })
   local b = win.body
-  win.help = W.text(b, "GameFontHighlightSmall", "dim"); win.help:SetPoint("TOPLEFT", 0, 0); win.help:SetWidth(455); win.help:SetJustifyH("LEFT")
-  win.help:SetText("Settings, switches, looks and item buttons. Window places are always shared.")
-  win.mine = modeRow(-20, "This character", false, "A new set starts as a copy of what you have now.")
-  win.others = modeRow(-44, "Other characters", true, "This is for characters that have not chosen yet.")
-  win.live = W.text(b, "GameFontNormalSmall", "text"); win.live:SetPoint("TOPLEFT", 0, -72)
-  win.reload = W.Button(b, "Reload", function() if _G.ReloadUI then _G.ReloadUI() end end, 70, 20); win.reload:SetPoint("TOPLEFT", 332, -20); win.reload:Hide()
+  win.help = W.text(b, "GameFontHighlightSmall", "dim"); win.help:SetPoint("TOPLEFT", 8, -106); win.help:SetWidth(440); win.help:SetJustifyH("LEFT")
+  win.help:SetText("Who uses which set")
+  local function band(y, c) local r = CreateFrame("Frame", nil, b); r:SetSize(456, 22); r:SetPoint("TOPLEFT", 0, y); r:SetFrameLevel(math.max(1, b:GetFrameLevel())); W.Dress(r, { head = true, rgb = c }); return r end
+  band(-101); win.band2 = band(-178, { 1, .78, .3 }); win.band3 = band(-300, { .4, .8, 1 })
+  win.mine = modeRow(-128, "This character", false, "A new set starts as a copy of what you have now.")
+  win.others = modeRow(-152, "Other characters", true, "This is for characters that have not chosen yet.")
+  win.live = W.text(b, "GameFontNormalSmall", "text"); win.live:SetPoint("TOPLEFT", 0, -72); win.live:Hide()
+  win.reload = W.Button(b, "Reload", function() if _G.ReloadUI then _G.ReloadUI() end end, 70, 20); win.reload:SetPoint("TOPLEFT", 332, -128); win.reload:Hide()
   W.Tip(win.reload, "Reload", "That set already exists. It is taken when the interface loads.", "ANCHOR_TOP")
-  win.namedHead = W.text(b, "GameFontNormalSmall", "accent"); win.namedHead:SetPoint("TOPLEFT", 0, -96); win.namedHead:SetText("Saved profiles")
-  win.state = W.text(b, "GameFontNormalSmall", "text"); win.state:SetPoint("TOPLEFT", 0, -116); win.state:SetWidth(455); win.state:SetJustifyH("LEFT")
-  win.nm = _G.CreateFrame("EditBox", nil, b, "InputBoxTemplate"); win.nm:SetSize(200, 20); win.nm:SetPoint("TOPLEFT", 6, -138); win.nm:SetAutoFocus(false); win.nm:SetMaxLetters(30)
+  win.namedHead = W.text(b, "GameFontNormalSmall", "accent"); win.namedHead:SetPoint("TOPLEFT", 8, -183); win.namedHead:SetText("Saved profiles")
+  win.state = W.text(b, "GameFontNormalSmall", "text"); win.state:SetPoint("TOPLEFT", 0, -116); win.state:Hide(); win.state:SetWidth(455); win.state:SetJustifyH("LEFT")
+  win.nm = _G.CreateFrame("EditBox", nil, b, "InputBoxTemplate"); win.nm:SetSize(200, 20); win.nm:SetPoint("TOPLEFT", 8, -208); win.nm:SetAutoFocus(false); win.nm:SetMaxLetters(30)
   win.nm:SetScript("OnTextChanged", function(s) st.name = s:GetText() end)
   win.nm:SetScript("OnEnterPressed", function(s) s:ClearFocus() end); win.nm:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
   win.save = W.Button(b, "Save", function() local ok, err = P.Save(st.name); ns.Say(ok and ("Profile saved: " .. clean(st.name)) or err); paint() end, 70, 22)
   win.save:SetPoint("LEFT", win.nm, "RIGHT", 10, 0)
   win.rows = {}
-  win.none = W.text(b, "GameFontDisableSmall", "dim"); win.none:SetPoint("TOPLEFT", 0, -170); win.none:SetText("No saved profiles yet. Set Mentor up the way you like, type a name and save.")
-  win.imHead = W.text(b, "GameFontNormalSmall", "text"); win.imHead:SetText("Paste a settings string to import it as a new profile")
+  win.none = W.text(b, "GameFontDisableSmall", "dim"); win.none:SetPoint("TOPLEFT", 4, -240); win.none:SetText("None yet. Type a name and press Save.")
+  win.imHead = W.text(b, "GameFontNormalSmall", "text"); win.imHead:SetText("Share")
+  W.Tip(win.band3, "Share", "Paste someone's settings string and press Import: it becomes a new profile. Export gives you your own string.", "ANCHOR_TOP"); win.band3:EnableMouse(true)
   win.im = _G.CreateFrame("EditBox", nil, b, "InputBoxTemplate"); win.im:SetSize(330, 20); win.im:SetAutoFocus(false); win.im:SetMaxLetters(0)
   win.im:SetScript("OnTextChanged", function(s) st.imp = s:GetText() end)
   win.im:SetScript("OnEnterPressed", function(s) s:ClearFocus() end); win.im:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
@@ -242,7 +246,7 @@ local function build()
     while store().list[n] do k = k + 1; n = "Imported " .. k end
     store().list[n] = snap; ns.Say("Imported as profile " .. n .. ". Press Use next to it to switch to it."); st.imp = ""; win.im:SetText(""); paint()
   end, 70, 22)
-  win.exBtn = W.Button(b, "Export my current settings", function() ns.TestWin.Copy("Your current settings (click in the box, Ctrl+A, Ctrl+C):\n\n" .. P.Export()) end, 200, 22)
+  win.exBtn = W.Button(b, "Export mine", function() ns.TestWin.Copy("Your current settings (click in the box, Ctrl+A, Ctrl+C):\n\n" .. P.Export()) end, 110, 22)
 end
 function P.Open() if not win then build() end; win:Show(); win:Raise(); paint() end
 
