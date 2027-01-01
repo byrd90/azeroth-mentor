@@ -147,10 +147,16 @@ local function newRow()
   r.ib:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   r.name = fs(r, "GameFontNormal", CW - 38 - PAD * 3); r.name:SetPoint("TOPLEFT", r.ib, "TOPRIGHT", 8, -1)
   r.info = fs(r, "GameFontDisableSmall", CW - 38 - PAD * 3); r.info:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -3)
+  -- 5.0.822: a strip of its own under the item: "Equipped" with what you wear in that slot, then "Bags" with everything you carry for it (an unlabelled picture at the edge said neither)
+  r.gs = CreateFrame("Frame", nil, r); r.gs:SetSize(CW - PAD * 2, 30); r.gs.bg = W.fill(r.gs, "BACKGROUND", "inset"); r.gs.bg:SetAllPoints()
+  r.gs.ed = r.gs:CreateTexture(nil, "BORDER"); r.gs.ed:SetPoint("TOPLEFT"); r.gs.ed:SetPoint("BOTTOMLEFT"); r.gs.ed:SetWidth(3)
+  r.gs.a = fs(r.gs, "GameFontHighlightSmall", 60); r.gs.a:SetPoint("LEFT", 9, 0); r.gs.a:SetText("Equipped"); r.gs.a:SetTextColor(.62, .66, .74)
+  r.gs.b = fs(r.gs, "GameFontHighlightSmall", 150); r.gs.b:SetTextColor(.62, .66, .74)
+  r.gs.more = fs(r.gs, "GameFontHighlightSmall", 30); r.gs.more:SetTextColor(.62, .66, .74); r.bt = {}
   r.wt = {}      -- 5.0.554: what you wear in the slot this item goes in, drawn like the Me page: the picture with its quality edge and item level, or a dim empty tile
   for i = 1, 2 do
     local t = CreateFrame("Button", nil, r); t:SetSize(24, 24)
-    if i == 1 then t:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PAD, -26) else t:SetPoint("RIGHT", r.wt[1], "LEFT", -3, 0) end
+    t:SetParent(r.gs); if i == 1 then t:SetPoint("LEFT", r.gs, "LEFT", 68, 0) else t:SetPoint("LEFT", r.wt[1], "RIGHT", 3, 0) end
     t.bd = t:CreateTexture(nil, "BACKGROUND"); t.bd:SetAllPoints(); t.bd:SetColorTexture(.22, .23, .27, 1)
     t.ic = t:CreateTexture(nil, "ARTWORK"); t.ic:SetPoint("TOPLEFT", 2, -2); t.ic:SetPoint("BOTTOMRIGHT", -2, 2); t.ic:SetTexCoord(.08, .92, .08, .92)
     t.il = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); t.il:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -236,6 +242,53 @@ local function paintWorn(r, loc, slotName)
   end
   return shown, empty
 end
+-- what you carry for the same slot, best item level first: { link, icon, q, il, bag, slot, kind }
+local function bagItems(loc, skip)
+  local ids = type(loc) == "string" and WORN[loc:gsub("^INVTYPE_", "")] or nil; local out = {}; if not ids then return out end
+  A.EachBagSlot(function(bag, slot, info)
+    if type(info.link) ~= "string" or A.IsSecret(info.link) then return end
+    local _, _, _, l2 = A.ItemFast(info.link); local w = type(l2) == "string" and WORN[l2:gsub("^INVTYPE_", "")]; if not w then return end
+    local same; for _, a in ipairs(ids) do for _, b in ipairs(w) do if a == b then same = true end end end; if not same then return end
+    local it = A.ItemInfo(info.link); local il = it and it.ilvl or 0; local c = ns.Gear and ns.Gear.Compare and A.Safe(ns.Gear.Compare, info.link)
+    out[#out + 1] = { link = info.link, icon = info.icon, q = info.quality or it and it.quality or 1, il = il, bag = bag, slot = slot, kind = type(c) == "table" and c.kind or nil }
+  end)
+  table.sort(out, function(a, b) if a.il ~= b.il then return a.il > b.il end return a.link < b.link end)
+  return out
+end
+LR.BagItems = bagItems
+local function paintBags(r, loc, nWorn)
+  local ids = type(loc) == "string" and WORN[loc:gsub("^INVTYPE_", "")]; local show = ids and (opt("worn") or opt("bags")) and true or false
+  r.gs.on = show; if not show then return end
+  local list = opt("bags") and bagItems(loc) or {}
+  r.gs.a:SetShown(nWorn > 0)
+  local x = nWorn > 0 and 68 + nWorn * 27 + 12 or 9
+  r.gs.b:ClearAllPoints(); r.gs.b:SetPoint("LEFT", x, 0); r.gs.b:SetShown(opt("bags") and true or false); r.gs.b:SetText(#list > 0 and "Bags" or "Bags: none for this slot")
+  x = x + 34; local w = CW - PAD * 2; local fit = math.max(1, math.floor((w - x - 4) / 27)); if #list > fit then fit = math.max(1, math.floor((w - x - 26) / 27)) end
+  for i = 1, math.max(#r.bt, math.min(#list, fit)) do
+    local e = i <= fit and list[i] or nil; local t = r.bt[i]
+    if e and not t then
+      t = CreateFrame("Button", nil, r.gs); t:SetSize(24, 24); r.bt[i] = t
+      t.bd = t:CreateTexture(nil, "BACKGROUND"); t.bd:SetAllPoints()
+      t.ic = t:CreateTexture(nil, "ARTWORK"); t.ic:SetPoint("TOPLEFT", 2, -2); t.ic:SetPoint("BOTTOMRIGHT", -2, 2); t.ic:SetTexCoord(.08, .92, .08, .92)
+      t.il = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); t.il:SetPoint("BOTTOMRIGHT", -2, 2)
+      t.up = t:CreateTexture(nil, "OVERLAY"); t.up:SetSize(6, 6); t.up:SetPoint("TOPLEFT", 2, -2); t.up:SetColorTexture(.3, .95, .4, 1)
+      t:SetScript("OnEnter", function(s)
+        local GT = _G.GameTooltip; if not (GT and s.e) then return end
+        GT:SetOwner(s, "ANCHOR_LEFT"); local n = pcall(GT.SetBagItem, GT, s.e.bag, s.e.slot) and tonumber(GT:NumLines()) or 0; if n == 0 then pcall(GT.SetHyperlink, GT, s.e.link) end
+        GT:AddLine("In your bags", .55, .8, 1); GT:Show()
+      end)
+      t:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+    end
+    if e then
+      local c = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[e.q] or { r = .6, g = .6, b = .6 }
+      t.e = e; t.ic:SetTexture(e.icon); t.bd:SetColorTexture(c.r, c.g, c.b, 1); t.il:SetText(e.il > 0 and e.il or ""); t.il:SetTextColor(c.r, c.g, c.b)
+      local cant = e.kind == "cant"; t.ic:SetDesaturated(cant); t:SetAlpha(cant and .5 or 1); t.up:SetShown(e.kind == "upgrade" or e.kind == "empty")      -- grey: you cannot wear it. Green corner: better than what you wear
+      t:ClearAllPoints(); t:SetPoint("LEFT", r.gs, "LEFT", x + (i - 1) * 27, 0); t:Show()
+    elseif t then t:Hide() end
+  end
+  local left = #list - fit; r.gs.more:SetShown(left > 0); r.gs.more:SetText("+" .. left); r.gs.more:ClearAllPoints(); r.gs.more:SetPoint("LEFT", x + fit * 27 + 2, 0)
+  do local ar, ag, ab = ns.Theme.C("accent"); r.gs.ed:SetColorTexture(ar, ag, ab, .9) end
+end
 local function layout(r)
   local y = 8 + 38 + 6
   local function put(f, show, h)
@@ -259,6 +312,7 @@ local function layout(r)
   local function has(f) local t = f:GetText(); return t ~= nil and t ~= "" end
   local waiting = r.chosen ~= nil   -- after you chose, the row stays and shows what the group chose
   r.info:SetShown(opt("info"))
+  r.gs:ClearAllPoints(); r.gs:SetShown(r.gs.on and true or false); if r.gs.on then r.gs:SetPoint("TOPLEFT", r, "TOPLEFT", PAD, -y); y = y + 30 + 6 end
   put(r.verdict, not waiting and opt("verdict") and has(r.verdict))
   if opt("stats") and r.statLines and #r.statLines > 0 then
     local n = #r.statLines
@@ -456,9 +510,10 @@ function LR.Paint(r)
   if type(loc) == "string" and loc ~= "" then local nm = _G[loc]; if type(nm) == "string" then slotName = nm; bits[#bits + 1] = nm end end
   if type(isub) == "string" and isub ~= "" and isub ~= "Miscellaneous" and (iclass == 4 or iclass == 2) then bits[#bits + 1] = isub end
   local nWorn, nEmpty = paintWorn(r, loc, slotName)
+  paintBags(r, loc, nWorn)
   if nWorn > 0 and nEmpty == nWorn then bits[#bits + 1] = "Slot empty" end
   if I.bop then bits[#bits + 1] = (nWorn > 0) and "BoP" or "Bind on pickup" end
-  r.info:SetWidth(CW - 38 - PAD * 3 - (nWorn > 0 and (nWorn * 27 + 4) or 0))
+  r.info:SetWidth(CW - 38 - PAD * 3)
   r.info:SetText(table.concat(bits, "  -  "))
   layout(r)
   if (pending or j.pending) and (r.tries or 0) < 4 then
@@ -927,9 +982,14 @@ function LR.Preview()
     p:Box(0, 0, 300, 150, .09, .09, .12, .96)
     p:Icon(8, 8, 38, "Interface\\Icons\\INV_Helmet_08")
     p:Text(54, 10, s.name, .64, .21, .93, 240)
-    if opt("info") then p:Text(54, 28, opt("worn") and "Item level 24  -  Head  -  Leather  -  BoP" or "Item level 24  -  Head  -  Leather  -  Bind on pickup", .6, .62, .68, opt("worn") and 200 or 240) end
-    if opt("worn") then p:Box(270, 24, 24, 24, .22, .23, .27, 1); p:Icon(272, 26, 20, "Interface\\Icons\\INV_Helmet_01") end
+    if opt("info") then p:Text(54, 28, "Item level 24  -  Head  -  Leather  -  BoP", .6, .62, .68, 240) end
     local y = 54
+    if opt("worn") or opt("bags") then
+      p:Box(8, y, 284, 28, .06, .06, .09, 1); local x = 14
+      if opt("worn") then p:Text(x, y + 8, "Equipped", .62, .66, .74, 60); p:Icon(x + 58, y + 4, 20, "Interface\\Icons\\INV_Helmet_01"); x = x + 92 end
+      if opt("bags") then p:Text(x, y + 8, "Bags", .62, .66, .74, 36); p:Icon(x + 34, y + 4, 20, "Interface\\Icons\\INV_Helmet_04"); p:Icon(x + 60, y + 4, 20, "Interface\\Icons\\INV_Helmet_06") end
+      y = y + 34
+    end
     if opt("verdict") then p:Text(8, y, s.verdict, .3, 1, .3, 284); y = y + 16 end
     if opt("stats") then for i = 1, math.min(#s.stats, tonumber(opt("nstats")) or 6) do p:Text(8, y, s.stats[i], 1, 1, 1, 284); y = y + 13 end end
     if opt("how") then p:Text(8, y + 2, "How to roll: " .. s.how, .95, .95, .6, 284); y = y + 18 end
@@ -964,7 +1024,8 @@ S.Define("rollwin", {
   { key = "keep", default = true, kind = "check", label = "Keep open", tip = "Keep the roll open after I choose. After you press Need, Greed or Pass the item stays on screen and shows what everyone chose, their roll numbers (highest first), who has not chosen yet, and the winner when the game announces it. Right-click a finished row to close it.", tab = "Roll window", preview = true },
   { key = "keepSecs", default = 20, kind = "slider", min = 5, max = 60, step = 5, label = "Keep for", tip = "Keep it open after the result (seconds). How long a finished roll stays on screen.", tab = "Roll window" },
   { key = "info", default = true, kind = "check", label = "Item line", tip = "Item line (level, slot, bind). Item level, equipment slot and whether it binds when picked up.", tab = "Roll window", preview = true },
-  { key = "worn", default = true, kind = "check", label = "Worn in that slot", tip = "Small pictures at the right of the item line, like the Me page: what you wear in the slot this item goes in (item level and quality edge), or a dim empty tile when the slot is empty. Rings, trinkets and one-hand weapons show both slots.", tab = "Roll window", preview = true },
+  { key = "bags", default = true, kind = "check", label = "Bags", tip = "The items in your bags for the same slot, best item level first. Green corner: better than what you wear. Grey: you cannot wear it.", tab = "Roll window", preview = true },
+  { key = "worn", default = true, kind = "check", label = "Equipped", tip = "In a strip under the item, like the Me page: what you wear in the slot this item goes in (item level and quality edge), or a dim empty tile when the slot is empty. Rings, trinkets and one-hand weapons show both slots.", tab = "Roll window", preview = true },
   { key = "others", default = true, kind = "check", label = "Party choices", tip = "What the party chose. A line under each item with what the other players in your group picked (Need, Greed, Disenchant or Pass) and their roll number once the roll is over. Read from the roll lines the game prints in chat and from its loot history.", tab = "Roll window", preview = true },
   { key = "price", default = true, kind = "check", label = "Prices", tip = "Vendor / Auction price. A line under the item with what a vendor pays and the Auction House price (from Auctionator, TSM or Mentor's own scan; left out when none knows it).", tab = "Roll window", preview = true },
   { key = "goodfor", default = true, kind = "check", label = "Good for (party)", tip = "Under the item: which members of your group would gain from it, from the gear Mentor has read from them (a roll for yourself or for them). Needs Party upgrades on.", tab = "Roll window", preview = true },

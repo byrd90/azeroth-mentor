@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.822", lines = { { "f", "The Loot roll window now says Equipped next to what you wear, and shows the items in your bags for the same slot. Green corner means better than what you wear, grey means you cannot wear it." } } },
   { v = "5.0.821", lines = { { "f", "Group wins stay through a reload, and after a crash the lost rolls come back from a group member who has Mentor. Save on the card writes them right away. Stones bar: demons sit under the stones, or in a stack, and the tank is found better. Dungeon bar: the wrong boss faces are really gone now." } } },
   { v = "5.0.820", lines = { { "f", "Stones bar: your demons are on it. Click to summon, right-click to summon with Fel Domination. Green border = out, green dot = suits your group and dungeon best." } } },
   { v = "5.0.819", lines = { { "f", "Dungeon bar and Dungeon journal: 270 of 276 bosses show their real face from the start, no need to see them first. Killing Deathless Marrow is now ticked off." } } },
@@ -3541,4 +3542,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.821"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.822"      -- the version of these files (Core/Lazy.lua: Disk)
