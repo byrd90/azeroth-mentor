@@ -41,6 +41,7 @@ local function factsOf(id)
 end
 -- the buffs worth a line under the tile: the ones your class uses first, XP while you level; at most two
 local USES = { WARRIOR = "Str Agi Sta AP", PALADIN = "Str Int Sta Spi AP SP", HUNTER = "Agi Sta Int AP", ROGUE = "Agi Str Sta AP", PRIEST = "Spi Int Sta SP", SHAMAN = "Int Spi Str Agi Sta AP SP", MAGE = "Int Spi Sta SP", WARLOCK = "Int Sta Spi SP", DRUID = "Spi Int Agi Str Sta AP SP" }
+M.Facts = factsOf
 function M.Top(x)
   local o, rest = {}, {}; if not x then return o end
   local use = USES[select(2, A.Safe(_G.UnitClass, "player")) or ""] or ""; local maxed = (A.Num(A.Safe(_G.UnitLevel, "player")) or 1) >= (A.Num(A.Safe(_G.GetMaxPlayerLevel)) or 60)

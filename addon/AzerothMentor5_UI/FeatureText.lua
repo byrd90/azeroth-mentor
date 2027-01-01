@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "food", 814, { "itemTip" }, "Food, Mana and Health buttons show the item's own tooltip, with what a click does" },
     { "journal", 810, { "usable" }, "Usable: weapons your class cannot use are hidden too" },
     { "worth", 808, { "nodeSkill" }, "Skill: herb and ore nodes coloured by the skill they need, on map pins and the minimap tooltip" },
     { "dock", 807, { "split" }, "Docks: move any card to its own dock, or sort them all over Combat, Bags and World" },
@@ -279,4 +280,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.813"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.814"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -134,24 +134,52 @@ local function makeVisual()
   b:SetScript("OnDragStop", function(s) s:StopMovingOrSizing(); s.am5drag = nil; local p, _, r, x, y = s:GetPoint(); db().pos = { p = p, r = r, x = x, y = y } end)
   b:HookScript("OnClick", function(_, which) if which == "RightButton" then H.Order() end end)
   b:HookScript("PostClick", function() ns.Sched.After(.1, function() H.Paint() end) end)
+  -- 5.0.814: the button shows the item's own tooltip (what it gives, its cooldown, and what other features add to it), then Mentor's part: what a click does, how much of you it fills, what comes after it
+  local GOLDT, GRN, GRY = { 1, .82, .3 }, { .5, .95, .55 }, { .6, .6, .65 }
+  local function tip(s)
+    local GT = _G.GameTooltip; if not GT then return end
+    local use = H.List(); local nxt = tonumber((s:GetAttribute("idx"))) or 1; if nxt > #use then nxt = 1 end
+    local it = use[nxt]; local full = get("itemTip") ~= false
+    GT:SetOwner(s, "ANCHOR_TOP")
+    if it and full then
+      local bag, slot; A.EachBagSlot(function(bg, sl, info) if not bag and info and info.id == it.id then bag, slot = bg, sl end end)
+      local ok = bag and GT.SetBagItem and pcall(GT.SetBagItem, GT, bag, slot)      -- from the bag: the game adds the cooldown that is running
+      if not ok or (tonumber(GT:NumLines()) or 0) == 0 then if not pcall(GT.SetHyperlink, GT, "item:" .. it.id) then GT:SetText(it.name, 1, 1, 1) end end
+      GT:AddLine(" ")
+      GT:AddDoubleLine("Mentor: " .. cfg.label:lower(), "x" .. it.count, GOLDT[1], GOLDT[2], GOLDT[3], 1, 1, 1)
+    else GT:AddLine("Mentor: " .. cfg.label:lower(), 1, 1, 1); if it then GT:AddDoubleLine(it.name, "x" .. it.count, 1, 1, .4, 1, 1, 1) end end
+    if not it then GT:AddLine(cfg.none .. " in your bags.", .8, .8, .8, true)
+    else
+      local food = it.kind == "food" or it.kind == "drink" or MOD == "food"
+      GT:AddLine("Click: " .. (it.kind == "drink" and "drink it" or food and "eat it" or "use it") .. (food and A.InCombat() and " (not in a fight)" or "") .. ".", GRN[1], GRN[2], GRN[3], true)
+      local x = ns.UseMenu and ns.UseMenu.Facts and A.Safe(ns.UseMenu.Facts, it.id)
+      if type(x) == "table" then
+        local hm, mm = A.Num(A.Safe(_G.UnitHealthMax, "player")), A.Num(A.Safe(_G.UnitPowerMax, "player", 0)); local t = {}
+        if x.hp and hm and hm > 0 then t[#t + 1] = ("%d%% of your health"):format(math.min(100, x.hp / hm * 100 + .5)) end
+        if x.mp and mm and mm > 0 then t[#t + 1] = ("%d%% of your mana"):format(math.min(100, x.mp / mm * 100 + .5)) end
+        if #t > 0 then GT:AddLine("Fills about " .. table.concat(t, " and ") .. ".", .8, .8, .8, true) end
+      end
+      if #use > 1 then
+        local t = {}; for k = 1, math.min(3, #use - 1) do local e = use[(nxt - 1 + k) % #use + 1]; t[#t + 1] = e.name .. " x" .. e.count end
+        GT:AddLine("Next press: " .. table.concat(t, ", ") .. (#use > 4 and (" +" .. (#use - 4)) or ""), .8, .8, .8, true)
+      end
+    end
+    local k1 = _G.GetBindingKey and A.Safe(_G.GetBindingKey, ACTION)
+    GT:AddLine((type(k1) == "string" and k1 ~= "") and ("Key: " .. k1) or ("No key yet: Set key in the " .. cfg.label .. " settings."), GRY[1], GRY[2], GRY[3], true)
+    if get("menu") == "shift" then GT:AddLine("Shift: a menu of everything you carry.", GRY[1], GRY[2], GRY[3], true) end
+    GT:AddLine("Right-click: order, turn items on or off. Drag: move.", GRY[1], GRY[2], GRY[3], true)
+    GT:Show(); s.tipN = tonumber(GT:NumLines()) or 0
+  end
+  H.Tip = tip
+  local function mine(s) local GT = _G.GameTooltip; return GT and GT:IsShown() and GT:GetOwner() == s and GT end
   b:SetScript("OnEnter", function(s)
     if ns.UseMenu and ns.UseMenu.Enter(H, s) then return end
-    if not _G.GameTooltip then return end
-    local use = H.List()
-    GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:AddLine("Mentor: " .. cfg.label:lower(), 1, 1, 1)
-    if #use == 0 then GameTooltip:AddLine(cfg.none .. " in your bags.", .8, .8, .8, true)
-    else
-      GameTooltip:AddLine("Each press uses the next item, in this order (out of combat it starts again at the first):", .8, .8, .8, true)
-      local nxt = tonumber((s:GetAttribute("idx"))) or 1
-      for i, it in ipairs(use) do GameTooltip:AddLine(("%s%d. %s  x%d"):format(i == nxt and "> " or "   ", i, it.name, it.count), i == nxt and 1 or .7, i == nxt and 1 or .7, i == nxt and .4 or .7) end
-    end
-    GameTooltip:AddLine("Key: Game Menu > Key Bindings > AddOns, or Set key in the " .. cfg.label .. " settings.", .6, .9, .6, true)
-    if get("menu") == "shift" then GameTooltip:AddLine("Hold Shift: a menu of everything you carry.", .6, .9, .6, true) end
-    GameTooltip:AddLine("Drag to move. Right-click: priority, turn items on or off.", .6, .6, .6, true)
-    GameTooltip:Show()
-    -- 5.0.420: wrapped lines are measured after the first Show, so the box was a line too short and the last line hung outside it; sized again a moment later
-    ns.Sched.After(0, function() if GameTooltip:IsShown() and GameTooltip:GetOwner() == s then GameTooltip:Show() end end)
+    tip(s)
+    -- 5.0.420: wrapped lines are measured after the first Show, so the box was a line too short; sized again a moment later. When the item's data arrives late the game rebuilds its tooltip without Mentor's lines: then it is written once more
+    ns.Sched.After(0, function() local GT = mine(s); if GT then GT:Show() end end)
+    ns.Sched.After(.4, function() local GT = mine(s); if GT and (tonumber(GT:NumLines()) or 0) < (s.tipN or 0) then tip(s); ns.Sched.After(0, function() local g = mine(s); if g then g:Show() end end) end end)
   end)
+  b:HookScript("PostClick", function(s) ns.Sched.After(.15, function() if mine(s) then tip(s) end end) end)      -- after a press it shows the item that is next now
   b:SetScript("OnLeave", function() if ns.UseMenu then ns.UseMenu.Leave() end if _G.GameTooltip then GameTooltip:Hide() end end)
   visual = true
 end
@@ -333,6 +361,7 @@ end
 S.Define(MOD, {
   { key = "panel", default = true, kind = "check", label = "Show the button", tip = "A small movable icon showing the next item it will use, with its count and cooldown. It takes its items from your bags by itself and shows only when you carry one. Off: no icon, the key still works.", tab = "Button", preview = true },
   { key = "label", default = true, kind = "check", label = "Item name", tip = "Item name under the icon. Off: only the icon, count and cooldown.", tab = "Button", preview = true },
+  { key = "itemTip", default = true, kind = "check", label = "Item tooltip", tip = "Pointing at the button shows the item's own tooltip with Mentor's lines under it. Off: only Mentor's lines.", tab = "Button" },
   { key = "locked", default = false, kind = "check", label = "Lock", tip = "Lock the button's place. On: dragging does nothing.", tab = "Button" },
   { key = "menu", default = "shift", kind = "choice", label = "Menu", choices = { { "shift", "Shift" }, { "hover", "Hover" }, { "off", "Off" } }, tip = "A menu of everything you carry of this kind, with what each one gives. Shift: hold Shift while pointing at the button. Hover: opens as soon as you point at it.", tab = "Menu" },
   { key = "menuKeys", default = true, kind = "check", label = "Numbers", tip = "While the menu is open, the keys 1 to 9 use its rows. They go back to your bars when it closes.", tab = "Menu" },
