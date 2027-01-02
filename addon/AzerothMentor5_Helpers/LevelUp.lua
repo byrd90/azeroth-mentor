@@ -19,9 +19,11 @@ function L.Opens(lvl)
   if not ns.ClassData then pcall(ns.Load, "cdata") end
   local d = tok and ns.ClassData and ns.ClassData.classes and ns.ClassData.classes[tok]
   local out = {}
+  local _, race = A.Safe(_G.UnitRace, "player"); race = A.Str(race)
+  local function mine(e) if not e.races then return true end for _, r in ipairs(e.races) do if r == race then return true end end return false end      -- a priest's own two spells go by race
   for _, e in ipairs(d and d.abilities or {}) do
     local lv = tonumber(e.level)
-    if lv and lv > 1 and lv <= lvl and type(e.name) == "string" and A.SpellName(e.name) == nil then out[#out + 1] = { n = e.name, l = lv } end
+    if not e.talent and e.name ~= "Shadow Word: Death" and mine(e) and lv and lv > 1 and lv <= lvl and type(e.name) == "string" and A.SpellName(e.name) == nil then out[#out + 1] = { n = e.name, l = lv } end
   end
   table.sort(out, function(a, b) if a.l ~= b.l then return a.l > b.l end return a.n < b.n end)
   local names = {}; for i, o in ipairs(out) do names[i] = o.n .. " (" .. o.l .. ")" end

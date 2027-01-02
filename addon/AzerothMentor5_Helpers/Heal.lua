@@ -503,7 +503,7 @@ do
   -- 5.0.815 which weapon stone is better now. On Forever both are weapon effects: Firestone = spell critical strike + Fire damage, Spellstone = spell haste + Shadow damage, so it depends on what you really cast.
   -- After each fight the game's own damage meter is read once: how much of your damage was Fire and how much was Shadow (pets left out, newer fights count more, kept per character).
   local FIRE = { Immolate = 0, Incinerate = 1, ["Searing Pain"] = 1, ["Soul Fire"] = 1, Conflagrate = 0, ["Rain of Fire"] = 0, Hellfire = 0, ["Hellfire Effect"] = 0 }      -- 1 = a cast or channel that haste makes faster
-  local SHADOW = { ["Shadow Bolt"] = 1, Corruption = 0, ["Bane of Agony"] = 0, ["Curse of Agony"] = 0, ["Bane of Doom"] = 0, ["Curse of Doom"] = 0, ["Siphon Life"] = 0, ["Death Coil"] = 0, Shadowburn = 0, ["Drain Life"] = 1, ["Drain Soul"] = 1, Wrack = 1 }
+  local SHADOW = { ["Shadow Bolt"] = 1, Corruption = 0, ["Bane of Agony"] = 0, ["Bane of Doom"] = 0, ["Siphon Life"] = 0, ["Death Coil"] = 0, Shadowburn = 0, ["Drain Life"] = 1, ["Drain Soul"] = 1, Wrack = 1 }
   local function mine() local d = db(); d.mix = d.mix or {}; local id = A.Str(A.Safe(_G.UnitGUID, "player")) or "?"; return d.mix, id end
   function T.Record()
     local M, E = _G.C_DamageMeter, _G.Enum; local ses, kind = E and E.DamageMeterSessionType, E and E.DamageMeterType

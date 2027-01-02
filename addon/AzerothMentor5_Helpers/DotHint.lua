@@ -1,5 +1,5 @@
 -- Dot next (ported from the 4.6 DotHint): while you fight several mobs, a small panel lists which of them are missing YOUR damage-over-time spells
--- (Corruption and Curse of Agony for a warlock, Shadow Word: Pain for a priest, Serpent Sting for a hunter), so you know which one to switch to next.
+-- (Corruption and Bane of Agony for a warlock, Shadow Word: Pain for a priest, Serpent Sting for a hunter), so you know which one to switch to next.
 -- It only reads the mobs' debuffs and never targets for you. It checks only while you are in combat, about twice a second.
 -- Where the game hides a mob's debuffs it says so; for your own target it also trusts your own cast timers.
 local ns = AzerothMentor5NS
@@ -8,11 +8,11 @@ ns.DotHint = D
 local S, A = ns.Settings, ns.Api
 local function get(k) return S.Get("dothint", k) end
 local function db() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.dothint or {}; AzerothMentor5DB.m.dothint = d; return d end
-D.DOTS = { WARLOCK = { "Corruption", "Curse of Agony" }, PRIEST = { "Shadow Word: Pain" }, HUNTER = { "Serpent Sting" }, DRUID = { "Moonfire", "Insect Swarm" } }
+D.DOTS = { WARLOCK = { "Corruption", "Bane of Agony" }, PRIEST = { "Shadow Word: Pain" }, HUNTER = { "Serpent Sting" }, DRUID = { "Moonfire", "Insect Swarm" } }
 local CAT, NONE = { "Rake" }, {}
-local SHORT = { ["Curse of Agony"] = "Agony", ["Shadow Word: Pain"] = "Pain", ["Serpent Sting"] = "Sting", ["Insect Swarm"] = "Swarm" }
-local ALT = { ["Curse of Agony"] = { "Bane of Agony" } }
-local DUR = { ["Corruption"] = 18, ["Curse of Agony"] = 24, ["Bane of Agony"] = 24, ["Shadow Word: Pain"] = 18, ["Serpent Sting"] = 15, ["Moonfire"] = 12, ["Insect Swarm"] = 12, ["Rake"] = 9 }
+local SHORT = { ["Bane of Agony"] = "Agony", ["Shadow Word: Pain"] = "Pain", ["Serpent Sting"] = "Sting", ["Insect Swarm"] = "Swarm" }
+local ALT = {}
+local DUR = { ["Corruption"] = 18, ["Bane of Agony"] = 24, ["Shadow Word: Pain"] = 18, ["Serpent Sting"] = 15, ["Moonfire"] = 12, ["Insect Swarm"] = 12, ["Rake"] = 9 }
 local function classTok() local _, t = A.Safe(_G.UnitClass, "player"); return type(t) == "string" and t or nil end
 function D.Spells()
   local c = classTok()

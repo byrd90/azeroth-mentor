@@ -215,7 +215,7 @@ end
 -- suggested at 60 yards. Ask a real melee instant instead; if the player has none, use the duel distance (about 10 yd).
 local SWING = { ["Raptor Strike"] = true, ["Heroic Strike"] = true, ["Maul"] = true, ["Cleave"] = true }
 A.SWING = SWING
-local MELEE_PROBES = { "Wing Clip", "Hamstring", "Rend", "Sinister Strike", "Mongoose Bite", "Counterattack", "Mortal Strike", "Bloodthirst", "Shield Slam", "Revenge", "Overpower", "Lacerate", "Mangle (Bear)", "Claw", "Rake", "Stormstrike" }
+local MELEE_PROBES = { "Wing Clip", "Hamstring", "Rend", "Sinister Strike", "Mongoose Bite", "Counterattack", "Mortal Strike", "Bloodthirst", "Shield Slam", "Revenge", "Overpower", "Lacerate", "Claw", "Rake", "Stormstrike" }
 function A.InMelee()
   for _, m in ipairs(MELEE_PROBES) do
     if A.Known(m) then local r = A.InRange(m); if r ~= nil then return r end end
@@ -447,7 +447,7 @@ end
 -- the mana a spell gives you: from its own text ("Converts 140 health into 140 mana"); Life Tap has its ranks as a fallback while the text is not loaded
 local TAP = { { 56, 424 }, { 46, 310 }, { 36, 220 }, { 26, 140 }, { 16, 75 }, { 1, 30 } }
 local function manaGain(name, id)
-  if name ~= "Life Tap" and name ~= "Dark Pact" then return nil end
+  if name ~= "Life Tap" then return nil end
   local d = C_Spell and C_Spell.GetSpellDescription and P(C_Spell.GetSpellDescription, id)
   if type(d) == "string" and not secret(d) then
     local l = d:gsub(",", ""):lower(); local n = tonumber(l:match("into (%d+) mana") or l:match("(%d+) of your[^%.]-mana") or l:match("(%d+) mana")); if n and n > 0 then return n end

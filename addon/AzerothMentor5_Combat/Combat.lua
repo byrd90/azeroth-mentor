@@ -444,4 +444,4 @@ S.Define("combat", {
   { key = "every", default = 90, kind = "choice", label = "Repeat", tip = "Warn again for the same player after (seconds). How long before the same player can set off another card.", choices = { { 30, "30" }, { 90, "90" }, { 300, "300" } }, tab = "Killed you" },
 })
 ns.Mark("Combat/Combat")
-AzerothMentor5NS.disk = "5.0.834"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.835"      -- the version of these files (Core/Lazy.lua: Disk)

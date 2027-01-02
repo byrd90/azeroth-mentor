@@ -83,8 +83,8 @@ local function idOf(a)
 end
 
 -- how long a damage-over-time spell lasts, for every class (the class texts give it only for some)
-local LAST = { ["Corruption"] = 18, ["Immolate"] = 15, ["Curse of Agony"] = 24, ["Bane of Agony"] = 24, ["Siphon Life"] = 30, ["Shadow Word: Pain"] = 18, ["Devouring Plague"] = 24, ["Serpent Sting"] = 15, ["Moonfire"] = 12, ["Insect Swarm"] = 12,
-  ["Rake"] = 9, ["Rip"] = 12, ["Flame Shock"] = 12, ["Garrote"] = 18, ["Rend"] = 15 }
+local LAST = { ["Corruption"] = 18, ["Immolate"] = 15, ["Bane of Agony"] = 24, ["Siphon Life"] = 30, ["Shadow Word: Pain"] = 18, ["Devouring Plague"] = 24, ["Serpent Sting"] = 15, ["Moonfire"] = 12, ["Insect Swarm"] = 12,
+  ["Rake"] = 9, ["Rip"] = 12, ["Flame Shock"] = 12, ["Garrote"] = 18, ["Rend"] = 21 }
 -- what to watch this fight: your learned class abilities that have a cooldown of 6 seconds or more, are in the press order, or are damage over time
 -- rank 1's number is not always "known" once you have a higher rank: the game answers a spell's NAME only when it is in your book
 local function knows(id, name)

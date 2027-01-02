@@ -88,7 +88,7 @@ C.grimoires = {
 -- hunter families: [id] = { name, diet = {}, dietStatus, dietNote, active = {}, passive = {}, abilities = { {name, {{rank, petLevel, tp, how}}} } }
 -- how: t = pet trainer (reported), w = comes with a wild beast that knows it (reported), u = unknown source
 C.families = {
-  [1]={name="Wolf",diet={"Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [1]={name="Wolf",diet={"Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Furious Howl","Growl"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -103,7 +103,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [2]={name="Cat",diet={"Fish","Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [2]={name="Cat",diet={"Fish","Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Claw","Cower","Dash","Growl","Prowl"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -119,7 +119,7 @@ C.families = {
       {"Prowl",{{1,30,15,"w"},{2,40,20,"w"},{3,50,25,"w"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [3]={name="Spider",diet={"Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [3]={name="Spider",diet={"Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Growl","Web"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -134,7 +134,7 @@ C.families = {
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
       {"Web",{{1,12,0,"w"},{2,24,0,"w"},{3,36,0,"u"},{4,48,0,"u"},{5,60,0,"u"}}},
     }},
-  [4]={name="Bear",diet={"Bread","Cheese","Fish","Fruit","Fungus","Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [4]={name="Bear",diet={"Bread","Cheese","Fish","Fruit","Fungus","Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Claw","Cower","Dash","Growl","Swipe"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -150,7 +150,7 @@ C.families = {
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
       {"Swipe",{{1,12,0,"w"},{2,24,0,"w"},{3,36,0,"u"},{4,48,0,"u"},{5,60,0,"u"}}},
     }},
-  [5]={name="Boar",diet={"Bread","Cheese","Fish","Fruit","Fungus","Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [5]={name="Boar",diet={"Bread","Cheese","Fish","Fruit","Fungus","Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Charge","Cower","Dash","Growl"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -165,7 +165,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [6]={name="Crocolisk",diet={"Fish","Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [6]={name="Crocolisk",diet={"Fish","Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Dismember","Growl"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -180,7 +180,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [7]={name="Carrion Bird",diet={"Fish","Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [7]={name="Carrion Bird",diet={"Fish","Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Claw","Cower","Demoralizing Screech","Dive","Growl"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -196,7 +196,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [8]={name="Crab",diet={"Bread","Fish","Fruit","Fungus"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [8]={name="Crab",diet={"Bread","Fish","Fruit","Fungus"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Claw","Cower","Dash","Growl","Pinch"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Claw",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -211,7 +211,7 @@ C.families = {
       {"Pinch",{{1,12,0,"w"},{2,24,0,"w"},{3,36,0,"u"},{4,48,0,"u"},{5,60,0,"u"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [9]={name="Gorilla",diet={"Fruit","Fungus"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [9]={name="Gorilla",diet={"Fruit","Fungus"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Growl","Thunderstomp"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -226,7 +226,7 @@ C.families = {
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
       {"Thunderstomp",{{1,30,15,"w"},{2,40,20,"w"},{3,50,25,"w"},{4,60,0,"u"}}},
     }},
-  [11]={name="Raptor",diet={"Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [11]={name="Raptor",diet={"Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Claw","Cower","Dash","Growl","Savage Rend"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -242,7 +242,7 @@ C.families = {
       {"Savage Rend",{{1,12,0,"w"},{2,24,0,"w"},{3,36,0,"u"},{4,48,0,"u"},{5,60,0,"u"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [12]={name="Tallstrider",diet={"Cheese","Fruit","Fungus"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [12]={name="Tallstrider",diet={"Cheese","Fruit","Fungus"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Dust Cloud","Growl"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -257,7 +257,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [20]={name="Scorpid",diet={"Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [20]={name="Scorpid",diet={"Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Claw","Cower","Dash","Growl","Scorpid Poison"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Claw",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -272,7 +272,7 @@ C.families = {
       {"Scorpid Poison",{{1,8,10,"w"},{2,24,15,"w"},{3,40,20,"w"},{4,56,25,"w"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [21]={name="Turtle",diet={"Fish","Fruit","Fungus","Raw Fish"},dietNote="The guide lists a food group the Classic guide does not (Raw Fish). Not proven to be a mechanics change.",
+  [21]={name="Turtle",diet={"Fish","Fruit","Fungus","Raw Fish"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Growl","Shell Shield"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -287,7 +287,7 @@ C.families = {
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
       {"Shell Shield",{{1,20,15,"w"}}},
     }},
-  [24]={name="Bat",diet={"Fruit","Fungus"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [24]={name="Bat",diet={"Fruit","Fungus"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dive","Growl","Sonic Blast"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -302,7 +302,7 @@ C.families = {
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
       {"Sonic Blast",{{1,12,0,"u"},{2,24,0,"u"},{3,36,0,"u"},{4,48,0,"u"},{5,60,0,"u"}}},
     }},
-  [25]={name="Hyena",diet={"Fruit","Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [25]={name="Hyena",diet={"Fruit","Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dash","Growl","Tendon Rip"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -317,7 +317,7 @@ C.families = {
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
       {"Tendon Rip",{{1,12,0,"w"},{2,24,0,"w"},{3,36,0,"u"},{4,48,0,"u"},{5,60,0,"u"}}},
     }},
-  [26]={name="Bird of Prey",diet={"Meat"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [26]={name="Bird of Prey",diet={"Meat"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Claw","Cower","Dive","Growl","Mine!"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Claw",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -332,7 +332,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [27]={name="Wind Serpent",diet={"Bread","Cheese","Fish"},dietNote="Same food groups as the Classic guide (not live checked).",
+  [27]={name="Wind Serpent",diet={"Bread","Cheese","Fish"},dietNote="From a Forever guide. Beast Lore shows it in the game.",
     active={"Bite","Cower","Dive","Growl","Lightning Breath"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -347,7 +347,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [312]={name="Core Hound",diet={"Meat"},dietNote="No Classic family to compare with.",
+  [312]={name="Core Hound",diet={"Meat"},dietNote="New family on Forever. Beast Lore shows what it eats.",
     active={"Bite","Cower","Growl","Lava Breath"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},
@@ -361,7 +361,7 @@ C.families = {
       {"Nature Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Shadow Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,40,90,"t"}}},
     }},
-  [319]={name="Fox",diet={"Meat"},dietNote="No Classic family to compare with.",
+  [319]={name="Fox",diet={"Meat"},dietNote="New family on Forever. Beast Lore shows what it eats.",
     active={"Bite","Cower","Dash","Growl","Trickster's Dance"},passive={"Arcane Resistance","Fire Resistance","Frost Resistance","Great Stamina","Natural Armor","Nature Resistance","Shadow Resistance"},ab={
       {"Arcane Resistance",{{1,20,5,"t"},{2,30,15,"t"},{3,40,45,"t"},{4,50,90,"t"}}},
       {"Bite",{{1,1,1,"w"},{2,8,4,"w"},{3,16,7,"w"},{4,24,10,"w"},{5,32,13,"w"},{6,40,17,"w"},{7,48,21,"w"},{8,56,25,"w"}}},

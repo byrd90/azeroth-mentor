@@ -55,11 +55,9 @@ end
 
 -- Buffs that do the same job: if one of them is on you, the rule's buff is not requested.
 local GROUPS = {
-  { "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings", "Blessing of Salvation", "Blessing of Light", "Blessing of Sanctuary",
-    "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings", "Greater Blessing of Salvation",
-    "Greater Blessing of Light", "Greater Blessing of Sanctuary" },
-  { "Devotion Aura", "Retribution Aura", "Concentration Aura", "Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura",
-    "Sanctity Aura", "Crusader Aura" },
+  { "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings",
+    "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings" },
+  { "Devotion Aura", "Retribution Aura", "Concentration Aura", "Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura" },
   { "Seal of Righteousness", "Seal of Command", "Seal of the Crusader", "Seal of Light", "Seal of Wisdom", "Seal of Justice", "Seal of Fury",
     "Seal of Vengeance", "Seal of Blood", "Seal of Corruption", "Seal of Truth", "Seal of Insight" },
   { "Mark of the Wild", "Gift of the Wild" },
@@ -67,8 +65,8 @@ local GROUPS = {
   { "Power Word: Fortitude", "Prayer of Fortitude" },
   { "Divine Spirit", "Prayer of Spirit" },
   { "Shadow Protection", "Prayer of Shadow Protection" },
-  { "Demon Skin", "Demon Armor", "Fel Armor" },
-  { "Frost Armor", "Ice Armor", "Mage Armor", "Molten Armor" },
+  { "Demon Skin", "Demon Armor" },
+  { "Frost Armor", "Ice Armor", "Mage Armor" },
   { "Rockbiter Weapon", "Flametongue Weapon", "Frostbrand Weapon", "Windfury Weapon" },
 }
 local ALT = {}
@@ -400,6 +398,15 @@ function E.Check(r, ctx)
       if d then p = timerState(r.need, d, 0, true) else p = true end
     end
     if not p then return false, R("needs ", r.need) end
+    if r.late then      -- 5.0.835: late = N: only in its last N seconds (Conflagrate uses up Immolate)
+      local _, l = API.Aura("target", r.need, true); if type(l) ~= "number" then local _, l2 = timerState(r.need, cache.durBy[r.need], 0, true); l = l2 end
+      if l and l > r.late then return false, R("", r.need, " still has time") end
+    end
+  end
+  if r.before then      -- 5.0.835: before = Spell: only when that damage over time has to be cast anyway (Amplify Curse, then Bane of Agony)
+    if not API.Known(r.before) then return false, R("needs ", r.before) end
+    local p = API.Aura("target", r.before, true); if p == nil then p = timerState(r.before, cache.durBy[r.before], 0, true) end
+    if p then return false, R("", r.before, " is running") end
   end
   if r.maxStack then
     local _, _, n = timerState(s, r.dur or 15, 0, true)

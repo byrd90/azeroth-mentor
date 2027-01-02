@@ -116,6 +116,8 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "nextpress", 835, {}, "NextPress: every list gone over for level 60 on Forever. New: Shank, Reckless Swings, Hammer of the Righteous, Amplify Curse" },
+    { "levelup", 835, {}, "Level up: new spells come from the Forever spell book of your class, and only the ones a trainer teaches" },
     { "gear", 834, {}, "Gear: stats gone over for every class on Forever. Crit, hit, haste and expertise on items count now" },
     { "classguide", 834, {}, "My class > Stats: new priorities, and what each stat is worth to you at your level" },
     { "addons", 833, {}, "Addon manager: a new look with pictures, switches, sorting by column, Undo and one Measure button" },
@@ -305,4 +307,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.834"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.835"      -- the version of these files (Core/Lazy.lua: Disk)

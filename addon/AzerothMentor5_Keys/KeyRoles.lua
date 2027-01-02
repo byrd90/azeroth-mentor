@@ -60,7 +60,6 @@ R.DRUID = {
   ["Hurricane"] = { "aoe", 54 },
   ["Innervate"] = { "burst", 44 },
   ["Lacerate"] = { "dot", 78 },
-  ["Mangle"] = { "core", 96 },
   ["Mark of the Wild"] = { "buff", 20 },
   ["Maul"] = { "core", 94 },
   ["Moonfire"] = { "dot", 90 },
@@ -158,7 +157,6 @@ R.HUNTER = {
   ["Viper Sting"] = { "utility", 40 },
   ["Volley"] = { "aoe", 50 },
   ["Wing Clip"] = { "cc", 60 },
-  ["Wyvern Sting"] = { "cc", 56 },
 }
 R.MAGE = {
   ["Amplify Magic"] = { "buff", 15 },
@@ -184,7 +182,6 @@ R.MAGE = {
   ["Conjure Water"] = { "noncombat", 0 },
   ["Counterspell"] = { "interrupt", 84 },
   ["Dampen Magic"] = { "buff", 15 },
-  ["Detect Magic"] = { "noncombat", 0 },
   ["Evocation"] = { "burst", 42 },
   ["Fire Blast"] = { "shortcd", 88 },
   ["Fire Ward"] = { "defensive", 50 },
@@ -225,17 +222,13 @@ R.MAGE = {
 R.PALADIN = {
   ["Blessing of Freedom"] = { "mobility", 50 },
   ["Blessing of Kings"] = { "buff", 22 },
-  ["Blessing of Light"] = { "buff", 18 },
   ["Blessing of Might"] = { "buff", 22 },
   ["Blessing of Protection"] = { "defensive", 48 },
   ["Blessing of Sacrifice"] = { "utility", 30 },
-  ["Blessing of Salvation"] = { "buff", 20 },
-  ["Blessing of Sanctuary"] = { "buff", 20 },
   ["Blessing of Wisdom"] = { "buff", 22 },
   ["Cleanse"] = { "utility", 50 },
   ["Concentration Aura"] = { "aspect", 26 },
   ["Consecration"] = { "aoe", 76 },
-  ["Crusader Strike"] = { "core", 94 },
   ["Devotion Aura"] = { "aspect", 30 },
   ["Divine Intervention"] = { "utility", 10 },
   ["Divine Protection"] = { "defensive", 68 },
@@ -278,7 +271,6 @@ R.PALADIN = {
 }
 R.PRIEST = {
   ["Abolish Disease"] = { "utility", 38 },
-  ["Binding Heal"] = { "heal", 50 },
   ["Chastise"] = { "shortcd", 58 },
   ["Confounding Flash"] = { "cc", 48 },
   ["Contingency Plan"] = { "utility", 30 },
@@ -408,10 +400,8 @@ R.SHAMAN = {
   ["Disease Cleansing Totem"] = { "totem", 24 },
   ["Earth Shock"] = { "interrupt", 86 },
   ["Earthbind Totem"] = { "cc", 56 },
-  ["Elemental Mastery"] = { "burst", 55 },
   ["Far Sight"] = { "noncombat", 0 },
   ["Fire Nova"] = { "aoe", 62 },
-  ["Fire Nova Totem"] = { "aoe", 56 },
   ["Fire Resistance Totem"] = { "totem", 14 },
   ["Flame Shock"] = { "dot", 88 },
   ["Flametongue Totem"] = { "totem", 36 },
@@ -446,9 +436,7 @@ R.SHAMAN = {
   ["Stormstrike"] = { "core", 92 },
   ["Strength of Earth Totem"] = { "totem", 54 },
   ["Totemic Call"] = { "utility", 20 },
-  ["Totemic Projection"] = { "utility", 40 },
   ["Totemic Recall"] = { "utility", 36 },
-  ["Tranquil Air Totem"] = { "totem", 20 },
   ["Tremor Totem"] = { "totem", 40 },
   ["Water Breathing"] = { "buff", 8 },
   ["Water Walking"] = { "buff", 8 },
@@ -479,15 +467,11 @@ R.WARLOCK = {
   ["Create Spellstone"] = { "noncombat", 0 },
   ["Create Spellstone (Greater)"] = { "noncombat", 0 },
   ["Create Spellstone (Major)"] = { "noncombat", 0 },
-  ["Curse of Agony"] = { "dot", 88 },
-  ["Curse of Doom"] = { "burst", 40 },
   ["Curse of Exhaustion"] = { "utility", 40 },
   ["Curse of Recklessness"] = { "utility", 30 },
-  ["Curse of Shadow"] = { "utility", 44 },
   ["Curse of Tongues"] = { "utility", 36 },
   ["Curse of Weakness"] = { "utility", 36 },
   ["Curse of the Elements"] = { "utility", 50 },
-  ["Dark Pact"] = { "shortcd", 66 },
   ["Death Coil"] = { "defensive", 72 },
   ["Demon Armor"] = { "buff", 22 },
   ["Demon Skin"] = { "buff", 22 },
@@ -498,7 +482,6 @@ R.WARLOCK = {
   ["Drain Life"] = { "core", 72 },
   ["Drain Mana"] = { "utility", 30 },
   ["Drain Soul"] = { "execute", 70 },
-  ["Enslave Demon"] = { "cc", 28 },
   ["Eye of Kilrogg"] = { "noncombat", 0 },
   ["Fear"] = { "cc", 76 },
   ["Fel Domination"] = { "pet", 42 },
@@ -524,7 +507,6 @@ R.WARLOCK = {
   ["Soul Link"] = { "buff", 18 },
   ["Subjugate Demon"] = { "cc", 40 },
   ["Summon Dreadsteed"] = { "noncombat", 0 },
-  ["Summon Felguard"] = { "petsummon", 15 },
   ["Summon Felhunter"] = { "petsummon", 15 },
   ["Summon Felsteed"] = { "noncombat", 0 },
   ["Summon Imp"] = { "petsummon", 16 },
@@ -580,15 +562,15 @@ R.WARRIOR = {
 -- level each spell is learned at the trainer (no talents): R.LEARN[game][class][name]
 R.LEARN = {
   forever = {
-    DRUID = { ["Abolish Poison"] = 26, ["Aquatic Form"] = 16, ["Barkskin"] = 44, ["Bash"] = 14, ["Bear Form"] = 10, ["Cat Form"] = 20, ["Challenging Roar"] = 28, ["Cower"] = 28, ["Cure Poison"] = 14, ["Dash"] = 26, ["Demoralizing Roar"] = 10, ["Dire Bear Form"] = 40, ["Enrage"] = 12, ["Entangling Roots"] = 8, ["Faerie Fire"] = 18, ["Feline Grace"] = 40, ["Ferocious Bite"] = 32, ["Frenzied Regeneration"] = 36, ["Healing Touch"] = 8, ["Hibernate"] = 18, ["Hurricane"] = 40, ["Innervate"] = 40, ["Lacerate"] = 42, ["Mark of the Wild"] = 1, ["Maul"] = 18, ["Moonfire"] = 4, ["Nature's Grasp"] = 10, ["Omen of Clarity"] = 20, ["Pounce"] = 36, ["Prowl"] = 40, ["Rake"] = 24, ["Ravage"] = 32, ["Rebirth"] = 20, ["Regrowth"] = 12, ["Rejuvenation"] = 4, ["Remove Curse"] = 24, ["Revive"] = 12, ["Rip"] = 28, ["Shred"] = 20, ["Soothe Animal"] = 22, ["Starfire"] = 20, ["Swipe"] = 16, ["Teleport: Moonglade"] = 10, ["Thorns"] = 6, ["Track Humanoids"] = 32, ["Tranquility"] = 30, ["Travel Form"] = 30, ["Wrath"] = 6 },
-    HUNTER = { ["Aimed Shot"] = 20, ["Arcane Resistance"] = 20, ["Arcane Shot"] = 6, ["Aspect of the Beast"] = 30, ["Aspect of the Cheetah"] = 20, ["Aspect of the Hawk"] = 10, ["Aspect of the Monkey"] = 4, ["Aspect of the Pack"] = 40, ["Aspect of the Wild"] = 46, ["Beast Lore"] = 24, ["Call Pet"] = 10, ["Concussive Shot"] = 8, ["Disengage"] = 20, ["Dismiss Pet"] = 10, ["Distracting Shot"] = 12, ["Dual Wield"] = 20, ["Eagle Eye"] = 14, ["Explosive Trap"] = 34, ["Eyes of the Beast"] = 14, ["Feed Pet"] = 10, ["Feign Death"] = 30, ["Fire Resistance"] = 20, ["Flare"] = 32, ["Freezing Trap"] = 20, ["Frost Resistance"] = 20, ["Frost Trap"] = 28, ["Great Stamina"] = 10, ["Growl"] = 20, ["Hunter's Mark"] = 6, ["Immolation Trap"] = 16, ["Mail"] = 40, ["Mend Pet"] = 12, ["Mongoose Bite"] = 16, ["Multi-Shot"] = 18, ["Natural Armor"] = 10, ["Nature Resistance"] = 20, ["Parry"] = 8, ["Rapid Fire"] = 26, ["Raptor Strike"] = 8, ["Revive Pet"] = 10, ["Scare Beast"] = 14, ["Scorpid Sting"] = 22, ["Serpent Sting"] = 4, ["Shadow Resistance"] = 20, ["Tame Beast"] = 10, ["Track Beasts"] = 1, ["Track Demons"] = 32, ["Track Dragonkin"] = 50, ["Track Elementals"] = 26, ["Track Giants"] = 40, ["Track Hidden"] = 24, ["Track Humanoids"] = 10, ["Track Undead"] = 18, ["Viper Sting"] = 36, ["Volley"] = 40, ["Wing Clip"] = 12 },
-    MAGE = { ["Amplify Magic"] = 18, ["Arcane Explosion"] = 14, ["Arcane Intellect"] = 1, ["Arcane Missiles"] = 8, ["Blink"] = 20, ["Blizzard"] = 20, ["Cone of Cold"] = 26, ["Conjure Food"] = 6, ["Conjure Mana Agate"] = 28, ["Conjure Mana Citrine"] = 48, ["Conjure Mana Jade"] = 38, ["Conjure Mana Ruby"] = 58, ["Conjure Water"] = 4, ["Counterspell"] = 24, ["Dampen Magic"] = 12, ["Evocation"] = 20, ["Fire Blast"] = 6, ["Fire Ward"] = 20, ["Fireball"] = 6, ["Flamestrike"] = 16, ["Frost Armor"] = 10, ["Frost Nova"] = 10, ["Frost Ward"] = 22, ["Frostbolt"] = 4, ["Frostfire Bolt"] = 40, ["Ice Armor"] = 30, ["Mage Armor"] = 34, ["Mana Shield"] = 20, ["Polymorph"] = 8, ["Portal: Darnassus"] = 50, ["Portal: Ironforge"] = 40, ["Portal: Orgrimmar"] = 40, ["Portal: Stormwind"] = 40, ["Portal: Thunder Bluff"] = 50, ["Portal: Undercity"] = 40, ["Remove Lesser Curse"] = 18, ["Scorch"] = 22, ["Slow Fall"] = 12, ["Teleport: Darnassus"] = 30, ["Teleport: Ironforge"] = 20, ["Teleport: Orgrimmar"] = 20, ["Teleport: Stormwind"] = 20, ["Teleport: Thunder Bluff"] = 30, ["Teleport: Undercity"] = 20 },
-    PALADIN = { ["Blessing of Freedom"] = 18, ["Blessing of Kings"] = 20, ["Blessing of Might"] = 4, ["Blessing of Protection"] = 10, ["Blessing of Sacrifice"] = 46, ["Blessing of Wisdom"] = 14, ["Cleanse"] = 42, ["Concentration Aura"] = 22, ["Consecration"] = 20, ["Devotion Aura"] = 1, ["Divine Intervention"] = 30, ["Divine Protection"] = 6, ["Divine Shield"] = 34, ["Exorcism"] = 20, ["Fire Resistance Aura"] = 36, ["Flash of Light"] = 20, ["Frost Resistance Aura"] = 32, ["Greater Blessing of Kings"] = 60, ["Greater Blessing of Might"] = 52, ["Greater Blessing of Wisdom"] = 54, ["Hammer of Justice"] = 8, ["Hammer of Wrath"] = 44, ["Holy Light"] = 2, ["Holy Wrath"] = 50, ["Judgement"] = 4, ["Lay on Hands"] = 10, ["Parry"] = 8, ["Plate Mail"] = 40, ["Purify"] = 8, ["Redemption"] = 12, ["Retribution Aura"] = 16, ["Righteous Fury"] = 10, ["Seal of Justice"] = 22, ["Seal of Light"] = 30, ["Seal of Righteousness"] = 10, ["Seal of Wisdom"] = 38, ["Seal of the Crusader"] = 6, ["Sense Undead"] = 20, ["Shadow Resistance Aura"] = 28, ["Summon Charger"] = 60, ["Summon Warhorse"] = 40, ["Turn Undead"] = 24 },
-    PRIEST = { ["Abolish Disease"] = 32, ["Cure Disease"] = 14, ["Desperate Prayer"] = 10, ["Devouring Plague"] = 20, ["Dispel Magic"] = 18, ["Divine Spirit"] = 30, ["Elune's Grace"] = 20, ["Fade"] = 8, ["Fear Ward"] = 20, ["Feedback"] = 20, ["Flash Heal"] = 20, ["Greater Heal"] = 40, ["Heal"] = 16, ["Hex of Weakness"] = 10, ["Holy Fire"] = 20, ["Inner Fire"] = 12, ["Lesser Heal"] = 4, ["Levitate"] = 34, ["Mana Burn"] = 24, ["Mind Blast"] = 10, ["Mind Control"] = 30, ["Mind Soothe"] = 20, ["Mind Vision"] = 22, ["Power Word: Fortitude"] = 1, ["Power Word: Shield"] = 6, ["Prayer of Healing"] = 30, ["Prayer of Spirit"] = 60, ["Psychic Scream"] = 14, ["Renew"] = 8, ["Resurrection"] = 10, ["Shackle Undead"] = 20, ["Shadow Protection"] = 30, ["Shadow Word: Pain"] = 4, ["Shadowguard"] = 20, ["Smite"] = 6, ["Starshards"] = 10, ["Touch of Weakness"] = 10 },
-    ROGUE = { ["Ambush"] = 18, ["Backstab"] = 4, ["Blind"] = 34, ["Blinding Powder"] = 34, ["Cheap Shot"] = 26, ["Crippling Poison"] = 20, ["Crippling Poison II"] = 50, ["Deadly Poison"] = 30, ["Deadly Poison II"] = 38, ["Deadly Poison III"] = 46, ["Deadly Poison IV"] = 54, ["Detect Traps"] = 24, ["Disarm Trap"] = 30, ["Distract"] = 22, ["Dual Wield"] = 10, ["Evasion"] = 8, ["Eviscerate"] = 8, ["Expose Armor"] = 14, ["Feint"] = 16, ["Garrote"] = 14, ["Gouge"] = 6, ["Instant Poison II"] = 28, ["Instant Poison III"] = 36, ["Instant Poison IV"] = 44, ["Instant Poison V"] = 52, ["Instant Poison VI"] = 60, ["Kick"] = 12, ["Kidney Shot"] = 30, ["Mind-numbing Poison"] = 24, ["Mind-numbing Poison II"] = 38, ["Mind-numbing Poison III"] = 52, ["Parry"] = 12, ["Pick Lock"] = 16, ["Pick Pocket"] = 4, ["Rupture"] = 20, ["Safe Fall"] = 40, ["Sap"] = 10, ["Sinister Strike"] = 6, ["Slice and Dice"] = 10, ["Sprint"] = 10, ["Stealth"] = 1, ["Vanish"] = 22, ["Wound Poison"] = 32, ["Wound Poison II"] = 40, ["Wound Poison III"] = 48, ["Wound Poison IV"] = 56 },
-    SHAMAN = { ["Ancestral Spirit"] = 12, ["Astral Recall"] = 30, ["Chain Heal"] = 40, ["Chain Lightning"] = 32, ["Cure Disease"] = 22, ["Cure Poison"] = 16, ["Disease Cleansing Totem"] = 38, ["Earth Shock"] = 4, ["Earthbind Totem"] = 6, ["Far Sight"] = 26, ["Fire Nova"] = 12, ["Fire Resistance Totem"] = 28, ["Flame Shock"] = 10, ["Flametongue Totem"] = 28, ["Flametongue Weapon"] = 10, ["Frost Resistance Totem"] = 24, ["Frost Shock"] = 20, ["Frostbrand Weapon"] = 20, ["Ghost Wolf"] = 20, ["Grace of Air Totem"] = 42, ["Grounding Totem"] = 30, ["Healing Stream Totem"] = 20, ["Healing Wave"] = 6, ["Lesser Healing Wave"] = 20, ["Lightning Bolt"] = 8, ["Lightning Shield"] = 8, ["Magma Totem"] = 26, ["Mail"] = 40, ["Mana Spring Totem"] = 26, ["Nature Resistance Totem"] = 30, ["Poison Cleansing Totem"] = 22, ["Purge"] = 12, ["Reincarnation"] = 30, ["Rockbiter Weapon"] = 1, ["Searing Totem"] = 10, ["Sentry Totem"] = 34, ["Stoneclaw Totem"] = 8, ["Stoneskin Totem"] = 3, ["Strength of Earth Totem"] = 10, ["Totemic Projection"] = 22, ["Tremor Totem"] = 18, ["Water Breathing"] = 22, ["Water Walking"] = 28, ["Windfury Totem"] = 32, ["Windfury Weapon"] = 30, ["Windwall Totem"] = 36 },
-    WARLOCK = { ["Banish"] = 28, ["Corruption"] = 4, ["Create Firestone"] = 36, ["Create Firestone (Greater)"] = 46, ["Create Firestone (Lesser)"] = 28, ["Create Firestone (Major)"] = 56, ["Create Healthstone"] = 34, ["Create Healthstone (Greater)"] = 46, ["Create Healthstone (Lesser)"] = 22, ["Create Healthstone (Major)"] = 58, ["Create Healthstone (Minor)"] = 10, ["Create Soulstone"] = 40, ["Create Soulstone (Greater)"] = 50, ["Create Soulstone (Lesser)"] = 30, ["Create Soulstone (Major)"] = 60, ["Create Soulstone (Minor)"] = 18, ["Create Spellstone"] = 36, ["Create Spellstone (Greater)"] = 48, ["Create Spellstone (Major)"] = 60, ["Curse of Agony"] = 8, ["Curse of Doom"] = 60, ["Curse of Recklessness"] = 14, ["Curse of Tongues"] = 26, ["Curse of Weakness"] = 4, ["Death Coil"] = 42, ["Demon Armor"] = 20, ["Demon Skin"] = 10, ["Detect Greater Invisibility"] = 50, ["Detect Invisibility"] = 38, ["Detect Lesser Invisibility"] = 26, ["Drain Life"] = 14, ["Drain Mana"] = 24, ["Drain Soul"] = 10, ["Eye of Kilrogg"] = 22, ["Fear"] = 8, ["Health Funnel"] = 12, ["Hellfire"] = 30, ["Howl of Terror"] = 40, ["Immolate"] = 1, ["Inferno"] = 50, ["Life Tap"] = 6, ["Mark of Chaos"] = 20, ["Rain of Fire"] = 20, ["Ritual of Doom"] = 60, ["Ritual of Summoning"] = 20, ["Searing Pain"] = 18, ["Sense Demons"] = 24, ["Shadow Bolt"] = 6, ["Shadow Ward"] = 32, ["Soul Fire"] = 48, ["Subjugate Demon"] = 30, ["Summon Dreadsteed"] = 60, ["Summon Felhunter"] = 30, ["Summon Felsteed"] = 40, ["Summon Imp"] = 1, ["Summon Succubus"] = 20, ["Summon Voidwalker"] = 10, ["Unending Breath"] = 16 },
-    WARRIOR = { ["Battle Shout"] = 1, ["Berserker Rage"] = 30, ["Berserker Stance"] = 30, ["Bloodrage"] = 10, ["Challenging Shout"] = 26, ["Charge"] = 4, ["Cleave"] = 20, ["Defensive Stance"] = 10, ["Demoralizing Shout"] = 14, ["Disarm"] = 18, ["Dual Wield"] = 20, ["Execute"] = 24, ["Hamstring"] = 8, ["Heroic Strike"] = 8, ["Intercept"] = 30, ["Intimidating Shout"] = 22, ["Mocking Blow"] = 16, ["Overpower"] = 12, ["Parry"] = 6, ["Plate Mail"] = 40, ["Pummel"] = 38, ["Recklessness"] = 50, ["Rend"] = 4, ["Retaliation"] = 20, ["Revenge"] = 14, ["Shield Bash"] = 12, ["Shield Block"] = 16, ["Shield Wall"] = 28, ["Slam"] = 30, ["Sunder Armor"] = 10, ["Taunt"] = 10, ["Thunder Clap"] = 6, ["Victory Rush"] = 20, ["Whirlwind"] = 36 },
+    DRUID = { ["Abolish Poison"] = 26, ["Aquatic Form"] = 16, ["Barkskin"] = 44, ["Bash"] = 14, ["Bear Form"] = 10, ["Cat Form"] = 20, ["Challenging Roar"] = 28, ["Cower"] = 28, ["Cure Poison"] = 14, ["Dash"] = 26, ["Demoralizing Roar"] = 10, ["Dire Bear Form"] = 40, ["Enrage"] = 12, ["Entangling Roots"] = 8, ["Faerie Fire"] = 18, ["Feline Grace"] = 40, ["Ferocious Bite"] = 24, ["Frenzied Regeneration"] = 36, ["Healing Touch"] = 1, ["Hibernate"] = 18, ["Hurricane"] = 40, ["Innervate"] = 40, ["Mark of the Wild"] = 1, ["Maul"] = 10, ["Moonfire"] = 4, ["Nature's Grasp"] = 10, ["Omen of Clarity"] = 20, ["Pounce"] = 36, ["Prowl"] = 20, ["Rake"] = 24, ["Ravage"] = 32, ["Rebirth"] = 20, ["Regrowth"] = 12, ["Rejuvenation"] = 4, ["Remove Curse"] = 24, ["Revive"] = 12, ["Rip"] = 20, ["Shred"] = 20, ["Soothe Animal"] = 22, ["Starfire"] = 20, ["Swipe"] = 16, ["Teleport: Moonglade"] = 10, ["Thorns"] = 6, ["Track Humanoids"] = 32, ["Tranquility"] = 30, ["Travel Form"] = 30, ["Wrath"] = 1, ["Claw"] = 20 },
+    HUNTER = { ["Aimed Shot"] = 20, ["Arcane Resistance"] = 20, ["Arcane Shot"] = 6, ["Aspect of the Beast"] = 30, ["Aspect of the Cheetah"] = 20, ["Aspect of the Hawk"] = 10, ["Aspect of the Monkey"] = 4, ["Aspect of the Pack"] = 40, ["Aspect of the Wild"] = 46, ["Beast Lore"] = 24, ["Call Pet"] = 10, ["Concussive Shot"] = 8, ["Disengage"] = 20, ["Dismiss Pet"] = 10, ["Distracting Shot"] = 12, ["Dual Wield"] = 20, ["Eagle Eye"] = 14, ["Explosive Trap"] = 34, ["Eyes of the Beast"] = 14, ["Feed Pet"] = 10, ["Feign Death"] = 30, ["Fire Resistance"] = 20, ["Flare"] = 32, ["Freezing Trap"] = 20, ["Frost Resistance"] = 20, ["Frost Trap"] = 28, ["Great Stamina"] = 10, ["Growl"] = 20, ["Hunter's Mark"] = 6, ["Immolation Trap"] = 16, ["Mail"] = 40, ["Mend Pet"] = 12, ["Mongoose Bite"] = 16, ["Multi-Shot"] = 18, ["Natural Armor"] = 10, ["Nature Resistance"] = 20, ["Parry"] = 8, ["Rapid Fire"] = 26, ["Raptor Strike"] = 1, ["Revive Pet"] = 10, ["Scare Beast"] = 14, ["Scorpid Sting"] = 22, ["Serpent Sting"] = 4, ["Shadow Resistance"] = 20, ["Tame Beast"] = 10, ["Track Beasts"] = 1, ["Track Demons"] = 32, ["Track Dragonkin"] = 50, ["Track Elementals"] = 26, ["Track Giants"] = 40, ["Track Hidden"] = 24, ["Track Humanoids"] = 10, ["Track Undead"] = 18, ["Viper Sting"] = 36, ["Volley"] = 40, ["Wing Clip"] = 12, ["Tranquilizing Shot"] = 60 },
+    MAGE = { ["Amplify Magic"] = 18, ["Arcane Explosion"] = 14, ["Arcane Intellect"] = 1, ["Arcane Missiles"] = 8, ["Blink"] = 20, ["Blizzard"] = 20, ["Cone of Cold"] = 26, ["Conjure Food"] = 6, ["Conjure Mana Agate"] = 28, ["Conjure Mana Citrine"] = 48, ["Conjure Mana Jade"] = 38, ["Conjure Mana Ruby"] = 58, ["Conjure Water"] = 4, ["Counterspell"] = 24, ["Dampen Magic"] = 12, ["Evocation"] = 20, ["Fire Blast"] = 6, ["Fire Ward"] = 20, ["Fireball"] = 1, ["Flamestrike"] = 16, ["Frost Armor"] = 1, ["Frost Nova"] = 10, ["Frost Ward"] = 22, ["Frostbolt"] = 4, ["Frostfire Bolt"] = 40, ["Ice Armor"] = 30, ["Mage Armor"] = 34, ["Mana Shield"] = 20, ["Polymorph"] = 8, ["Portal: Darnassus"] = 50, ["Portal: Ironforge"] = 40, ["Portal: Orgrimmar"] = 40, ["Portal: Stormwind"] = 40, ["Portal: Thunder Bluff"] = 50, ["Portal: Undercity"] = 40, ["Remove Lesser Curse"] = 18, ["Scorch"] = 22, ["Slow Fall"] = 12, ["Teleport: Darnassus"] = 30, ["Teleport: Ironforge"] = 20, ["Teleport: Orgrimmar"] = 20, ["Teleport: Stormwind"] = 20, ["Teleport: Thunder Bluff"] = 30, ["Teleport: Undercity"] = 20, ["Arcane Brilliance"] = 56, ["Teleport: Dalaran"] = 50 },
+    PALADIN = { ["Blessing of Freedom"] = 18, ["Blessing of Kings"] = 20, ["Blessing of Might"] = 4, ["Blessing of Protection"] = 10, ["Blessing of Sacrifice"] = 46, ["Blessing of Wisdom"] = 14, ["Cleanse"] = 42, ["Concentration Aura"] = 22, ["Consecration"] = 20, ["Devotion Aura"] = 1, ["Divine Intervention"] = 30, ["Divine Protection"] = 6, ["Divine Shield"] = 34, ["Exorcism"] = 20, ["Fire Resistance Aura"] = 36, ["Flash of Light"] = 20, ["Frost Resistance Aura"] = 32, ["Greater Blessing of Kings"] = 60, ["Greater Blessing of Might"] = 52, ["Greater Blessing of Wisdom"] = 54, ["Hammer of Justice"] = 8, ["Hammer of Wrath"] = 44, ["Holy Light"] = 1, ["Holy Wrath"] = 50, ["Judgement"] = 4, ["Lay on Hands"] = 10, ["Parry"] = 8, ["Plate Mail"] = 40, ["Purify"] = 8, ["Redemption"] = 12, ["Retribution Aura"] = 16, ["Righteous Fury"] = 10, ["Seal of Justice"] = 22, ["Seal of Light"] = 30, ["Seal of Righteousness"] = 1, ["Seal of Wisdom"] = 38, ["Seal of the Crusader"] = 6, ["Sense Undead"] = 20, ["Shadow Resistance Aura"] = 28, ["Summon Charger"] = 60, ["Summon Warhorse"] = 40, ["Turn Undead"] = 24, ["Holy Strike"] = 6, ["Seal of Fury"] = 10 },
+    PRIEST = { ["Abolish Disease"] = 32, ["Cure Disease"] = 14, ["Desperate Prayer"] = 10, ["Devouring Plague"] = 20, ["Dispel Magic"] = 18, ["Divine Spirit"] = 30, ["Elune's Grace"] = 20, ["Fade"] = 8, ["Fear Ward"] = 20, ["Feedback"] = 20, ["Flash Heal"] = 20, ["Greater Heal"] = 40, ["Heal"] = 16, ["Hex of Weakness"] = 10, ["Holy Fire"] = 20, ["Inner Fire"] = 12, ["Lesser Heal"] = 1, ["Levitate"] = 34, ["Mana Burn"] = 24, ["Mind Blast"] = 10, ["Mind Control"] = 30, ["Mind Soothe"] = 20, ["Mind Vision"] = 22, ["Power Word: Fortitude"] = 1, ["Power Word: Shield"] = 6, ["Prayer of Healing"] = 30, ["Prayer of Spirit"] = 60, ["Psychic Scream"] = 14, ["Renew"] = 8, ["Resurrection"] = 10, ["Shackle Undead"] = 20, ["Shadow Protection"] = 30, ["Shadow Word: Pain"] = 4, ["Shadowguard"] = 20, ["Smite"] = 1, ["Starshards"] = 10, ["Touch of Weakness"] = 10, ["Lightwell"] = 40, ["Divine Grace"] = 10, ["Chastise"] = 20, ["Confounding Flash"] = 10, ["Contingency Plan"] = 20, ["Dark Sacrifice"] = 20 },
+    ROGUE = { ["Ambush"] = 18, ["Backstab"] = 4, ["Blind"] = 34, ["Blinding Powder"] = 34, ["Cheap Shot"] = 26, ["Crippling Poison"] = 20, ["Crippling Poison II"] = 50, ["Deadly Poison"] = 30, ["Deadly Poison II"] = 38, ["Deadly Poison III"] = 46, ["Deadly Poison IV"] = 54, ["Detect Traps"] = 24, ["Disarm Trap"] = 30, ["Distract"] = 22, ["Dual Wield"] = 10, ["Evasion"] = 8, ["Eviscerate"] = 1, ["Expose Armor"] = 14, ["Feint"] = 16, ["Garrote"] = 14, ["Gouge"] = 6, ["Instant Poison II"] = 28, ["Instant Poison III"] = 36, ["Instant Poison IV"] = 44, ["Instant Poison V"] = 52, ["Instant Poison VI"] = 60, ["Kick"] = 12, ["Kidney Shot"] = 30, ["Mind-numbing Poison"] = 24, ["Mind-numbing Poison II"] = 38, ["Mind-numbing Poison III"] = 52, ["Parry"] = 12, ["Pick Lock"] = 16, ["Pick Pocket"] = 4, ["Rupture"] = 20, ["Safe Fall"] = 40, ["Sap"] = 10, ["Sinister Strike"] = 1, ["Slice and Dice"] = 10, ["Sprint"] = 10, ["Stealth"] = 1, ["Vanish"] = 22, ["Wound Poison"] = 32, ["Wound Poison II"] = 40, ["Wound Poison III"] = 48, ["Wound Poison IV"] = 56, ["Shank"] = 24, ["Instant Poison"] = 20 },
+    SHAMAN = { ["Ancestral Spirit"] = 12, ["Astral Recall"] = 30, ["Chain Heal"] = 40, ["Chain Lightning"] = 32, ["Cure Disease"] = 22, ["Cure Poison"] = 16, ["Disease Cleansing Totem"] = 38, ["Earth Shock"] = 4, ["Earthbind Totem"] = 6, ["Far Sight"] = 26, ["Fire Nova"] = 12, ["Fire Resistance Totem"] = 28, ["Flame Shock"] = 10, ["Flametongue Totem"] = 28, ["Flametongue Weapon"] = 10, ["Frost Resistance Totem"] = 24, ["Frost Shock"] = 20, ["Frostbrand Weapon"] = 20, ["Ghost Wolf"] = 20, ["Grace of Air Totem"] = 42, ["Grounding Totem"] = 30, ["Healing Stream Totem"] = 20, ["Healing Wave"] = 1, ["Lesser Healing Wave"] = 20, ["Lightning Bolt"] = 1, ["Lightning Shield"] = 8, ["Magma Totem"] = 26, ["Mail"] = 40, ["Mana Spring Totem"] = 26, ["Nature Resistance Totem"] = 30, ["Poison Cleansing Totem"] = 22, ["Purge"] = 12, ["Reincarnation"] = 30, ["Rockbiter Weapon"] = 1, ["Searing Totem"] = 10, ["Sentry Totem"] = 34, ["Stoneclaw Totem"] = 8, ["Stoneskin Totem"] = 4, ["Strength of Earth Totem"] = 10, ["Tremor Totem"] = 18, ["Water Breathing"] = 22, ["Water Walking"] = 28, ["Windfury Totem"] = 32, ["Windfury Weapon"] = 30, ["Windwall Totem"] = 36, ["Call of the Elements"] = 20, ["Totemic Recall"] = 20, ["Totemic Call"] = 22, ["Call of the Ancestors"] = 30, ["Call of the Spirits"] = 40 },
+    WARLOCK = { ["Banish"] = 28, ["Corruption"] = 4, ["Create Firestone"] = 36, ["Create Firestone (Greater)"] = 46, ["Create Firestone (Lesser)"] = 28, ["Create Firestone (Major)"] = 56, ["Create Healthstone"] = 34, ["Create Healthstone (Greater)"] = 46, ["Create Healthstone (Lesser)"] = 22, ["Create Healthstone (Major)"] = 58, ["Create Healthstone (Minor)"] = 10, ["Create Soulstone"] = 40, ["Create Soulstone (Greater)"] = 50, ["Create Soulstone (Lesser)"] = 30, ["Create Soulstone (Major)"] = 60, ["Create Soulstone (Minor)"] = 18, ["Create Spellstone"] = 36, ["Create Spellstone (Greater)"] = 48, ["Create Spellstone (Major)"] = 60, ["Curse of Recklessness"] = 14, ["Curse of Tongues"] = 26, ["Curse of Weakness"] = 4, ["Death Coil"] = 42, ["Demon Armor"] = 20, ["Demon Skin"] = 1, ["Detect Invisibility"] = 38, ["Drain Life"] = 14, ["Drain Mana"] = 24, ["Drain Soul"] = 10, ["Eye of Kilrogg"] = 22, ["Fear"] = 8, ["Health Funnel"] = 12, ["Hellfire"] = 30, ["Howl of Terror"] = 40, ["Immolate"] = 1, ["Inferno"] = 50, ["Life Tap"] = 6, ["Rain of Fire"] = 20, ["Ritual of Doom"] = 60, ["Ritual of Summoning"] = 20, ["Searing Pain"] = 18, ["Sense Demons"] = 24, ["Shadow Bolt"] = 1, ["Shadow Ward"] = 32, ["Soul Fire"] = 48, ["Subjugate Demon"] = 30, ["Summon Dreadsteed"] = 60, ["Summon Felhunter"] = 30, ["Summon Felsteed"] = 40, ["Summon Imp"] = 1, ["Summon Succubus"] = 20, ["Summon Voidwalker"] = 10, ["Unending Breath"] = 16, ["Bane of Agony"] = 8, ["Bane of Doom"] = 60, ["Curse of the Elements"] = 20 },
+    WARRIOR = { ["Battle Shout"] = 1, ["Berserker Rage"] = 30, ["Berserker Stance"] = 30, ["Bloodrage"] = 10, ["Challenging Shout"] = 26, ["Charge"] = 4, ["Cleave"] = 20, ["Defensive Stance"] = 10, ["Demoralizing Shout"] = 14, ["Disarm"] = 18, ["Dual Wield"] = 20, ["Execute"] = 24, ["Hamstring"] = 8, ["Heroic Strike"] = 1, ["Intercept"] = 30, ["Intimidating Shout"] = 22, ["Mocking Blow"] = 16, ["Overpower"] = 12, ["Parry"] = 6, ["Plate Mail"] = 40, ["Pummel"] = 38, ["Recklessness"] = 50, ["Rend"] = 4, ["Retaliation"] = 20, ["Revenge"] = 14, ["Shield Bash"] = 12, ["Shield Block"] = 16, ["Shield Wall"] = 28, ["Slam"] = 20, ["Sunder Armor"] = 10, ["Taunt"] = 10, ["Thunder Clap"] = 6, ["Victory Rush"] = 20, ["Whirlwind"] = 36 },
   },
 }
 R.CATS = {
@@ -632,4 +614,4 @@ do
 end
 
 ns.Mark("Keys/KeyRoles")
-AzerothMentor5NS.disk = "5.0.834"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.835"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -186,7 +186,7 @@ local GLOSS = {
   { "dodge", "Dodge: the chance to avoid a melee hit completely." },
   { "parry", "Parry: the chance to deflect a melee hit completely." },
   { "haste", "Haste: makes you cast and attack faster." },
-  { "shadow damage", "Shadow damage: damage from shadow spells such as Shadow Bolt, Corruption and Curse of Agony." },
+  { "shadow damage", "Shadow damage: damage from shadow spells such as Shadow Bolt, Corruption and Bane of Agony." },
   { "fire damage", "Fire damage: damage from fire spells such as Immolate and Searing Pain." },
   { "damage over time", "Damage over time (DoT): damage that ticks on the enemy for a while after you cast it." },
   { "health funnel", "Health Funnel: you give some of your own health to heal your demon." },

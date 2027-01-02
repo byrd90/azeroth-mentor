@@ -1,9 +1,6 @@
 -- NextPress 2.0.0 - default rotations and defensives for WOW FOREVER (1.60.x). Loaded only on Forever (rule 1).
--- Sources (checked Nov 2026): mmonster.co Forever Rotation Trainer (level 20 and 60 priorities with Forever costs and
--- cooldowns), metabot.gg / Blizzard class deep-dive summaries for new Forever abilities (Victory Rush baseline,
--- Spearing Strike, Holy Strike, Seal of Fury, Mutilate, Venom, Arcane Blast, Arcane Wrath, Ice Lance, Lava Burst,
--- Bane of Agony, Wrack, Incinerate, Primal Bite, Shifting Power ...). Level 60 was not playable in the beta, so the
--- level-60 parts are pre-launch theory: edit them in Options > Rotation once live logs settle.
+-- Gone over in January 2027 (5.0.835) for the live game at level 60: the order of every damage list against a published simulator's priorities for all specs (after the December 4-7
+-- tuning), every spell name and level against the live spell books. Rows a guide and your own fights disagree on stay editable in Options > Rotation.
 -- HOW IT WORKS ON FOREVER: Forever runs the modern client with Midnight's hidden combat values and no Blizzard rotation
 -- assistant. Cooldowns and "usable" are readable; auras, health and some resources are not in combat. So buffs and
 -- DoTs use timers from your own casts (dur / refresh), procs use the button glow, Execute-style buttons use "usable".
@@ -11,7 +8,7 @@
 local ns = AzerothMentor5NS
 local NP = ns.NP
 NP:ForVersion("FOREVER", function(D)
-  NP.dataSource = "mmonster.co Forever Rotation Trainer (level 20/60, pre-launch for 60) + Forever class change notes"
+  NP.dataSource = "WoW Forever, level 60 (gone over January 2027, after the December class tuning)"
   local function S(s, x) local t = x or {}; t.spell = s; return t end
   local function C(s, x) local t = x or {}; t.spell = s; t.cd = true; return t end
   local HS = { item = { 19013, 19012, 9421, 19011, 19010, 5510, 19009, 19008, 5509, 19007, 19006, 5511, 19005, 19004, 5512 }, tier = "e", note = "Healthstone" }
@@ -27,13 +24,13 @@ NP:ForVersion("FOREVER", function(D)
       { key = "fury", name = "Fury", role = "DPS", test = "Bloodthirst", rules = {
         S("Charge", { combat = false, tooClose = { "Rend", "Hamstring", "Sunder Armor" } }),
         S("Battle Shout", { buff = "Battle Shout", dur = 180, refresh = 10 }), S("Bloodrage", { pbelow = { "RAGE", 30 } }), C("Death Wish"),
-        C("Recklessness", { exec = 20 }), S("Whirlwind", { aoe = true }), S("Execute", { react = true }), S("Victory Rush", { react = true }), S("Bloodthirst"), S("Whirlwind"),
+        C("Recklessness", { exec = 20 }), S("Whirlwind", { aoe = true }), S("Execute", { react = true }), S("Victory Rush", { react = true }), S("Bloodthirst"), C("Reckless Swings"), S("Whirlwind"), S("Slam", { spare = { "RAGE", 40 } }),
         S("Cleave", { aoe = true, spare = { "RAGE", 40 } }), S("Heroic Strike", { spare = { "RAGE", 20 }, notKnown = "Execute" }), S("Heroic Strike", { spare = { "RAGE", 30 }, maxLevel = 39 }), S("Heroic Strike", { spare = { "RAGE", 50 } }) } },
       { key = "arms", name = "Arms", role = "DPS", test = "Mortal Strike", rules = {
         S("Charge", { combat = false, tooClose = { "Rend", "Hamstring", "Sunder Armor" } }),
         S("Battle Shout", { buff = "Battle Shout", dur = 180, refresh = 10 }), S("Bloodrage", { pbelow = { "RAGE", 30 } }), C("Sweeping Strikes", { aoe = true }),
-        S("Overpower", { react = true }), S("Whirlwind", { aoe = true }), S("Victory Rush", { react = true }), S("Execute", { react = true }), S("Mortal Strike"), S("Rend", { debuff = "Rend", dur = 21, refresh = 2, tAbove = 25 }),
-        S("Spearing Strike"), S("Slam"), S("Cleave", { aoe = true, spare = { "RAGE", 30 } }), S("Heroic Strike", { spare = { "RAGE", 20 }, notKnown = "Execute" }), S("Heroic Strike", { spare = { "RAGE", 30 }, maxLevel = 39 }), S("Heroic Strike", { spare = { "RAGE", 50 } }) } },
+        S("Whirlwind", { aoe = true }), S("Victory Rush", { react = true }), S("Execute", { react = true }), S("Mortal Strike"), S("Overpower", { react = true }), S("Rend", { debuff = "Rend", dur = 21, refresh = 2, tAbove = 25 }),
+        S("Whirlwind", { spare = { "RAGE", 50 } }), S("Slam", { pmin = { "RAGE", 30 } }), S("Spearing Strike"), S("Cleave", { aoe = true, spare = { "RAGE", 30 } }), S("Heroic Strike", { spare = { "RAGE", 20 }, notKnown = "Execute" }), S("Heroic Strike", { spare = { "RAGE", 30 }, maxLevel = 39 }), S("Heroic Strike", { spare = { "RAGE", 50 } }) } },
       { key = "level", name = "Leveling", role = "DPS", rules = {
         S("Charge", { combat = false, tooClose = { "Rend", "Hamstring", "Sunder Armor" } }),
         S("Battle Shout", { buff = "Battle Shout", dur = 180, refresh = 10 }), S("Bloodrage", { pbelow = { "RAGE", 20 } }), S("Victory Rush", { react = true }),
@@ -50,14 +47,14 @@ NP:ForVersion("FOREVER", function(D)
         S("Holy Shock", { heal = 80 }), S("Holy Light", { heal = 50 }), S("Flash of Light", { heal = 85 }), S("Judgement"), S("Holy Strike") } },
       { key = "prot", name = "Protection", role = "TANK", test = "Holy Shield", rules = {
         S("Righteous Fury", { buff = "Righteous Fury", dur = 1800, refresh = 60, combat = false }), S("Seal of Fury", { buff = "Seal of Fury", dur = 30, refresh = 0 }),
-        S("Judgement"), S("Consecration", { manaAbove = 30 }), S("Holy Shock"), S("Holy Shield", { buff = "Holy Shield", dur = 10, refresh = 1 }), S("Holy Strike"),
+        S("Holy Shield", { buff = "Holy Shield", dur = 10, refresh = 1 }), S("Consecration", { aoe = true, manaAbove = 30 }), S("Hammer of the Righteous"), S("Holy Strike"), S("Judgement"), S("Consecration", { manaAbove = 30 }), S("Holy Shock"),
         S("Exorcism", { needTalent = EXO, manaAbove = 20 }), S("Exorcism", { creature = { "Undead", "Demon" }, manaAbove = 20 }) } },
       { key = "ret", name = "Retribution", role = "DPS", rules = {
         S("Retribution Aura", { buff = "Retribution Aura", dur = 99999, refresh = 0 }), S("Devotion Aura", { buff = "Devotion Aura", dur = 99999, refresh = 0, notKnown = "Retribution Aura" }),
         S("Blessing of Might", { buff = "Blessing of Might", dur = 3600, refresh = 60, combat = false }),
         S("Seal of Command", { buff = "Seal of Command", dur = 30, refresh = 0 }),
         S("Seal of Righteousness", { buff = "Seal of Righteousness", dur = 30, refresh = 0, notKnown = "Seal of Command" }),
-        S("Judgement", { manaAbove = 40, maxLevel = 39 }), S("Judgement", { minLevel = 40 }), S("Hammer of Wrath", { react = true }), S("Holy Strike"), S("Consecration", { aoe = true, manaAbove = 20 }),
+        S("Hammer of Wrath", { react = true }), S("Holy Strike"), S("Judgement", { manaAbove = 40, maxLevel = 39 }), S("Judgement", { minLevel = 40 }), S("Consecration", { aoe = true, manaAbove = 20 }),
         S("Exorcism", { needTalent = EXO, manaAbove = 20 }), S("Exorcism", { creature = { "Undead", "Demon" }, manaAbove = 10 }), S("Consecration", { manaAbove = 60 }) } },
     },
     defensives = { S("Divine Shield", { tier = "e" }), S("Lay on Hands", { tier = "e" }), S("Divine Protection", { tier = "e" }), POT, HS,
@@ -74,12 +71,12 @@ NP:ForVersion("FOREVER", function(D)
         S("Call Pet", { self = true, pet = false, combat = false }), S("Aspect of the Monkey", { buff = "Aspect of the Monkey", dur = 99999, refresh = 0, notKnown = "Aspect of the Hawk" }),
         S("Aspect of the Hawk", { buff = "Aspect of the Hawk", dur = 3600, refresh = 0 }), S("Hunter's Mark", { debuff = "Hunter's Mark", dur = 120, refresh = 0 }),
         S("Serpent Sting", { debuff = "Serpent Sting", dur = 15, refresh = 2, tAbove = 30 }), C("Rapid Fire"), S("Mongoose Bite", { react = true }), S("Raptor Strike"), S("Volley", { aoe = true, packMin = 4, manaAbove = 30 }), S("Multi-Shot", { aoe = true }), S("Aimed Shot"), S("Sniper Shot"),
-        S("Summon Hawk"), S("Arcane Shot"), S("Multi-Shot", { manaAbove = 40 }) } },
+        S("Summon Hawk"), S("Arcane Shot", { manaAbove = 20 }), S("Multi-Shot", { manaAbove = 40 }) } },
       { key = "bm", name = "Beast Mastery", role = "DPS", rules = {
         S("Call Pet", { self = true, pet = false, combat = false }), S("Aspect of the Monkey", { buff = "Aspect of the Monkey", dur = 99999, refresh = 0, notKnown = "Aspect of the Hawk" }),
         S("Aspect of the Hawk", { buff = "Aspect of the Hawk", dur = 3600, refresh = 0 }), S("Hunter's Mark", { debuff = "Hunter's Mark", dur = 120, refresh = 0 }),
         S("Serpent Sting", { debuff = "Serpent Sting", dur = 15, refresh = 2, tAbove = 30 }), C("Bestial Wrath"), C("Rapid Fire"), S("Mongoose Bite", { react = true }), S("Raptor Strike"), S("Volley", { aoe = true, packMin = 4, manaAbove = 30 }), S("Multi-Shot", { aoe = true }),
-        S("Summon Hawk"), S("Arcane Shot"), S("Aimed Shot"), S("Multi-Shot", { manaAbove = 40 }) } },
+        S("Summon Hawk"), S("Multi-Shot", { manaAbove = 40 }), S("Arcane Shot", { manaAbove = 20 }), S("Aimed Shot") } },
     },
     defensives = { S("Feign Death", { tier = "e" }), S("Deterrence", { tier = "e" }), POT, HS },
   }
@@ -89,11 +86,11 @@ NP:ForVersion("FOREVER", function(D)
         S("Slice and Dice", { buff = "Slice and Dice", dur = 15, refresh = 2, cpMin = 1 }), C("Cold Blood"), S("Shank", { cpMax = 4 }),
         S("Eviscerate", { cpMin = 5 }), S("Eviscerate", { cpMin = 3, needKnown = "Mutilate" }), S("Eviscerate", { cpMin = 3, maxLevel = 29 }), S("Mutilate", { cpMax = 3 }), S("Sinister Strike", { cpMax = 4, notKnown = "Mutilate" }) } },
       { key = "sub", name = "Subtlety", role = "DPS", test = "Premeditation", rules = {
-        C("Premeditation"), S("Ambush", { react = true, behind = true }), S("Rupture", { debuff = "Rupture", dur = 16, refresh = 2, cpMin = 5, tAbove = 30 }),
-        S("Hemorrhage", { debuff = "Hemorrhage", dur = 15, refresh = 2 }), S("Eviscerate", { cpMin = 5 }), S("Eviscerate", { cpMin = 3, maxLevel = 29 }), S("Backstab", { cpMax = 4, behind = true }),
+        C("Premeditation"), S("Ambush", { react = true, behind = true }), S("Slice and Dice", { buff = "Slice and Dice", dur = 15, refresh = 2, cpMin = 1 }), S("Rupture", { debuff = "Rupture", dur = 16, refresh = 2, cpMin = 5, tAbove = 30 }),
+        S("Ghostly Strike", { cpMax = 4 }), S("Shank"), S("Hemorrhage", { debuff = "Hemorrhage", dur = 15, refresh = 2 }), S("Eviscerate", { cpMin = 5 }), S("Eviscerate", { cpMin = 3, maxLevel = 29 }), S("Backstab", { cpMax = 4, behind = true }),
         S("Hemorrhage", { cpMax = 4 }) } },
       { key = "combat", name = "Combat / leveling", role = "DPS", rules = {
-        S("Slice and Dice", { buff = "Slice and Dice", dur = 15, refresh = 2, cpMin = 1 }), C("Adrenaline Rush"), C("Blade Flurry"), S("Riposte", { react = true }),
+        S("Slice and Dice", { buff = "Slice and Dice", dur = 15, refresh = 2, cpMin = 1 }), C("Adrenaline Rush"), C("Blade Flurry"), S("Riposte", { react = true }), S("Shank"),
         S("Eviscerate", { cpMin = 5 }), S("Eviscerate", { cpMin = 3, maxLevel = 29 }),
         S("Backstab", { cpMax = 4, behind = true, off = true, note = "dagger, from behind" }), S("Sinister Strike", { cpMax = 4 }) } },
     },
@@ -122,8 +119,8 @@ NP:ForVersion("FOREVER", function(D)
     specs = {
       { key = "enh", name = "Enhancement", role = "DPS", test = "Stormstrike", rules = {
         S("Lightning Shield", { buff = "Lightning Shield", dur = 600, refresh = 30 }), S("Windfury Weapon", { imbue = true, combat = false }), C("Rage of the Farseer"),
-        S("Lightning Bolt", { proc = true, note = "Maelstrom x5" }), S("Fire Nova", { aoe = true, manaAbove = 30 }), S("Stormstrike"), S("Flame Shock", { debuff = "Flame Shock", dur = 12, refresh = 1, manaAbove = 30 }),
-        S("Earth Shock", { manaAbove = 30 }), S("Chain Lightning", { aoe = true, proc = true }), S("Fire Nova", { manaAbove = 60 }), S("Lightning Bolt", { notKnown = "Stormstrike" }) } },
+        S("Fire Nova", { aoe = true, manaAbove = 30 }), S("Stormstrike"), S("Lightning Bolt", { proc = true, note = "Maelstrom x5" }), S("Earth Shock", { manaAbove = 30 }), S("Flame Shock", { debuff = "Flame Shock", dur = 12, refresh = 1, manaAbove = 30 }),
+        S("Chain Lightning", { aoe = true, proc = true }), S("Fire Nova", { manaAbove = 60 }), S("Lightning Bolt", { notKnown = "Stormstrike" }) } },
       { key = "ele", name = "Elemental", role = "DPS", test = "Lightning Mastery", rules = {   -- 4.6.197: Elemental Mastery is called Lightning Mastery on Forever
         S("Lightning Shield", { buff = "Lightning Shield", dur = 600, refresh = 30 }), C("Lightning Mastery"), S("Flame Shock", { debuff = "Flame Shock", dur = 12, refresh = 1 }),
         S("Chain Lightning", { aoe = true }), S("Fire Nova", { aoe = true }), S("Chain Lightning", { manaAbove = 60 }), S("Lightning Bolt") } },   -- 5.0.0-beta404: Lava Burst is not on Forever
@@ -159,31 +156,29 @@ NP:ForVersion("FOREVER", function(D)
   D.WARLOCK = {
     specs = {
       { key = "destro", name = "Destruction", role = "DPS", test = "Conflagrate", rules = {
-        S("Summon Felguard", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Felhunter", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Succubus", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Voidwalker", { self = true, pet = false, combat = false }), S("Summon Imp", { self = true, pet = false, combat = false }),
+        S("Summon Felhunter", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Succubus", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Voidwalker", { self = true, pet = false, combat = false }), S("Summon Imp", { self = true, pet = false, combat = false }),
         S("Demon Armor", { buff = "Demon Armor", dur = 1800, refresh = 30, combat = false }), S("Demon Skin", { buff = "Demon Skin", dur = 1800, refresh = 30, combat = false, notKnown = "Demon Armor" }), S("Life Tap", { combat = false, manaBelow = 60, hpAbove = 70 }),
         S("Rain of Fire", { aoe = true, manaAbove = 20 }), S("Hellfire", { aoe = true, manaAbove = 40, note = "costs you health; stand next to them" }), S("Immolate", { debuff = "Immolate", dur = 15, refresh = 2, tAbove = 25 }),
-        S("Corruption", { debuff = "Corruption", dur = 18, refresh = 1, tAbove = 25 }), S("Bane of Agony", { debuff = "Bane of Agony", dur = 24, refresh = 1, tAbove = 30 }), S("Curse of Agony", { debuff = "Curse of Agony", dur = 24, refresh = 1, tAbove = 30, notKnown = "Bane of Agony" }),
-        S("Conflagrate", { need = "Immolate" }), S("Shadowburn", { exec = 20 }), S("Drain Soul", { exec = 25, shardsBelow = 5, execBlind = 9, execBlindSpell = "Corruption" }), S("Life Tap", { manaBelow = 25, hpAbove = 50 }),
+        S("Corruption", { debuff = "Corruption", dur = 18, refresh = 1, tAbove = 25 }), S("Bane of Agony", { debuff = "Bane of Agony", dur = 24, refresh = 1, tAbove = 30 }), 
+        S("Conflagrate", { need = "Immolate", late = 5, note = "it uses up Immolate: press it near the end, then put Immolate back" }), S("Conflagrate", { need = "Immolate", exec = 20 }), S("Shadowburn", { exec = 20 }), S("Drain Soul", { exec = 25, shardsBelow = 5, execBlind = 9, execBlindSpell = "Corruption" }), S("Life Tap", { manaBelow = 25, hpAbove = 50 }),
         S("Shadow Bolt", { needBuff = "Shadow and Flame" }), S("Incinerate", { need = "Immolate" }), S("Shoot", { maxLevel = 39 }), S("Shadow Bolt"), S("Shoot", { manaBelow = 8 }) } },
       { key = "affli", name = "Affliction", role = "DPS", test = "Siphon Life", rules = {
-        S("Summon Felguard", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Felhunter", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Succubus", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Voidwalker", { self = true, pet = false, combat = false }), S("Summon Imp", { self = true, pet = false, combat = false }),
+        S("Summon Felhunter", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Succubus", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Voidwalker", { self = true, pet = false, combat = false }), S("Summon Imp", { self = true, pet = false, combat = false }),
         S("Demon Armor", { buff = "Demon Armor", dur = 1800, refresh = 30, combat = false }), S("Demon Skin", { buff = "Demon Skin", dur = 1800, refresh = 30, combat = false, notKnown = "Demon Armor" }),
         S("Life Tap", { combat = false, manaBelow = 60, hpAbove = 70 }),   -- 5.0.187: between pulls your mana and health are readable, so this one is reliable (in a fight both are hidden and the Life Tap row can rarely pass); Demonology already had it
         S("Shadow Bolt", { proc = true, note = "Shadow Trance" }),
            -- 5.0.187: the Warlock lists had no AoE row at all; the recordings show 40 Rain of Fire casts the icon never offered (AoE mode only)
         S("Rain of Fire", { aoe = true, manaAbove = 20 }), S("Hellfire", { aoe = true, manaAbove = 40, note = "costs you health; stand next to them" }), 
-        S("Corruption", { debuff = "Corruption", dur = 18, refresh = 1, tAbove = 20 }), S("Bane of Agony", { debuff = "Bane of Agony", dur = 24, refresh = 1, tAbove = 25 }),
-        S("Curse of Agony", { debuff = "Curse of Agony", dur = 24, refresh = 1, tAbove = 25, notKnown = "Bane of Agony" }),
+        S("Corruption", { debuff = "Corruption", dur = 18, refresh = 1, tAbove = 20 }), S("Amplify Curse", { cd = true, before = "Bane of Agony", tAbove = 40, note = "the next Bane of Agony is much stronger" }), S("Bane of Agony", { debuff = "Bane of Agony", dur = 24, refresh = 1, tAbove = 25 }), 
         S("Immolate", { debuff = "Immolate", dur = 15, refresh = 2, tAbove = 30 }), S("Siphon Life", { debuff = "Siphon Life", dur = 30, refresh = 1, tAbove = 25 }), S("Wrack", { need = "Corruption" }),
         S("Drain Soul", { exec = 25, shardsBelow = 5, execBlind = 9, execBlindSpell = "Corruption" }), S("Life Tap", { manaBelow = 25, hpAbove = 50 }), S("Drain Life", { hpBelow = 50 }), S("Shoot", { maxLevel = 39 }), S("Shadow Bolt"), S("Shoot", { manaBelow = 8 }) } },
       { key = "demo", name = "Demonology / leveling", role = "DPS", rules = {
-        S("Summon Felguard", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Felhunter", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Succubus", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Voidwalker", { self = true, pet = false, combat = false }), S("Summon Imp", { self = true, pet = false, combat = false }),
+        S("Summon Felhunter", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Succubus", { self = true, pet = false, combat = false, chosenOnly = true }), S("Summon Voidwalker", { self = true, pet = false, combat = false }), S("Summon Imp", { self = true, pet = false, combat = false }),
         S("Demon Armor", { buff = "Demon Armor", dur = 1800, refresh = 30, combat = false }), S("Demon Skin", { buff = "Demon Skin", dur = 1800, refresh = 30, combat = false, notKnown = "Demon Armor" }),
         S("Life Tap", { combat = false, manaBelow = 60, hpAbove = 70 }), S("Rain of Fire", { aoe = true, manaAbove = 20 }), S("Hellfire", { aoe = true, manaAbove = 40, note = "costs you health; stand next to them" }), 
         -- 5.0.684: the two Demonology talents the simulators (wowsims) build this list on; each row stays silent without its talent
         S("Soul Fire", { proc = true, note = "Decimation" }), S("Searing Pain", { debuff = "Demonic Brand", dur = 10, refresh = 2.5, needTalent = 1293695, note = "Demonic Brand: your demon hits harder" }),
-        S("Corruption", { debuff = "Corruption", dur = 18, refresh = 1, tAbove = 20 }), S("Bane of Agony", { debuff = "Bane of Agony", dur = 24, refresh = 1, tAbove = 25 }),
-        S("Curse of Agony", { debuff = "Curse of Agony", dur = 24, refresh = 1, tAbove = 25, notKnown = "Bane of Agony" }),
+        S("Corruption", { debuff = "Corruption", dur = 18, refresh = 1, tAbove = 20 }), S("Bane of Agony", { debuff = "Bane of Agony", dur = 24, refresh = 1, tAbove = 25 }), 
         S("Immolate", { debuff = "Immolate", dur = 15, refresh = 2, tAbove = 30 }), S("Drain Soul", { exec = 25, shardsBelow = 5, execBlind = 9, execBlindSpell = "Corruption" }), S("Life Tap", { manaBelow = 25, hpAbove = 50 }), S("Drain Life", { hpBelow = 45 }),
         S("Shoot", { maxLevel = 39 }), S("Shadow Bolt"), S("Shoot", { manaBelow = 8 }) } },
     },
@@ -200,18 +195,18 @@ NP:ForVersion("FOREVER", function(D)
         S("Enrage", { combat = true, pbelow = { "RAGE", 15 } }), S("Swipe", { aoe = true, notKnown = "Lacerate" }), S("Primal Bite"), S("Lacerate"), S("Demoralizing Roar", { debuff = "Demoralizing Roar", dur = 30, refresh = 3 }),
         S("Swipe", { aoe = true }), S("Maul", { pmin = { "RAGE", 15 } }), S("Swipe", { spare = { "RAGE", 60 } }) } },
       { key = "resto", name = "Restoration", role = "HEALER", test = "Swiftmend", noForm = true, rules = {
-        S("Rejuvenation", { heal = 95, hot = "Rejuvenation", dur = 12 }), S("Swiftmend", { heal = 55 }), S("Regrowth", { heal = 60 }), S("Healing Touch", { heal = 45 }),
-        S("Wild Growth", { aoe = true, heal = 85 }), S("Moonfire", { debuff = "Moonfire", dur = 12, refresh = 1 }), S("Wrath") } },
+        S("Wild Growth", { aoe = true, heal = 85 }), S("Rejuvenation", { heal = 95, hot = "Rejuvenation", dur = 12 }), S("Swiftmend", { heal = 55 }), S("Regrowth", { heal = 60 }), S("Healing Touch", { heal = 45 }),
+        S("Moonfire", { debuff = "Moonfire", dur = 12, refresh = 1 }), S("Wrath") } },
       { key = "balance", name = "Balance / caster", role = "DPS", noForm = true, rules = {
         S("Mark of the Wild", { buff = "Mark of the Wild", dur = 3600, refresh = 60, combat = false }), S("Thorns", { buff = "Thorns", dur = 600, refresh = 30, combat = false }), S("Moonkin Form", { buff = "Moonkin Form", dur = 99999, refresh = 0 }),
         S("Moonfire", { debuff = "Moonfire", dur = 12, refresh = 1, tAbove = 20 }), S("Insect Swarm", { debuff = "Insect Swarm", dur = 12, refresh = 1, tAbove = 20 }),
-        S("Hurricane", { aoe = true, packMin = 4, manaAbove = 30 }), S("Starfire", { proc = true, note = "Eclipse" }), S("Wrath"), S("Starfire", { notKnown = "Wrath" }) } },
+        S("Hurricane", { aoe = true, packMin = 4, manaAbove = 30 }), S("Starfire", { proc = true, note = "Eclipse" }), S("Starfire", { minLevel = 60, manaAbove = 25 }), S("Wrath"), S("Starfire", { notKnown = "Wrath" }) } },
     },
     defensives = { S("Barkskin", { tier = "e" }), S("Frenzied Regeneration", { tier = "e" }), POT, HS, S("Regrowth", { tier = "h" }), S("Rejuvenation", { tier = "h" }) },
   }
 
   -- Healing helper lists (healers and off-healers; spells not learned yet are skipped). Tiers: e emergency, b big, s top-off.
-  -- Forever adds Penance, Binding Heal, Prayer of Mending, Riptide, Wild Growth and a 10 s Holy Shock (mmonster / Forever notes).
+  -- Forever adds Penance, Prayer of Mending, Riptide, Wild Growth and a 10 s Holy Shock (mmonster / Forever notes).
   local function HR(s, t, x) local r = x or {}; r.spell = s; r.tier = t; return r end
   D.PRIEST.heals = { HR("Power Word: Shield", "e", { noTargetDebuff = "Weakened Soul" }), HR("Penance", "e"), HR("Flash Heal", "e"),
     HR("Greater Heal", "b"), HR("Heal", "b", { notKnown = "Greater Heal" }), HR("Lesser Heal", "b", { notKnown = "Heal" }), HR("Flash Heal", "b"),
@@ -231,13 +226,13 @@ NP:ForVersion("FOREVER", function(D)
   local function M(s, x) local t = x or {}; t.spell = s; t.tier = "m"; t.manaBelow = t.manaBelow or 15; return t end
   local function MP() local t = {}; for k, v in pairs(MANA) do t[k] = v end return t end
   D.WARRIOR.pro   = { P("Shield Wall"), P("Intimidating Shout"), P("Demoralizing Shout"), P("Last Stand") }
-  D.PALADIN.pro   = { P("Divine Protection"), P("Hammer of Justice"), P("Blessing of Protection"), M("Divine Plea"), MP() }
+  D.PALADIN.pro   = { P("Divine Protection"), P("Hammer of Justice"), P("Blessing of Protection"), MP() }
   D.HUNTER.pro    = { P("Deterrence"), P("Frost Trap"), P("Feign Death"), MP() }
   D.ROGUE.pro     = { P("Evasion"), P("Blind"), P("Vanish") }
   D.PRIEST.pro    = { P("Power Word: Shield", { noSelfDebuff = "Weakened Soul" }), P("Psychic Scream"), P("Fade"), MP() }
   D.SHAMAN.pro    = { P("Stoneclaw Totem"), P("Earthbind Totem"), P("Healing Wave"), MP() }
   D.MAGE.pro      = { P("Ice Barrier"), P("Frost Nova"), P("Mana Shield"), M("Evocation", { manaBelow = 10 }), MP() }
-  D.WARLOCK.pro   = { P("Howl of Terror"), P("Death Coil"), M("Life Tap", { manaBelow = 15, hpAbove = 70 }), M("Dark Pact", { manaBelow = 10 }), MP() }
+  D.WARLOCK.pro   = { P("Howl of Terror"), P("Death Coil"), M("Life Tap", { manaBelow = 15, hpAbove = 70 }), MP() }
   D.DRUID.pro     = { P("Barkskin"), P("Entangling Roots"), P("Nature's Grasp"), M("Innervate", { manaBelow = 15 }), MP() }
 end)
 ns.Mark("NextPress/Data_Forever")

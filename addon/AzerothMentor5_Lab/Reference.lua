@@ -15,25 +15,25 @@ local CAT = { u = "upkeep", p = "proc", b = "burst", f = "filler", g = "gate" }
 -- "Spell:c" in priority order. Keys are the spec keys of NextPress/Data_Forever.lua.
 local DATA = {
   WARRIOR = {
-    arms = "Battle Shout:u, Sweeping Strikes:b, Execute:p, Rend:u, Mortal Strike:f, Overpower:p, Spearing Strike:f, Slam:f, Victory Rush:p, Heroic Strike:g",
-    fury = "Battle Shout:u, Death Wish:b, Recklessness:b, Execute:p, Bloodthirst:f, Whirlwind:f, Victory Rush:p, Cleave:g, Heroic Strike:g",
+    arms = "Battle Shout:u, Sweeping Strikes:b, Victory Rush:p, Execute:p, Mortal Strike:f, Overpower:p, Rend:u, Slam:f, Spearing Strike:f, Heroic Strike:g",
+    fury = "Battle Shout:u, Death Wish:b, Recklessness:b, Execute:p, Victory Rush:p, Bloodthirst:f, Reckless Swings:b, Whirlwind:f, Cleave:g, Heroic Strike:g",
     prot = "Shield Block:u, Thunder Clap:u, Shield Slam:f, Revenge:p, Demoralizing Shout:u, Sunder Armor:u, Heroic Strike:g, Battle Shout:u",
     level = "Battle Shout:u, Victory Rush:p, Execute:p, Overpower:p, Rend:u, Slam:f, Heroic Strike:g",
   },
   PALADIN = {
-    ret = "Seal of Command:u, Seal of Righteousness:u, Judgement:f, Holy Strike:f, Hammer of Wrath:p, Consecration:g, Exorcism:f",
-    prot = "Righteous Fury:u, Seal of Fury:u, Holy Shield:u, Judgement:f, Holy Strike:f, Consecration:g",
+    ret = "Seal of Command:u, Seal of Righteousness:u, Hammer of Wrath:p, Holy Strike:f, Judgement:f, Consecration:g, Exorcism:f",
+    prot = "Righteous Fury:u, Seal of Fury:u, Holy Shield:u, Hammer of the Righteous:f, Holy Strike:f, Judgement:f, Consecration:g",
     holy = "Holy Shock:f, Holy Light:f, Flash of Light:f, Judgement:f, Holy Strike:f",
   },
   HUNTER = {
-    bm = "Aspect of the Hawk:u, Hunter's Mark:u, Serpent Sting:u, Bestial Wrath:b, Aimed Shot:f, Summon Hawk:f, Arcane Shot:f, Mongoose Bite:p, Raptor Strike:f",
-    mm = "Aspect of the Hawk:u, Hunter's Mark:u, Serpent Sting:u, Aimed Shot:f, Sniper Shot:f, Arcane Shot:f",
+    bm = "Aspect of the Hawk:u, Hunter's Mark:u, Serpent Sting:u, Bestial Wrath:b, Mongoose Bite:p, Raptor Strike:f, Summon Hawk:f, Multi-Shot:g, Arcane Shot:g, Aimed Shot:f",
+    mm = "Aspect of the Hawk:u, Hunter's Mark:u, Serpent Sting:u, Aimed Shot:f, Sniper Shot:f, Arcane Shot:g",
     surv = "Aspect of the Hawk:u, Mongoose Bite:p, Counterattack:p, Strider Kick:f, Serpent Sting:u, Raptor Strike:f",
   },
   ROGUE = {
-    combat = "Slice and Dice:u, Adrenaline Rush:b, Blade Flurry:b, Riposte:p, Eviscerate:g, Sinister Strike:f",
+    combat = "Slice and Dice:u, Adrenaline Rush:b, Blade Flurry:b, Riposte:p, Shank:f, Eviscerate:g, Sinister Strike:f",
     assa = "Slice and Dice:u, Cold Blood:b, Shank:f, Eviscerate:g, Mutilate:f, Sinister Strike:f",
-    sub = "Premeditation:b, Ambush:p, Rupture:u, Hemorrhage:u, Eviscerate:g, Backstab:f",
+    sub = "Premeditation:b, Ambush:p, Slice and Dice:u, Rupture:u, Ghostly Strike:f, Shank:f, Hemorrhage:u, Eviscerate:g, Backstab:f",
   },
   PRIEST = {
     shadow = "Shadowform:u, Shadow Word: Pain:u, Devouring Plague:u, Shadow Word: Death:p, Mind Blast:f, Mind Flay:f, Shoot:g",
@@ -41,7 +41,7 @@ local DATA = {
     holy = "Holy Fire:u, Shadow Word: Pain:u, Mind Blast:f, Smite:f, Shoot:g",
   },
   SHAMAN = {
-    enh = "Lightning Shield:u, Rage of the Farseer:b, Lightning Bolt:p, Stormstrike:f, Flame Shock:g, Earth Shock:g",
+    enh = "Lightning Shield:u, Rage of the Farseer:b, Stormstrike:f, Lightning Bolt:p, Earth Shock:g, Flame Shock:g",
     ele = "Lightning Shield:u, Lightning Mastery:b, Flame Shock:u, Lightning Bolt:f",
     resto = "Water Shield:u, Riptide:f, Healing Wave:f, Lesser Healing Wave:f, Flame Shock:u, Lightning Bolt:f",
     level = "Lightning Shield:u, Stormstrike:f, Flame Shock:g, Earth Shock:g, Lightning Bolt:f",

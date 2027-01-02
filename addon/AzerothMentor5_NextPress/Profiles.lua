@@ -162,7 +162,7 @@ function Pr.ResetHeals() NP.db.heals[NP.FLAVOR][Pr.Class()] = nil end
 --   flags (no value): cd aoe st proc react behind imbue off
 --   pairs: pmin/spare/pbelow=RAGE:30   creature=Undead,Demon   item=5512,5511
 --   Lines starting with -- are comments.  Example:  Rend ; debuff=Rend ; dur=21 ; refresh=2 ; tAbove=30
-Pr.KEY_ORDER = { "item", "cd", "aoe", "st", "combat", "self", "buff", "debuff", "debuffAny", "hot", "dur", "refresh", "stack", "maxStack", "need", "needBuff",
+Pr.KEY_ORDER = { "item", "cd", "aoe", "st", "combat", "self", "buff", "debuff", "debuffAny", "hot", "dur", "refresh", "stack", "maxStack", "need", "late", "before", "needBuff",
   "noSelfDebuff", "noTargetDebuff", "pmin", "spare", "pbelow", "manaBelow", "manaAbove", "cpMin", "cpMax", "exec", "tAbove", "hpBelow", "hpAbove", "heal",
   "proc", "react", "behind", "creature", "imbue", "pet", "form", "orBuff", "notKnown", "needKnown", "minLevel", "maxLevel", "needHot", "tooClose", "tier", "packMin", "off", "note" }
 local FLAGS = { cd = true, aoe = true, st = true, proc = true, react = true, behind = true, imbue = true, off = true, debuffAny = true, self = true }

@@ -225,7 +225,6 @@ function O.Refresh()
   end
   local all = {}
   if d.forever and d.forever.talents then for _, tr in ipairs(d.forever.talents) do for _, e in ipairs(tr.t or {}) do all[e[2]] = true end end end
-  for _, tr in ipairs(d.talents or {}) do for _, x in ipairs(tr.talents or {}) do all[x.name] = true end end
   local unspent = T.Unspent()
   local cands, nBadged, seen = {}, 0, {}
   for _, root in ipairs(rootList()) do
