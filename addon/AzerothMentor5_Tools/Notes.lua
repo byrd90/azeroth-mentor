@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.849", lines = { { "f", "AM Bags: item tooltips and clicks work again, and the blue frame around every item is gone" } } },
   { v = "5.0.848", lines = { { "f", "Nameplates settings: a new window with pages in plain words and a live preview you can click. AM Bags: a new look, All bags opens everything in one window, and your bag key, the bag buttons, vendors and mailboxes open it" } } },
   { v = "5.0.847", lines = { { "f", "Spells and items show their own pictures on every page, also with line icons on (they were four small squares). Alts show their class icon" } } },
   { v = "5.0.846", lines = { { "f", "Gear: every slot shows the item you wear, with its picture, name and level, and the item in your bags that would replace it. Warlock: the Shards card is gone, the Stones bar has the count" } } },
@@ -3568,4 +3569,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.848"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.849"      -- the version of these files (Core/Lazy.lua: Disk)

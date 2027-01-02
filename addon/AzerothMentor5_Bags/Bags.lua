@@ -713,6 +713,27 @@ local function atMail() return up("MailFrame") end
 local function counter() return atVendor() or atMail() or up("BankFrame") or up("TradeFrame") or up("AuctionHouseFrame") or up("AuctionFrame") end
 
 -- ---------- one button per bag slot, made the first time it is needed ----------
+-- what an item says when the mouse is on it. Ours and not the game's: the game's version also runs again and again while it is up and dropped the lines Mentor adds
+local function slotTip(s)
+  local GT = _G.GameTooltip; if not GT then return end
+  local bag, slot, C = s.am5bag, s.am5slot, _G.C_Container
+  GT:SetOwner(s, "ANCHOR_NONE"); GT:ClearAllPoints()
+  local right = tonumber(s:GetRight()); local half = (tonumber(_G.GetScreenWidth and _G.GetScreenWidth()) or 1900) / 2
+  if right and right < half then GT:SetPoint("BOTTOMLEFT", s, "TOPRIGHT") else GT:SetPoint("BOTTOMRIGHT", s, "TOPLEFT") end
+  pcall(GT.SetBagItem, GT, bag, slot)
+  if (tonumber(GT.NumLines and GT:NumLines()) or 1) == 0 and s.am5e then pcall(GT.SetHyperlink, GT, s.am5e.rec.link) end
+  local e = s.am5e
+  if e then
+    GT:AddLine(" "); GT:AddLine((e.sec and e.sec.label or "") .. ": " .. (e.g and e.g.label or "") .. (e.x.quest and ("  |cffffffff" .. e.x.quest .. "|r") or ""), e.c[1], e.c[2], e.c[3], true)
+    if e.x.text then GT:AddLine(e.x.text, .8, .84, .9, true) end
+    GT:AddLine("Drag it onto a heading to keep it there.", .5, .53, .6, true)
+  end
+  GT:Show()
+  local U = _G.TooltipUtil; if U and U.ShouldDoItemComparison and A.Yes(U.ShouldDoItemComparison, GT) and _G.GameTooltip_ShowCompareItem then pcall(_G.GameTooltip_ShowCompareItem, GT) end
+  if atVendor() and C and C.ShowContainerSellCursor and not A.Yes(_G.SpellIsTargeting) then pcall(C.ShowContainerSellCursor, bag, slot) end
+end
+-- the game's button always starts on layer 10, whatever it sits in: the window above it then took the mouse, so no tooltip and no click
+local function lift(b, par) local l = (tonumber(par:GetFrameLevel()) or 1) + 2; if (tonumber(b:GetFrameLevel()) or 0) ~= l then b:SetFrameLevel(l); if b.am5top then b.am5top:SetFrameLevel(l + 4) end end end
 local function slotBtn(bag, slot)
   local k = bag * 100 + slot; local b = pool[k]; if b then return b end
   local f = X.win; local par = f.bag[bag]
@@ -731,10 +752,12 @@ local function slotBtn(bag, slot)
       if btn == "RightButton" then local C = _G.C_Container; A.Safe((C and C.UseContainerItem) or _G.UseContainerItem, s.am5bag, s.am5slot) else pickup(s.am5bag, s.am5slot) end
     end)
     b:SetScript("OnDragStart", function(s) pickup(s.am5bag, s.am5slot) end); b:SetScript("OnReceiveDrag", function(s) pickup(s.am5bag, s.am5slot) end)
-    b:SetScript("OnEnter", function(s) if GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); A.Safe(GameTooltip.SetBagItem, GameTooltip, s.am5bag, s.am5slot); GameTooltip:Show() end end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   end
-  -- our own look over the game's button
+  lift(b, par)
+  -- our own look over the game's button. Its shop highlight (a blue frame) is on until somebody hides it
+  for _, k in ipairs({ "BattlepayItemTexture", "BagIndicator", "ExtendedSlot", "UpgradeIcon", "JunkIcon", "IconOverlay", "IconOverlay2" }) do local x = b[k]; if type(x) == "table" and x.Hide then x:Hide() end end
+  for _, k in ipairs({ "NewItemTexture", "flash" }) do local x = b[k]; if type(x) == "table" and x.SetAlpha then x:SetAlpha(0) end end
   local nt = b.GetNormalTexture and b:GetNormalTexture(); if type(nt) == "table" and nt.SetAlpha then nt:SetAlpha(0) end
   b.am5bg = W.RTex(b, "BACKGROUND", -2, "small"); b.am5bg:SetPoint("TOPLEFT", -1, 1); b.am5bg:SetPoint("BOTTOMRIGHT", 1, -1)
   local ic = b.icon or b.Icon; if type(ic) ~= "table" then ic = b:CreateTexture(nil, "BORDER"); b.icon = ic end
@@ -747,12 +770,10 @@ local function slotBtn(bag, slot)
   b.am5q = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.am5q:SetPoint("TOPLEFT", 3, -3); b.am5q:SetJustifyH("LEFT")
   b.am5gl = halo(t, ic, "BORDER"); b.am5gl:Hide()
   b.am5new = t:CreateTexture(nil, "OVERLAY"); b.am5new:SetPoint("TOPLEFT", -6, 6); b.am5new:SetPoint("BOTTOMRIGHT", 6, -6); b.am5new:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if b.am5new.SetBlendMode then b.am5new:SetBlendMode("ADD") end b.am5new:SetVertexColor(.4, 1, .5, .7); b.am5new:Hide()
-  b:HookScript("OnEnter", function(s)
-    s.am5new:Hide(); local e = s.am5e; local GT = _G.GameTooltip; if not (e and GT) then return end
-    local x = e.x
-    GT:AddLine(" "); GT:AddLine((e.sec and e.sec.label or "") .. ": " .. (e.g and e.g.label or "") .. (x.quest and ("  |cffffffff" .. x.quest .. "|r") or ""), e.c[1], e.c[2], e.c[3], true)
-    if x.text then GT:AddLine(x.text, .8, .84, .9, true) end
-    GT:AddLine("Drag it onto a heading to keep it there.", .5, .53, .6, true); GT:Show()
+  b.UpdateTooltip = nil
+  b:SetScript("OnEnter", function(s)
+    s.am5new:Hide(); local N = _G.C_NewItems; if N and N.RemoveNewItem then pcall(N.RemoveNewItem, s.am5bag, s.am5slot) end
+    slotTip(s)
   end)
   pool[k] = b; return b
 end
@@ -1000,7 +1021,7 @@ function X.Draw()
           w = math.min(w, cols)
           l:ClearAllPoints(); l:SetPoint("TOPLEFT", cx, -y); l:SetWidth(w * cell - GAP); l:Show()
           for i, m in ipairs(list) do
-            local b = slotBtn(m.rec.bag, m.rec.slot); b.am5live = true; local bx, by = cx + ((i - 1) % w) * cell, -(y + LAB + 2 + math.floor((i - 1) / w) * cell); if b.am5x ~= bx or b.am5y ~= by then b.am5x, b.am5y = bx, by; b:ClearAllPoints(); b:SetPoint("TOPLEFT", f.area, "TOPLEFT", bx, by) end paintBtn(b, m, size)
+            local b = slotBtn(m.rec.bag, m.rec.slot); b.am5live = true; local bx, by = cx + ((i - 1) % w) * cell, -(y + LAB + 2 + math.floor((i - 1) / w) * cell); if b.am5x ~= bx or b.am5y ~= by then b.am5x, b.am5y = bx, by; b:ClearAllPoints(); b:SetPoint("TOPLEFT", f.area, "TOPLEFT", bx, by) end lift(b, f.bag[m.rec.bag]); paintBtn(b, m, size)
           end
           rowH = math.max(rowH, LAB + 2 + math.ceil(n / w) * cell); cx = cx + w * cell + 8
           if cx >= wide then y = y + rowH + 5; cx, rowH = 0, 0 end
@@ -1038,6 +1059,8 @@ function X.Report()
   local L = { "=== Smart bags ===" }
   for _, s in ipairs((B.SmartScan())) do for _, g in ipairs(s.groups) do local t = {}; for _, it in ipairs(g.items) do t[#t + 1] = (type(it.rec.link) == "string" and it.rec.link:match("%[(.-)%]") or tostring(it.rec.id)) .. " x" .. (it.rec.count or 1) .. (it.x.quest and (" <" .. it.x.quest .. ">") or "") end L[#L + 1] = s.sec.label .. " / " .. g.g.label .. ": " .. table.concat(t, ", ") end end
   local own, n = 0, 0; for _, b in pairs(pool) do n = n + 1; if b.am5own then own = own + 1 end end
+  local low, blue = 0, 0; for _, b in pairs(pool) do if b:IsShown() then if (tonumber(b:GetFrameLevel()) or 0) <= (tonumber(X.win:GetFrameLevel()) or 0) then low = low + 1 end if b.BattlepayItemTexture and b.BattlepayItemTexture:IsShown() then blue = blue + 1 end end end
+  L[#L + 1] = ("buttons under the window (no mouse): %d, with the shop highlight: %d"):format(low, blue)
   L[#L + 1] = ("buttons: %d, of them without the game's template: %d"):format(n, own); return table.concat(L, "\n")
 end
 ns.Mark("Bags/Bags")
