@@ -9,7 +9,7 @@ ns.TestFixes = {
   { "account", "5.0 Window with what, where and who filters", key = "account", need = "Open Account items, visit your bank and mailbox on each character once, then try the what / where / who filters." },
   { "custom", "5.0 Your own lines on the Before you go card", key = "custom", need = "Open My reminders, add an item-count or buff-missing line and check the Before you go card shows it." },
   { "profiles", "5.0 Save every setting and module switch under a name", key = "profiles", need = "Open Profiles, save one, change a setting, then Use the profile and see the setting come back." },
-  { "bags", "5.0 Using an item from the list in combat", key = "bags", need = "Open /am5 bags, click Healing potions (or Drinks), then start a fight and right-click a potion in the list. It should be used with no error, and the count should drop." },
+  { "bags", "5.0 Using an item from the list in combat", key = "bags", need = "Open /am5 bags, click Healing (or Drinks), then start a fight and right-click a potion in the list. It should be used with no error, and the count should drop." },
   { "bags", "5.0 A list asked for in combat opens when combat ends", key = "bags", need = "In combat, click a tile that is not open: a message says it opens when combat ends. Leave combat: the list should open by itself." },
   { "bags", "5.0 Open with /am5 bags, a key binding, or the bag key (with or instead of your bags)", key = "bags", need = "Settings > Compact bags > Open with the bag key: try With my bags and Instead of my bags, press B each time, and check the All bags button still opens your normal bags." },
   { "c5win", "Move button and grid", need = "Press Move on a window: every open Mentor window should show a move frame." },

@@ -23,7 +23,11 @@ local function better(it) return it.empty and "Empty" or ("+%d%%"):format((it.pc
 local function slotButton(p, e)
   local b = CreateFrame("Button", nil, p); b:SetSize(36, 36); b.sl, b.word = e[1], e[2]
   b.bg = W.RTex(b, "BACKGROUND", nil, "small"); b.bg:SetAllPoints(); b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetPoint("TOPLEFT", 4, -3); b.ic:SetPoint("BOTTOMRIGHT", -4, 5)
-  b.up = b:CreateTexture(nil, "OVERLAY"); b.up:SetPoint("BOTTOMLEFT", 5, 1); b.up:SetPoint("BOTTOMRIGHT", -5, 1); b.up:SetHeight(2); b.up:SetColorTexture(K.GREEN[1], K.GREEN[2], K.GREEN[3], 1)
+  -- 5.0.841 look: a rim in the colour of the item's quality, its item level on the picture, and a green light from below where something better is known
+  b.rim = b:CreateTexture(nil, "BORDER"); b.rim:SetPoint("TOPLEFT", b.ic, "TOPLEFT", -1, 1); b.rim:SetPoint("BOTTOMRIGHT", b.ic, "BOTTOMRIGHT", 1, -1)
+  b.sh = b:CreateTexture(nil, "ARTWORK", nil, 3); b.sh:SetPoint("BOTTOMLEFT", b.ic, "BOTTOMLEFT"); b.sh:SetPoint("BOTTOMRIGHT", b.ic, "BOTTOMRIGHT"); b.sh:SetHeight(14)
+  b.il = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.il:SetPoint("BOTTOM", b.ic, "BOTTOM", 0, 1)
+  b.up = b:CreateTexture(nil, "OVERLAY"); b.up:SetPoint("BOTTOMLEFT", 4, 1); b.up:SetPoint("BOTTOMRIGHT", -4, 1); b.up:SetHeight(3); b.up:SetColorTexture(K.GREEN[1], K.GREEN[2], K.GREEN[3], 1)
   b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .08)
   b:SetScript("OnClick", function(s) win.slot = win.slot ~= s.key and s.key or nil; win.list.off = 0; G.Paint() end)
   b:SetScript("OnEnter", function(s)
@@ -42,15 +46,22 @@ local function wear(t, sl)      -- the picture of what is in a slot, or the empt
   return link, i
 end
 local function paintSlot(b, bySlot)
-  b.link = wear(b.ic, b.sl); local l = bySlot[b.key]; b.best = l and l[1]; b.up:SetShown(b.best ~= nil); b.bg:SetColorTexture(ns.Theme.C(win.slot == b.key and "sel" or "btn"))
+  local i; b.link, i = wear(b.ic, b.sl); local l = bySlot[b.key]; b.best = l and l[1]; b.up:SetShown(b.best ~= nil); b.bg:SetColorTexture(ns.Theme.C(win.slot == b.key and "sel" or "btn"))
+  local q = b.link and i and (K.QC[i.quality or 1] or K.QC[1]); b.rim:SetShown(q and true or false); if q then b.rim:SetColorTexture(q[1], q[2], q[3], .9) end
+  local g = b.best and K.GREEN; if g then W.Grad(b.sh, "V", g[1] * .55, g[2] * .55, g[3] * .55, .95, g[1], g[2], g[3], 0) else W.Grad(b.sh, "V", 0, 0, 0, .85, 0, 0, 0, 0) end
+  b.sh:SetShown(b.link ~= nil); b.il:SetText(b.link and i and (i.ilvl or 0) > 0 and tostring(i.ilvl) or "")
 end
 
 -- ---------- the cards ----------
 local function makeCard(c)
-  K.row(c); c.old = c:CreateTexture(nil, "ARTWORK"); c.old:SetSize(24, 24); c.old:SetPoint("LEFT", 9, 0)
+  K.row(c)
+  c.wash = c:CreateTexture(nil, "BACKGROUND", nil, 2); c.wash:SetPoint("TOPLEFT", 2, -1); c.wash:SetPoint("BOTTOMLEFT", 2, 1); c.wash:SetWidth(170)      -- 5.0.841: a light and an edge in the card's own colour (the item's quality)
+  c.edge = c:CreateTexture(nil, "BORDER"); c.edge:SetPoint("TOPLEFT", 0, -6); c.edge:SetPoint("BOTTOMLEFT", 0, 6); c.edge:SetWidth(3)
+  c.rim = c:CreateTexture(nil, "BORDER")
+  c.old = c:CreateTexture(nil, "ARTWORK"); c.old:SetSize(24, 24); c.old:SetPoint("LEFT", 9, 0)
   c.ar = K.txt(c, 13, "dim"); c.ar:SetPoint("LEFT", 37, 0); c.ar:SetText(">")
   c.new = c:CreateTexture(nil, "ARTWORK"); c.new:SetSize(38, 38); c.new:SetPoint("LEFT", 51, 0)
-  c.nm = K.txt(c, 12); c.nm:SetPoint("TOPLEFT", 98, -8); c.why = K.txt(c, 11); c.why:SetPoint("TOPLEFT", 98, -25); c.src = K.txt(c, 11, "dim"); c.src:SetPoint("BOTTOMLEFT", 98, 7); c.src:SetPoint("RIGHT", -8, 0)
+  c.nm = K.txt(c, 12); c.nm:SetPoint("TOPLEFT", 98, -8); c.why = K.txt(c, 11); c.why:SetPoint("TOPLEFT", 98, -25); c.src = K.txt(c, 11, "dim"); c.src:SetPoint("BOTTOMLEFT", 98, 7); c.src:SetPoint("BOTTOMRIGHT", -8, 7)
   c.p = K.pill(c); c.p:SetPoint("TOPRIGHT", -7, -7); c.fin = c:CreateTexture(nil, "ARTWORK"); c.fin:SetSize(34, 34); c.fin:SetPoint("LEFT", 92, 0); c.fin:Hide(); if c.RegisterForClicks then c:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
   c:SetScript("OnClick", function(s, btn)
     local e = s.it; local GF = ns.GearFind
@@ -60,6 +71,12 @@ local function makeCard(c)
     if e.item and _G.HandleModifiedItemClick then local l = select(2, A.Safe(ns.Api.Old.GetItemInfo, e.item.id)); if type(l) == "string" then pcall(_G.HandleModifiedItemClick, l) end end
   end)
 end
+local function deco(c, q, pic)      -- the card's colour; pic: the picture that gets a rim in it
+  c.wash:SetShown(q and true or false); c.edge:SetShown(q and true or false); c.rim:SetShown(q and pic and true or false)
+  if not q then return end
+  W.Grad(c.wash, "H", q[1], q[2], q[3], .20, q[1], q[2], q[3], 0); c.edge:SetColorTexture(q[1], q[2], q[3], .95)
+  if pic then c.rim:ClearAllPoints(); c.rim:SetPoint("TOPLEFT", pic, "TOPLEFT", -1, 1); c.rim:SetPoint("BOTTOMRIGHT", pic, "BOTTOMRIGHT", 1, -1); c.rim:SetColorTexture(q[1], q[2], q[3], .9) end
+end
 local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t "
 local function qcol(it) local q = it and (K.QC[it.q or 2] or K.QC[1]); return q or { ns.Theme.C("dim") } end
 local function named(it) return (ns.GearFind.IsGoal(it.id) and STAR or "") .. K.hex(qcol(it)) .. it.name .. "|r" end
@@ -67,10 +84,11 @@ local function paintPath(c, p)      -- worn > next > the one for 60
   local had = wear(c.old, p.sl); c.old:SetAlpha(had and 1 or .45); c.old:Show(); c.ar:Show()
   local function pic(t, it) if it then t:SetTexture(it.icon or I .. "INV_Misc_QuestionMark"); t:SetTexCoord(.07, .93, .07, .93); t:SetAlpha(1) else t:SetTexture("Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (BLANK[p.sl] or "Head")); t:SetTexCoord(0, 1, 0, 1); t:SetAlpha(.25) end end
   c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 51, 0); c.new:SetSize(34, 34); pic(c.new, p.next); c.new:Show(); pic(c.fin, p.late); c.fin:Show()
+  deco(c, p.next and qcol(p.next) or p.late and qcol(p.late) or nil, p.next and c.new or p.late and c.fin or nil)
   local pw = c.p:Set(p.next and better(p.next) or nil, K.GREEN) or 0
   c.nm:ClearAllPoints(); c.nm:SetPoint("TOPLEFT", 134, -8); c.nm:SetWidth(c.w - 134 - (pw > 0 and pw + 14 or 8)); c.nm:SetText(p.word); c.nm:SetTextColor(ns.Theme.C("text"))
-  c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 134, -24); c.why:SetPoint("RIGHT", -8, 0); c.why:SetText("|cff8d92a0Next|r  " .. (p.next and named(p.next) or "|cff8d92a0nothing better now|r"))
-  c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 134, 7); c.src:SetPoint("RIGHT", -8, 0); c.src:SetText("|cff8d92a0At 60|r  " .. (p.late and named(p.late) or "|cff8d92a0nothing known|r"))
+  c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 134, -24); c.why:SetPoint("TOPRIGHT", -8, -24); c.why:SetText("|cff8d92a0Next|r  " .. (p.next and named(p.next) or "|cff8d92a0nothing better now|r"))
+  c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 134, 7); c.src:SetPoint("BOTTOMRIGHT", -8, 7); c.src:SetText("|cff8d92a0At 60|r  " .. (p.late and named(p.late) or "|cff8d92a0nothing known|r"))
   c.Tip = function(s) local l = {}
     for _, e in ipairs({ { p.next, "Next" }, { p.late, "Aim for" } }) do if e[1] then l[#l + 1] = K.hex(K.GOLD) .. e[2] .. "|r  " .. named(e[1]); for i = 2, #(e[1].tip or {}) do l[#l + 1] = "   " .. e[1].tip[i] end end end
     if #l == 0 then l[1] = "Nothing better known for this slot." else l[#l + 1] = K.hex(K.GREY) .. "Right-click: pin " .. (p.late or p.next).name .. " as a goal. Shift-click: link the next one.|r" end
@@ -78,20 +96,23 @@ local function paintPath(c, p)      -- worn > next > the one for 60
 end
 local function paintEnch(c, x)
   wear(c.new, x.sl); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 9, 0); c.new:SetSize(38, 38); c.new:Show(); c.old:Hide(); c.ar:Hide()
-  local pw = c.p:Set("Skill " .. x.skill, K.GOLD) or 0
+  deco(c, { .72, .5, 1 }, c.new); local pw = c.p:Set("Skill " .. x.skill, K.GOLD) or 0
   c.nm:ClearAllPoints(); c.nm:SetPoint("TOPLEFT", 56, -8); c.nm:SetWidth(c.w - 56 - pw - 14); c.nm:SetText(x.name); c.nm:SetTextColor(ns.Theme.C("text"))
-  c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 56, -25); c.why:SetText(K.hex(K.GREEN) .. x.gives .. "|r"); c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 56, 7); c.src:SetPoint("RIGHT", -8, 0); c.src:SetText(x.word .. (x.has and (", now " .. x.has) or ", no enchant") .. (x.mine and "  |cff60d060you can do it|r" or ""))
+  c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 56, -25); c.why:SetText(K.hex(K.GREEN) .. x.gives .. "|r"); c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 56, 7); c.src:SetPoint("BOTTOMRIGHT", -8, 7); c.src:SetText(x.word .. (x.has and (", now " .. x.has) or ", no enchant") .. (x.mine and "  |cff60d060you can do it|r" or ""))
   c.Tip = function(s) local l = {}; for i = 2, #x.tip do l[#l + 1] = x.tip[i] end K.tip(s, x.tip[1], l) end
 end
 local function paintCard(c, e)
-  c.fin:Hide(); c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 98, -25); c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 98, 7); c.src:SetPoint("RIGHT", -8, 0)
+  c.fin:Hide(); c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 98, -25); c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 98, 7); c.src:SetPoint("BOTTOMRIGHT", -8, 7); deco(c)
   if e.path then return paintPath(c, e.path) elseif e.ench then return paintEnch(c, e.ench) end
   local it, d = e.item, e.d; c.Tip = nil; local x = d and 98 or 98
   for _, t in ipairs({ c.old, c.ar }) do t:SetShown(it and true or false) end
   c.new:SetShown((it or d) and true or false); c.nm:ClearAllPoints(); c.nm:SetPoint("TOPLEFT", (it or d) and x or 12, (it or d) and -8 or -24)
-  if not (it or d) then c.p:Set(nil); c.nm:SetWidth(c.w - 24); c.nm:SetText(e.text or ""); c.nm:SetTextColor(ns.Theme.C("dim")); c.why:SetText(""); c.src:SetText(""); return end
+  if not (it or d) then
+    deco(c, { ns.Theme.C("accent") }); c.new:SetShown(true); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 11, 0); c.new:SetSize(34, 34); c.new:SetTexture(I .. "INV_Misc_Spyglass_03"); c.new:SetTexCoord(.07, .93, .07, .93); c.new:SetAlpha(1)
+    c.nm:ClearAllPoints(); c.nm:SetPoint("LEFT", 56, 0); c.p:Set(nil); c.nm:SetWidth(c.w - 68); c.nm:SetText(e.text or ""); c.nm:SetTextColor(ns.Theme.C("dim")); c.why:SetText(""); c.src:SetText(""); return end
+  c.new:SetAlpha(1)
   if d then
-    local pw = c.p:Set(("%s-%s"):format(tostring(d.lo), tostring(d.hi)), K.GREY); local art = K.artOf(e.dungeon); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 9, 0)
+    deco(c, { 1, .6, .3 }); local pw = c.p:Set(("%s-%s"):format(tostring(d.lo), tostring(d.hi)), K.GREY); local art = K.artOf(e.dungeon); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 9, 0)
     if art then c.new:SetSize(80, 44); c.new:SetTexture(art[1]); K.cover(c.new, art, 80, 44, .45) else c.new:SetSize(38, 38); c.new:SetTexture(I .. "INV_Misc_Book_09"); c.new:SetTexCoord(.07, .93, .07, .93) end
     c.nm:SetWidth(c.w - 98 - pw - 14); c.nm:SetText(d.name); c.nm:SetTextColor(ns.Theme.C("text"))
     c.why:SetText(K.hex(K.GREEN) .. e.n .. (e.n == 1 and " drop beats yours|r" or " drops beat yours|r") .. ((e.goals or 0) > 0 and ("  " .. STAR .. e.goals .. (e.goals == 1 and " goal" or " goals")) or "")); c.src:SetText(d.zone or "")
@@ -99,7 +120,7 @@ local function paintCard(c, e)
     return
   end
   local q, sl = K.QC[it.q or 2] or K.QC[1], slotOf(it); local pw = it.req and c.p:Set("Level " .. it.req, K.GOLD) or 0; if not it.req then c.p:Set(nil) end
-  local had = wear(c.old, sl or 1); c.old:SetAlpha(.55); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 51, 0); c.new:SetSize(38, 38); c.new:SetTexture(it.icon or I .. "INV_Misc_QuestionMark"); c.new:SetTexCoord(.07, .93, .07, .93)
+  deco(c, q, c.new); local had = wear(c.old, sl or 1); c.old:SetAlpha(.7); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 51, 0); c.new:SetSize(38, 38); c.new:SetTexture(it.icon or I .. "INV_Misc_QuestionMark"); c.new:SetTexCoord(.07, .93, .07, .93)
   c.nm:SetWidth(c.w - 98 - (pw > 0 and pw + 14 or 8)); c.nm:SetText((not e.goal and ns.GearFind.IsGoal(it.id) and STAR or "") .. it.name); c.nm:SetTextColor(q[1], q[2], q[3])
   if e.goal then c.why:SetText((WORD[sl or 0] or "") .. (e.done and ("   " .. K.hex(K.GREEN) .. "done|r") or "")) else c.why:SetText((WORD[sl or 0] or "") .. "   " .. K.hex(K.GREEN) .. (it.empty and (had and "Better" or "Slot is empty") or better(it)) .. "|r") end
   c.src:SetText(tostring(it.word or ""):gsub(" L%d+$", "") .. (it.src and it.src ~= "" and it.src ~= it.word and ("  " .. it.src) or ""))
@@ -122,18 +143,17 @@ end
 
 function G.New()
   ns.Load("extras"); if ns.Modules.Load then pcall(ns.Modules.Load, "journal") end; K = ns.Journal.Kit
-  win = W.New({ key = "gearwin", title = "Finder", w = 720, h = 560, resize = "both", minW = 690, minH = 380 }); G.win = win
+  win = W.New({ key = "gearwin", title = "Finder", w = 720, h = 640, resize = "both", minW = 690, minH = 470 }); G.win = win
   local p, GF = win.body, ns.GearFind; win.tabs2 = {}; local r = p
-  win.strip = CreateFrame("Frame", nil, p); win.strip:SetPoint("TOPLEFT", 0, -54); win.strip:SetPoint("TOPRIGHT", 0, -54); win.strip:SetHeight(36)
+  win.strip = CreateFrame("Frame", nil, p); win.strip:SetPoint("TOPLEFT", 0, -156); win.strip:SetPoint("TOPRIGHT", 0, -156); win.strip:SetHeight(40)      -- 5.0.841: a banner sits above the tabs (item level now and with the best finds)
   win.slots = {}; for i, e in ipairs(STRIP) do win.slots[i] = slotButton(win.strip, e) end
-  win.sum = K.txt(p, 11, "dim"); win.sum:SetPoint("TOPLEFT", 2, -96); win.sum:SetPoint("RIGHT", -4, 0)
-  for i, e in ipairs(TABS) do local b = W.Button(r, e[2], function() win.slot = nil; win.list.off = 0; GF.Mode(e[1]) end, 70, 24); b.noIcon = true; b:SetLabel(e[2]); b.key = e[1]; b:SetPoint("TOPLEFT", (i - 1) * 73, 0); W.Tip(b, e[2], e[3], "ANCHOR_BOTTOM"); win.tabs2[i] = b end
-  win.zone = W.Button(r, "All zones", function() S.Set("gearfind", "questAll", not (S.Get("gearfind", "questAll") == true)); GF.Refresh() end, 74, 24); win.zone.noIcon = true; win.zone:SetLabel("All zones"); win.zone:SetPoint("TOPLEFT", 7 * 73 + 6, 0); W.Tip(win.zone, "All zones", "Quests: look at every zone, not only the one you stand in.", "ANCHOR_BOTTOM")
-  win.fresh = W.Button(r, "Refresh", GF.Refresh, 66, 24); win.fresh.noIcon = true; win.fresh:SetLabel("Refresh"); win.fresh:SetPoint("TOPRIGHT", 0, 0); W.Tip(win.fresh, "Refresh", "Look again, for example after you changed gear.", "ANCHOR_BOTTOM")
+  for i, e in ipairs(TABS) do local b = W.Button(r, e[2], function() win.slot = nil; win.list.off = 0; GF.Mode(e[1]) end, 70, 24); b.noIcon = true; b:SetLabel(e[2]); b.key = e[1]; b:SetPoint("TOPLEFT", (i - 1) * 73, -102); W.Tip(b, e[2], e[3], "ANCHOR_BOTTOM"); win.tabs2[i] = b end
+  win.zone = W.Button(r, "All zones", function() S.Set("gearfind", "questAll", not (S.Get("gearfind", "questAll") == true)); GF.Refresh() end, 74, 24); win.zone.noIcon = true; win.zone:SetLabel("All zones"); win.zone:SetPoint("TOPLEFT", 7 * 73 + 6, -102); W.Tip(win.zone, "All zones", "Quests: look at every zone, not only the one you stand in.", "ANCHOR_BOTTOM")
+  win.fresh = W.Button(r, "Refresh", GF.Refresh, 66, 24); win.fresh.noIcon = true; win.fresh:SetLabel("Refresh"); win.fresh:SetPoint("TOPRIGHT", 0, -102); W.Tip(win.fresh, "Refresh", "Look again, for example after you changed gear.", "ANCHOR_BOTTOM")
   win.styles = {}; local x = 0
-  for i, e in ipairs(GF.STYLES) do local b = W.Button(r, e[2], function() S.Set("gearfind", "style", e[1]); win.list.off = 0; GF.Refresh() end, 60, 20); b.noIcon = true; b:SetLabel(e[2]); b.key = e[1]; b.flat = true; local w = W.FitButton(b, 40, 14) or 70; b:SetPoint("TOPLEFT", x, -30); x = x + w + 4; W.Tip(b, e[2], GF.STYLE_TIP[e[1]], "ANCHOR_BOTTOM"); win.styles[i] = b end
+  for i, e in ipairs(GF.STYLES) do local b = W.Button(r, e[2], function() S.Set("gearfind", "style", e[1]); win.list.off = 0; GF.Refresh() end, 60, 20); b.noIcon = true; b:SetLabel(e[2]); b.key = e[1]; b.flat = true; local w = W.FitButton(b, 40, 14) or 70; b:SetPoint("TOPLEFT", x, -131); x = x + w + 4; W.Tip(b, e[2], GF.STYLE_TIP[e[1]], "ANCHOR_BOTTOM"); win.styles[i] = b end
   win.list = K.grid(r, { cw = 300, h = 60, gap = 6, max = 3, step = 1, make = makeCard, paint = paintCard })
-  win.list:SetPoint("TOPLEFT", 0, -116); win.list:SetPoint("BOTTOMRIGHT")
+  win.list:SetPoint("TOPLEFT", 0, -206); win.list:SetPoint("BOTTOMRIGHT")
   win.OnApply = function() if win:IsShown() and not win.painting then GF.Paint() end end; win.OnResize = win.OnApply
   win:HookScript("OnShow", function() ns.Ev.On("PLAYER_EQUIPMENT_CHANGED", "gearwin", function() ns.Ev.Coalesce("gearwin", .4, function() GF.Refresh() end) end); GF.Paint() end)
   win:HookScript("OnHide", function() ns.Ev.Off("PLAYER_EQUIPMENT_CHANGED", "gearwin") end)
@@ -157,12 +177,21 @@ function G.Paint(st, b)
       if not two then n = n + 1; sum = sum + il; local f = by[x.key]; f = f and f[(x.sl == 12 or x.sl == 14) and 2 or 1]; if f and (f.ilvl or 0) > il then best = best + f.ilvl; up = up + 1 else best = best + il end end
     end
     local a1, a2 = n > 0 and sum / n or 0, n > 0 and best / n or 0
-    win.sum:SetText(up == 0 and ("Item level %.1f. Nothing better found here."):format(a1) or ("Item level %.1f, %s%.1f|r with these. %d %s can be better."):format(a1, K.hex(K.GREEN), a2, up, up == 1 and "slot" or "slots"))
-    local bw = (tonumber(win:GetWidth()) or 720) - 16; local st1 = math.min(44, (bw + 4) / #win.slots); for i, x in ipairs(win.slots) do x:SetSize(st1 - 4, 36); x:ClearAllPoints(); x:SetPoint("TOPLEFT", (i - 1) * st1, 0) end
+    local ng = 0; do local m = AzerothMentor5DB and AzerothMentor5DB.m; local a = m and m.goals; local k = a and A.Str(A.Safe(_G.UnitGUID, "player")); for _ in pairs(k and type(a[k]) == "table" and a[k] or {}) do ng = ng + 1 end end
+    local say = not b.extra and #items == 0 and b.rows and b.rows[2] and tostring(b.rows[2].a or "") or ""; local busy = b.busy or say:find("^Reading") ~= nil or say:find("^Looking") ~= nil
+    local title, line = busy and "Looking" or up == 0 and "All good" or up .. (up == 1 and " upgrade" or " upgrades"), nil
+    for _, t in ipairs(TABS) do if t[1] == st.mode then line = ({ now = "For what you wear today", path = "Worn, next, and at 60", goals = "The next one first", enchant = "Your job, stats and level" })[t[1]] or t[2] end end
+    if st.mode == "path" then title = "Path" elseif st.mode == "goals" then title = ng .. (ng == 1 and " goal" or " goals") elseif st.mode == "enchant" then local ne = 0; for _, x in ipairs(b.extra or {}) do if x.ench then ne = ne + 1 end end title = ne .. (ne == 1 and " enchant" or " enchants") end
+    local chips = { { "Level", ("%.1f"):format(a1), nil, { "Item level", "The average of what you wear now." } } }
+    if not b.extra then chips[2] = { "Best", ("%.1f"):format(a2), K.GREEN, { "With these", "The average with the best find in every slot." } } end
+    chips[#chips + 1] = { "Goals", tostring(ng), K.GOLD, { "Goals", "Pieces you pinned. Click to see them." }, function() win.slot = nil; win.list.off = 0; ns.GearFind.Mode("goals") end }
+    W.Banner(win, { icon = I .. "INV_Misc_Spyglass_03", tint = (not b.extra and up > 0) and K.GREEN or nil, a = title, b = line, chips = chips, bar = not b.extra and a2 > 0 and a1 / a2 or nil, barl = not b.extra and (busy and "Reading items" or up == 0 and "Nothing better found here" or ("%d of %d slots are already the best known"):format(n - up, n)) or nil, barr = "" })
+    local top = b.extra and 132 or 156      -- no row of styles on Path, Goals and Enchants: the strip moves up
+    win.strip:ClearAllPoints(); win.strip:SetPoint("TOPLEFT", 0, -top); win.strip:SetPoint("TOPRIGHT", 0, -top); win.list:ClearAllPoints(); win.list:SetPoint("TOPLEFT", 0, -(top + 48)); win.list:SetPoint("BOTTOMRIGHT")
+    local bw = (tonumber(win:GetWidth()) or 720) - 16; local st1 = math.min(44, (bw + 4) / #win.slots); for i, x in ipairs(win.slots) do x:SetSize(st1 - 4, 40); x:ClearAllPoints(); x:SetPoint("TOPLEFT", (i - 1) * st1, 0) end
     local rows = {}
     for _, x in ipairs(win.styles) do x:SetShown(not b.extra) end
     if b.extra then
-      win.sum:SetText(st.mode == "path" and ("Item level %.1f.  Worn, next, at 60."):format(a1) or st.mode == "goals" and "Your goals, the next one first." or "The enchant for each piece: your job, your stats, your level.")
       if st.mode == "path" then for _, x in ipairs(runNext()) do local n = 0; if ns.GearFind.GoalsIn then n = ns.GearFind.GoalsIn(x.dungeon) end x.goals = n; if #rows < 2 then rows[#rows + 1] = x end end end
       for _, x in ipairs(b.extra) do local sl2 = x.path and x.path.sl or x.ench and x.ench.sl or x.item and slotOf(x.item); if not win.slot or not sl2 or sl2 == win.slot then rows[#rows + 1] = x end end
       if #rows == 0 then rows[1] = { text = "Nothing for this slot." } end
@@ -175,7 +204,7 @@ function G.Paint(st, b)
       if st.mode == "now" and #items > 0 then for _, x in ipairs(runNext()) do rows[#rows + 1] = x end end
       if #rows == 0 then rows[1] = { text = b.busy and "Looking..." or (b.rows and b.rows[2] and b.rows[2].a) or "Nothing here beats what you wear right now." } end
     end
-    win.list.pw, win.list.ph = bw, (tonumber(win:GetHeight()) or 560) - W.HeadH() - 14 - 116
+    win.list.pw, win.list.ph = bw, (tonumber(win:GetHeight()) or 560) - W.HeadH() - 14 - top - 48
     win.list:Set(rows)
   end)
   win.painting = nil; if not ok then error(err, 0) end

@@ -116,7 +116,8 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
-    { "journal", 839, {}, "Dungeons: the three raids with their loot, and more bosses, drops and quests" },
+    { "gearfind", 841, {}, "Finder: a new look with a banner, item levels on your gear and quality colours" },
+    { "journal", 841, {}, "Dungeons: raid bosses have portraits, and the winged dungeons have their quests" },
     { "places", 839, {}, "Places: everyone who helps you, also in the new zones, and Stormwind in the right spots" },
     { "guides", 838, {}, "Learn > Leveling: Forever's class quests for every class, zone levels and the road to 60" },
     { "gear", 836, { "enchTips" }, "Me > Character: an enchant suggested for each piece, for your job, stats and level. Hover for materials and who can do it, click for all" },
@@ -312,4 +313,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.840"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.841"      -- the version of these files (Core/Lazy.lua: Disk)

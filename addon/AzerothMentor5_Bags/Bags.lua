@@ -413,7 +413,7 @@ local function newTile(i)
   t.chip = CreateFrame("Frame", nil, t)
   t.ico = t.chip:CreateTexture(nil, "OVERLAY"); t.ico:SetTexCoord(.08, .92, .08, .92); t.ico:SetPoint("CENTER")
   t.big = txt(t, FT.big); t.big:SetJustifyH("RIGHT")                 -- tiles: the big count, top right
-  t.name = txt(t, FT.name, P.text)
+  t.name = txt(t, FT.name, P.text); t.name:SetWordWrap(false)
   t.bar = newBar(t, LOOK.drafts.tiles.bar)
   t.badge = CreateFrame("Frame", nil, t.chip); t.badge:SetFrameLevel((tonumber(t.chip:GetFrameLevel()) or 1) + 3); t.badge.b = box(t.badge, LOOK.drafts.icons.badgeR, 0, false, "ARTWORK")
   t.badge.t = txt(t.badge, FT.small); t.badge.t:SetPoint("CENTER", 0, 0)
@@ -500,7 +500,7 @@ function B.Draw()
   local gridW = math.max(1, cols * (tw + gap) - gap) + 2 * ox
   local gridH = (#cats > 0) and (rows * (th + gap) - gap + 2 * ox) or 20
   f.strip:SetShown(d.square and #cats > 0); f.strip:SetSize(gridW, gridH); f.strip.b:Paint(P.card, .9, P.cardEdge)
-  f.empty:SetShown(#cats == 0)
+  f.empty:SetShown(#cats == 0); f.emptyTip:SetShown(#cats == 0)
   -- footer (3A "Bags" tile): free slots, a 5 px bar of how full the bags are in the Bags colour (red when nearly full), the All bags button
   local used, total, free = ns.State.Bags()
   local showFree = get("showFree") ~= false
@@ -544,7 +544,8 @@ local function makeWin()
   prismWindow(f)
   f.fitW = function(s) return s.fitWidth end
   f.strip = CreateFrame("Frame", nil, f.body); f.strip:SetPoint("TOPLEFT"); f.strip.b = box(f.strip, LOOK.drafts.icons.radius, -6); f.strip:Hide()
-  f.empty = txt(f.body, FT.value, P.dim); f.empty:SetPoint("TOPLEFT", 0, -2); f.empty:SetPoint("RIGHT", f.body, "RIGHT", 0, 0); f.empty:SetJustifyH("LEFT"); f.empty:SetWordWrap(true); f.empty:SetText("Your bags are empty (or every kind is switched off in the settings).")
+  f.empty = txt(f.body, FT.value, P.dim); f.empty:SetPoint("TOPLEFT", 0, -2); f.empty:SetPoint("TOPRIGHT", 0, -2); f.empty:SetJustifyH("LEFT"); f.empty:SetWordWrap(false); f.empty:SetText("Nothing to show")
+  f.emptyTip = CreateFrame("Frame", nil, f.body); f.emptyTip:SetAllPoints(f.empty); f.emptyTip:EnableMouse(true); W.Tip(f.emptyTip, "Nothing to show", "Your bags are empty, or every kind is switched off in the settings.", "ANCHOR_TOP")
   f.foot = txt(f.body, FT.label, P.dim)
   f.fbar = newBar(f.body, LOOK.win.bar)
   local ab = CreateFrame("Button", nil, f.body); ab:SetSize(76, 24); ab.b = box(ab, 7, 0, false, "ARTWORK"); ab.b:Paint(P.btn)

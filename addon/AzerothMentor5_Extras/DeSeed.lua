@@ -1,6 +1,8 @@
 -- GENERATED from the 4.6 Data/DeSeed.lua (datasrc) | starting estimate, your own disenchants take over
 -- Disenchant starting table (4.6.128): what disenchanting gives, by quality and item level, by item level (5 to 65).
 -- Source: checked in January 2027 against several WoW Forever tables (they agree), with the Forever change for green weapons of item level 21-30.
+-- 5.0.841: also checked item by item against ForeverDB (each item's own disenchant list, 12,000 items): the same except green weapons 21-30 (its list is still the Classic one there) and shields and held items
+-- (Classic's server gave them the weapon list; Forever's own rule has one list for all armor). Blue items 56-60: always a Large Brilliant Shard; 61 and up: 1 in 100 is a Nexus Crystal.
 -- These are a STARTING estimate. Mentor blends them with what you (and the data you share) actually see: your own disenchants take over bit by bit.
 -- DS.src holds observations merged from shared data by tools/gen_deseed.lua; DS.obs is their sum: obs["q:bracket:kind"] = { n = disenchants seen, m = { [matId] = total } }.
 local ns = AzerothMentor5NS
@@ -27,7 +29,7 @@ R(A, 51, 55, { 11176, .75, 2, 5 }, { 16202, .20, 1, 2 }, { 14343, .05, 1, 1 })
 R(A, 56, 60, { 16204, .75, 1, 2 }, { 16203, .20, 1, 2 }, { 14344, .05, 1, 1 })
 R(A, 61, 99, { 16204, .75, 2, 5 }, { 16203, .20, 2, 3 }, { 14344, .05, 1, 1 })
 -- uncommon weapons: mostly essence
-R(W, 6, 15,  { 10940, .20, 1, 2 }, { 10938, .80, 1, 2 })
+R(W, 5, 15,  { 10940, .20, 1, 2 }, { 10938, .80, 1, 2 })
 R(W, 16, 20, { 10940, .20, 2, 3 }, { 10939, .75, 1, 2 }, { 10978, .05, 1, 1 })
 R(W, 21, 25, { 10940, .15, 4, 6 }, { 10939, .75, 1, 2 }, { 10978, .10, 1, 1 })      -- 5.0.723: on Forever these two rows give Greater Magic Essence (DisenchantBuddy and PrettyTooltip agree)
 R(W, 26, 30, { 11083, .20, 1, 2 }, { 10939, .75, 1, 2 }, { 11084, .05, 1, 1 })
@@ -46,7 +48,8 @@ R(RARE, 36, 40, { 11139, 1, 1, 1 })
 R(RARE, 41, 45, { 11177, 1, 1, 1 })
 R(RARE, 46, 50, { 11178, 1, 1, 1 })
 R(RARE, 51, 55, { 14343, 1, 1, 1 })
-R(RARE, 56, 99, { 14344, .995, 1, 1 }, { 20725, .005, 1, 1 })
+R(RARE, 56, 60, { 14344, 1, 1, 1 })
+R(RARE, 61, 99, { 14344, .99, 1, 1 }, { 20725, .01, 1, 1 })
 -- epic: shards, then Nexus Crystals
 R(EPIC, 40, 45, { 11177, 1, 2, 4 })
 R(EPIC, 46, 50, { 11178, 1, 2, 4 })

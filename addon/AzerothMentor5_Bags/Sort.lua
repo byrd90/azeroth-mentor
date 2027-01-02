@@ -15,16 +15,16 @@ local I = "Interface\\Icons\\"
 B.CATS = {
   { key = "drink",     label = "Drinks",            c = { 0.651, 0.729, 0.839 },  icon = I .. "INV_Drink_07",            tip = "Water and other drinks: sit and drink to get mana back." },
   { key = "food",      label = "Food",              c = { 0.941, 0.824, 0.478 },  icon = I .. "INV_Misc_Food_15",        tip = "Food: sit and eat to get health back. Some foods also give Well Fed." },
-  { key = "heal",      label = "Healing potions",   c = { 0.937, 0.545, 0.482 },  icon = I .. "INV_Potion_51",           tip = "Healing potions and Healthstones: health back right away, also in combat." },
-  { key = "manapot",   label = "Mana potions",      c = { 0.498, 0.698, 0.969 },  icon = I .. "INV_Potion_76",           tip = "Mana potions and mana gems: mana back right away, also in combat." },
-  { key = "potion",    label = "Potions and buffs", c = { 0.957, 0.549, 0.729 },  icon = I .. "INV_Potion_93",           tip = "Other potions, elixirs, flasks, scrolls, weapon oils, sharpening stones and poisons." },
+  { key = "heal",      label = "Healing",   c = { 0.937, 0.545, 0.482 },  icon = I .. "INV_Potion_51",           tip = "Healing potions and Healthstones: health back right away, also in combat." },
+  { key = "manapot",   label = "Mana",      c = { 0.498, 0.698, 0.969 },  icon = I .. "INV_Potion_76",           tip = "Mana potions and mana gems: mana back right away, also in combat." },
+  { key = "potion",    label = "Buffs", c = { 0.957, 0.549, 0.729 },  icon = I .. "INV_Potion_93",           tip = "Other potions, elixirs, flasks, scrolls, weapon oils, sharpening stones and poisons." },
   { key = "bandage",   label = "Bandages",          c = { 0.835, 0.847, 0.894 },  icon = I .. "INV_Misc_Bandage_15",     tip = "Bandages: First Aid, health back over a few seconds." },
   { key = "reagent",   label = "Reagents",          c = { 0.31, 0.765, 0.69 },  icon = I .. "INV_Misc_Dust_02",        tip = "Class reagents your spells use: Soul Shards, candles, powders, runes, seeds, the Ankh." },
   { key = "ammo",      label = "Ammo",              c = { 0.71, 0.69, 0.651 },  icon = I .. "INV_Ammo_Arrow_02",       tip = "Arrows and bullets." },
   { key = "prof",      label = "Professions",       c = { 0.725, 0.635, 0.949 },  icon = I .. "INV_Fabric_Linen_01",     tip = "Crafting materials, recipes and gems, sorted by kind (cloth, herbs, metal and stone...)." },
-  { key = "quest",     label = "Quest items",       c = { 0.914, 0.725, 0.286 },  icon = I .. "INV_Misc_Note_02",        tip = "Items the game marks as quest items." },
+  { key = "quest",     label = "Quest",       c = { 0.914, 0.725, 0.286 },  icon = I .. "INV_Misc_Note_02",        tip = "Items the game marks as quest items." },
   { key = "gear",      label = "Gear",              c = { 0.941, 0.627, 0.353 },  icon = I .. "INV_Chest_Chain",         tip = "Weapons and armour you are not wearing." },
-  { key = "keep",      label = "Keys and keepers",  c = { 0.576, 0.824, 0.494 },  icon = I .. "INV_Misc_Rune_01",        tip = "Your Hearthstone, keys, profession tools and items you set to Always keep in the Bag review." },
+  { key = "keep",      label = "Keys",  c = { 0.576, 0.824, 0.494 },  icon = I .. "INV_Misc_Rune_01",        tip = "Your Hearthstone, keys, profession tools and items you set to Always keep in the Bag review." },
   { key = "container", label = "Bags",              c = { 0.851, 0.604, 0.388 },  icon = I .. "INV_Misc_Bag_08",         tip = "Empty bags and quivers you carry." },
   { key = "junk",      label = "Junk",              c = { 0.635, 0.655, 0.729 },  icon = I .. "INV_Misc_Bone_01",        tip = "Gray items, and items you set to Always sell in the Bag review. Nothing is sold for you." },
   { key = "other",     label = "Other",             c = { 0.749, 0.765, 0.812 },  icon = I .. "INV_Misc_QuestionMark",   tip = "Everything that fits none of the kinds above." },
@@ -144,4 +144,4 @@ function B.Scan()
 end
 function B.Find(key) for _, c in ipairs(B.Scan()) do if c.key == key then return c end end end
 ns.Mark("Bags/Sort")
-AzerothMentor5NS.disk = "5.0.840"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.841"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -69,6 +69,9 @@ local function make()
   -- skill line and bar
   f.rank = W.text(b, "GameFontNormal", "text"); f.rank:SetPoint("TOPLEFT", 0, 0); f.rank:SetJustifyH("LEFT")
   f.gain = W.text(b, "GameFontHighlightSmall", "text"); f.gain:SetPoint("TOPRIGHT", 0, -2); f.gain:SetTextColor(.35, .85, .45)
+  -- 5.0.841 look: a light behind the skill line, and rims in the quality's colour around the fish
+  f.headWash = b:CreateTexture(nil, "BACKGROUND", nil, 1); f.headWash:SetPoint("TOPLEFT", -6, 5); f.headWash:SetSize(CW * .75, 31)
+  ns.Theme.Watch(f.headWash, function(t) local r, g, c = ns.Theme.C("accent"); W.Grad(t, "H", r, g, c, .28, r, g, c, 0) end)
   f.barBg = W.fill(b, "ARTWORK", "inset"); f.barBg:SetPoint("TOPLEFT", 0, -18); f.barBg:SetSize(CW, 7)
   -- 5.0.794 look: a fuller skill bar that brightens toward its end, with a bright tip
   f.barFill = b:CreateTexture(nil, "OVERLAY"); f.barFill:SetPoint("TOPLEFT", 0, -18); f.barFill:SetSize(6, 7)
@@ -80,6 +83,7 @@ local function make()
   f.just.edge = f.just:CreateTexture(nil, "ARTWORK", nil, 1); f.just.edge:SetPoint("TOPLEFT"); f.just.edge:SetPoint("BOTTOMLEFT"); f.just.edge:SetWidth(3)
   f.just.lab = W.text(f.just, "GameFontDisableSmall", "dim"); f.just.lab:SetPoint("TOPRIGHT", -6, -4); f.just.lab:SetText("JUST CAUGHT")
   f.just.ic = f.just:CreateTexture(nil, "ARTWORK"); f.just.ic:SetSize(28, 28); f.just.ic:SetPoint("LEFT", 8, 0); f.just.ic:SetTexCoord(.07, .93, .07, .93)
+  f.just.rim = f.just:CreateTexture(nil, "BORDER"); f.just.rim:SetPoint("TOPLEFT", f.just.ic, "TOPLEFT", -1, 1); f.just.rim:SetPoint("BOTTOMRIGHT", f.just.ic, "BOTTOMRIGHT", 1, -1)
   f.just.name = W.text(f.just, "GameFontNormal", "text"); f.just.name:SetPoint("TOPLEFT", f.just.ic, "TOPRIGHT", 7, 0); f.just.name:SetWidth(CW - 120); f.just.name:SetJustifyH("LEFT"); f.just.name:SetWordWrap(false)
   f.just.sub = W.text(f.just, "GameFontHighlightSmall", "dim"); f.just.sub:SetPoint("BOTTOMLEFT", f.just.ic, "BOTTOMRIGHT", 7, 0); f.just.sub:SetJustifyH("LEFT")
   f.just:SetScript("OnEnter", function(s) if GameTooltip and s.link then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); pcall(GameTooltip.SetHyperlink, GameTooltip, s.link); GameTooltip:Show() end end)
@@ -131,6 +135,7 @@ local function make()
     r.zebra = W.fill(r, "BACKGROUND", "inset", (i % 2 == 0) and .6 or 0); r.zebra:SetAllPoints()
     r.meter = r:CreateTexture(nil, "BACKGROUND", nil, 2); r.meter:SetPoint("TOPLEFT", 0, -1); r.meter:SetPoint("BOTTOMLEFT", 0, 1); r.meter:SetWidth(1); W.Grad(r.meter, "H", 1, .82, .3, .26, 1, .82, .3, .05)      -- how much of the session's value this catch is
     r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 2, 0); r.icon:SetTexCoord(.07, .93, .07, .93)
+    r.rim = r:CreateTexture(nil, "BORDER"); r.rim:SetPoint("TOPLEFT", r.icon, "TOPLEFT", -1, 1); r.rim:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 1, -1)
     r.qty = r:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); r.qty:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 3, -2)
     r.name = W.text(r, "GameFontHighlightSmall", "text"); r.name:SetPoint("LEFT", r.icon, "RIGHT", 5, 0); r.name:SetWidth(CW - 200); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
     r.ah = W.text(r, "GameFontHighlightSmall", "dim"); r.ah:SetPoint("RIGHT", -128, 0); r.ah:SetWidth(54); r.ah:SetJustifyH("RIGHT")
@@ -165,6 +170,7 @@ local function tile(s, k)
   local t = s.t[k]; if t then return t end
   t = CreateFrame("Button", nil, s); t:SetSize(TILE, TILE - 2); t:SetPoint("LEFT", 98 + (k - 1) * (TILE + 8), 0)
   t.ic = t:CreateTexture(nil, "ARTWORK"); t.ic:SetAllPoints(); t.ic:SetTexCoord(.07, .93, .1, .9)
+  t.rim = t:CreateTexture(nil, "BORDER"); t.rim:SetPoint("TOPLEFT", -1, 1); t.rim:SetPoint("BOTTOMRIGHT", 1, -1); t.rim:SetColorTexture(.35, .42, .55, .8)
   t.sh = t:CreateTexture(nil, "ARTWORK", nil, 3); t.sh:SetPoint("BOTTOMLEFT"); t.sh:SetPoint("BOTTOMRIGHT"); t.sh:SetHeight(14); W.Grad(t.sh, "V", 0, 0, 0, .9, 0, 0, 0, 0)
   t.n = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); t.n:SetPoint("BOTTOM", 1, 1)
   t.got = t:CreateTexture(nil, "OVERLAY"); t.got:SetSize(5, 5); t.got:SetPoint("TOPRIGHT", -1, -1); t.got:SetColorTexture(.35, .9, .45, 1)
@@ -204,7 +210,7 @@ local function zoneFish(f, sk)
         local x = w.fish[k]
         if x then
           local t = tile(s, k); local nm = G.NAMES[x.id]; t.id, t.nm, t.pct, t.water, t.count, t.all = x.id, nm, x.pct, w.label, mineC[nm] or 0, all
-          t.ic:SetTexture((ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, x.id)) or "Interface\\Icons\\INV_Misc_Fish_02"); t.n:SetText(x.pct and (x.pct .. "%") or ("x" .. x.c)); t.got:SetShown(t.count > 0 and not w.own); t:SetAlpha((w.here or w.own) and 1 or .6); t:Show()
+          t.ic:SetTexture((ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, x.id)) or "Interface\\Icons\\INV_Misc_Fish_02"); t.n:SetText(x.pct and (x.pct .. "%") or ("x" .. x.c)); t.got:SetShown(t.count > 0 and not w.own); if t.count > 0 then t.rim:SetColorTexture(.35, .9, .45, .9) else t.rim:SetColorTexture(.35, .42, .55, .8) end; t:SetAlpha((w.here or w.own) and 1 or .6); t:Show()
         elseif s.t[k] then s.t[k]:Hide() end
       end
       s:Show()
@@ -260,12 +266,12 @@ function P.Paint(force)
   if j then
     local i = j.link and A.ItemInfo(j.link); local q = i and i.quality or 1
     local col = (ns.Api.Old.GetItemQualityColor and select(5, pcall(ns.Api.Old.GetItemQualityColor, q))) or "ffffffff"
-    f.just.ic:SetTexture(j.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); f.just.ic:Show(); f.just.link = j.link
+    f.just.ic:SetTexture(j.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); f.just.ic:SetDesaturated(false); f.just.ic:SetAlpha(1); f.just.ic:Show(); f.just.lab:Show(); f.just.link = j.link
     do local qc = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q]; local qr, qg, qb = .62, .66, .74; if type(qc) == "table" and q ~= 1 then qr, qg, qb = qc.r or qr, qc.g or qg, qc.b or qb end
-      f.just.edge:SetColorTexture(qr, qg, qb, .95); f.just.edge:Show(); W.Grad(f.just.wash, "H", qr, qg, qb, .2, qr, qg, qb, 0); f.just.wash:Show() end
+      f.just.rim:SetColorTexture(qr, qg, qb, .9); f.just.rim:Show(); f.just.edge:SetColorTexture(qr, qg, qb, .95); f.just.edge:Show(); W.Grad(f.just.wash, "H", qr, qg, qb, .2, qr, qg, qb, 0); f.just.wash:Show() end
     f.just.name:SetText(("|c%s%s|r%s"):format(col, j.name, (j.qty or 1) > 1 and (" x" .. j.qty) or ""))
     f.just.sub:SetText((j.first and "|cffffd24dfirst catch!|r  " or "") .. (((j.ah or 0) > 0) and ("AH " .. coins(j.ah) .. "  ") or "") .. (((j.sell or 0) > 0) and ("V " .. coins(j.sell)) or "V -"))
-  else f.just.ic:Hide(); f.just.edge:Hide(); f.just.wash:Hide(); f.just.link = nil; f.just.name:SetText("|cff9aa3b0Nothing caught yet|r"); f.just.sub:SetText("") end
+  else f.just.ic:SetTexture("Interface\\Icons\\Trade_Fishing"); f.just.ic:SetDesaturated(true); f.just.ic:SetAlpha(.5); f.just.ic:Show(); f.just.rim:Hide(); f.just.lab:Hide(); f.just.edge:Hide(); f.just.wash:Hide(); f.just.link = nil; f.just.name:SetText("|cff9aa3b0Nothing caught yet|r"); f.just.sub:SetText("Your next catch shows here") end
   local dy = zoneFish(f, sk); f.low:ClearAllPoints(); f.low:SetPoint("TOPLEFT", 0, -dy)
   do local items, n = FL.ZoneCaught(); local bn, bc; for nm, c in pairs(items) do if not bc or c > bc then bn, bc = nm, c end end      -- the zone's name, and what you caught most of there
     if dy > 0 then f.here:SetText(("|cffe8eaf0%s|r%s"):format(FL.Zone() or "?", bc and ("   your catches: %s %d%% of %d"):format(bn, math.floor(bc / n * 100 + .5), n) or "")) else f.here:SetText(FL.Here()) end end
@@ -289,7 +295,7 @@ function P.Paint(force)
     if d then
       shown = shown + 1
       local info = d.e.link and A.ItemInfo(d.e.link); local col = (ns.Api.Old.GetItemQualityColor and select(5, pcall(ns.Api.Old.GetItemQualityColor, info and info.quality or 1))) or "ffffffff"
-      r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText("")
+      r.icon:SetTexture(d.e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); r.qty:SetText(""); do local qc = _G.ITEM_QUALITY_COLORS and info and (info.quality or 1) ~= 1 and _G.ITEM_QUALITY_COLORS[info.quality]; if qc then r.rim:SetColorTexture(qc.r or .6, qc.g or .6, qc.b or .6, .9) else r.rim:SetColorTexture(.45, .5, .6, .7) end end
       r.name:SetText(("|c%s%s|r%s"):format(col, d.e.name, d.e.n > 1 and ("  |cff8c919bx" .. d.e.n .. "|r") or ""))      -- 5.0.797: the count sits after the name (it used to hang over the icon's corner)
       r.ah:SetText(d.ah > 0 and coins(d.ah) or (anyAH and "-" or "")); r.v:SetText(d.one > 0 and coins(d.one) or "-"); r.total:SetText(d.worth > 0 and coins(d.worth) or "-")
       r.meter:SetWidth(math.max(1, (CW - 2) * ((bestW > 0) and math.min(1, (d.worth or 0) / bestW) or 0))); r.meter:SetShown(bestW > 0 and (d.worth or 0) > 0)

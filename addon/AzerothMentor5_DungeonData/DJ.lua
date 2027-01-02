@@ -200,6 +200,9 @@ Q[#Q+1]={7489,"Lethtendris's Web",54,"H","Bring Lethtendris's Web to Talo Thornh
 Q[#Q+1]={7441,"Pusillin and the Elder Azj'Tordin",54,"U","Travel to Dire Maul and locate the Imp, Pusillin. Convince Pusillin to give you Azj'Tordin's Book of Incantations through any means necessary.  Return to Azj'Tordin at the Lariss Pavilion in Feralas should you recover the Book of Incantatio"}
 Q[#Q+1]={5526,"Shards of the Felvine",56,"U","Find the Felvine in Dire Maul and acquire a shard from it. Chances are you'll only be able to procure one with the demise of Alzzin the Wildshaper. Use the Reliquary of Purity to securely seal the shard inside, and return it to Rabine Satur"}
 Q[#Q+1]={7488,"Lethtendris's Web",54,"A","Bring Lethtendris' Web to Latronicus Moonspear at the Feathermoon Stronghold in Feralas."}
+Q[#Q+1]={7463,"Arcane Refreshment",60,"U","Travel to the Warpwood Quarter of Dire Maul and slay the water elemental, Hydrospawn. Return to Lorekeeper Lydros in the Athenaeum with the Hydrospawn Essence.","MAGE"}
+Q[#Q+1]={8967,"The Left Piece of Lord Valthalak's Amulet",58,"U","Use the Brazier of Beckoning to summon forth the spirit of Isalien and slay her. Return to Bodley inside Blackrock Mountain with the Left Piece of Lord Valthalak's Amulet and the Brazier of Beckoning."}
+Q[#Q+1]={8990,"The Right Piece of Lord Valthalak's Amulet",58,"U","Use the Brazier of Beckoning to summon forth the spirit of Isalien and slay her. Return to Bodley inside Blackrock Mountain with the recombined Lord Valthalak's Amulet and the Brazier of Beckoning."}
 end
 DJ["dire-maul-north"]={name="Dire Maul (North)",lo=56,hi=60,zone="Feralas",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["dire-maul-north"].boss, DJ["dire-maul-north"].quests
@@ -216,6 +219,7 @@ Q[#Q+1]={7703,"Unfinished Gordok Business",56,"U","Find the Gauntlet of Gordok M
 Q[#Q+1]={5525,"Free Knot!",57,"U",""}
 Q[#Q+1]={5528,"The Gordok Taste Test",57,"U",""}
 Q[#Q+1]={7482,"Elven Legends",54,"A","Search Dire Maul for Telmius Dreamseeker. Report back to Scholar Runethorn at Feathermoon with whatever information that you may find."}
+Q[#Q+1]={8949,"Falrin's Vendetta",58,"U","Collect 25 Ogre Warbeads from Ogres inside Dire Maul or Blackrock Spire and return to Falrin Treeshaper inside the Athenaeum in Dire Maul."}
 end
 DJ["dire-maul-west"]={name="Dire Maul (West)",lo=56,hi=60,zone="Feralas",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["dire-maul-west"].boss, DJ["dire-maul-west"].quests
@@ -227,6 +231,23 @@ B[#B+1]={"Lord Hel'nurath",14506,{18757,"Diabolic Mantle",18756,"Dreadguard's Pr
 B[#B+1]={"Prince Tortheldrin",11486,{18375,"Bracers of the Eclipse",18373,"Chestplate of Tranquility",18392,"Distracting Dagger",18380,"Eldritch Reinforced Legplates",18395,"Emerald Flame Ring",18382,"Fluctuating Cloak",18396,"Mind Carver",18378,"Silvermoon Leggings",18388,"Stoneshatter",18376,"Timeworn Mace",18336,"Gauntlet of Gordok Might"},"Prison of Immol'Thar",62.3,23.2}
 B[#B+1]={"Tsu'zee",11467,{18387,"Brightspark Gloves",18345,"Murmuring Ring",18346,"Threadbare Trousers"},"Court of the Highborne",32.2,14.3}
 Q[#Q+1]={7461,"The Madness Within",56,"U","You must destroy the guardians surrounding the 5 Pylons that power the Prison of Immol'thar. Once the Pylons have powered down, the force field surrounding Immol'thar will have dissipated.  Enter the Prison of Immol'thar and eradicate the f"}
+Q[#Q+1]={7462,"The Treasure of the Shen'dralar",56,"A","Return to the Athenaeum and find the Treasure of the Shen'dralar. Claim your reward!"}
+Q[#Q+1]={7877,"The Treasure of the Shen'dralar",57,"H","Return to the Athenaeum and find the Treasure of the Shen'dralar. Claim your reward!"}
+Q[#Q+1]={7507,"Nostro's Compendium",60,"U","Return Nostro's Compendium of Dragon Slaying to the Athenaeum."}
+Q[#Q+1]={7631,"Dreadsteed of Xoroth",60,"U","Read Mor'zul's Instructions. Summon a Xorothian Dreadsteed, defeat it, then bind its spirit to you.","WARLOCK"}
+Q[#Q+1]={8950,"The Instigator's Enchantment",58,"U","Bring the following to Falrin Treeshaper inside Dire Maul: 1 Jeering Spectre's Essence, 4 Dark Runes and 8 Large Brilliant Shards."}
+Q[#Q+1]={7649,"Enchanted Thorium Platemail: Volume I",60,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul."}
+Q[#Q+1]={7650,"Enchanted Thorium Platemail: Volume II",60,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul."}
+Q[#Q+1]={7651,"Enchanted Thorium Platemail: Volume III",55,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul."}
+Q[#Q+1]={7498,"Garona: A Study on Stealth and Treachery",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","ROGUE"}
+Q[#Q+1]={7499,"Codex of Defense",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","WARRIOR"}
+Q[#Q+1]={7500,"The Arcanist's Cookbook",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","MAGE"}
+Q[#Q+1]={7501,"The Light and How To Swing It",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","PALADIN"}
+Q[#Q+1]={7502,"Harnessing Shadows",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","WARLOCK"}
+Q[#Q+1]={7503,"The Greatest Race of Hunters",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","HUNTER"}
+Q[#Q+1]={7504,"Holy Bologna: What the Light Won't Tell You",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","PRIEST"}
+Q[#Q+1]={7505,"Frost Shock and You",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","SHAMAN"}
+Q[#Q+1]={7506,"The Emerald Dream...",54,"U","Take the book to the library (Athenaeum) in this wing. It can drop in any wing of Dire Maul.","DRUID"}
 end
 DJ["excavation-site-wetlands"]={name="Excavation Site: Wetlands",lo=26,hi=33,zone="Wetlands",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["excavation-site-wetlands"].boss, DJ["excavation-site-wetlands"].quests
@@ -350,6 +371,10 @@ Q[#Q+1]={5001,"Bijou's Belongings",55,"A","Find Bijou's Belongings and return th
 Q[#Q+1]={4701,"Put Her Down",55,"A","Travel to Blackrock Spire and destroy the source of the worg menace. As you left Helendis, he shouted a name: Halycon. It is what the orcs refer to in regards to the worg."}
 Q[#Q+1]={5089,"General Drakkisath's Command",55,"A","Take General Drakkisath's Command to Marshal Maxwell in Burning Steppes."}
 Q[#Q+1]={5081,"Maxwell's Mission",55,"A","Travel to Blackrock Spire and destroy War Master Voone, Highlord Omokk, and Overlord Wyrmthalak. Return to Marshal Maxwell when the job is done."}
+Q[#Q+1]={4982,"Bijou's Belongings",55,"H","Find Bijou's Belongings and return them to her. You recall her mentioning that she stashed them on the bottom floor of the city."}
+Q[#Q+1]={8966,"The Left Piece of Lord Valthalak's Amulet",58,"U","Use the Brazier of Beckoning to summon forth the spirit of Mor Grayhoof and slay him. Return to Bodley inside Blackrock Mountain with the Left Piece of Lord Valthalak's Amulet and the Brazier of Beckoning."}
+Q[#Q+1]={8989,"The Right Piece of Lord Valthalak's Amulet",58,"U","Use the Brazier of Beckoning to summon forth the spirit of Mor Grayhoof and slay him. Return to Bodley inside Blackrock Mountain with the recombined Lord Valthalak's Amulet and the Brazier of Beckoning."}
+Q[#Q+1]={8949,"Falrin's Vendetta",58,"U","Collect 25 Ogre Warbeads from Ogres inside Dire Maul or Blackrock Spire and return to Falrin Treeshaper inside the Athenaeum in Dire Maul."}
 end
 DJ["maraudon"]={name="Maraudon",lo=46,hi=55,zone="Desolace",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["maraudon"].boss, DJ["maraudon"].quests
@@ -364,7 +389,7 @@ B[#B+1]={"Princess Theradras",12201,{17780,"Blade of Eternal Darkness",17713,"Bl
 B[#B+1]={"Meshlok the Harvester",12237,{17767,"Bloomsprout Headpiece",17742,"Fungus Shroud Armor",17741,"Nature's Embrace"},"Caverns of Maraudon",24.6,87.4}
 Q[#Q+1]={7068,"Shadowshard Fragments",39,"H","Collect 10 Shadowshard Fragments from Maraudon and return them to Uthel'nay in Orgrimmar."}
 Q[#Q+1]={7067,"The Pariah's Instructions",39,"U","Read the Pariah's Instructions. Afterwards, obtain the Amulet of Union from Maraudon and return it to the Centaur Pariah in southern Desolace."}
-Q[#Q+1]={7028,"Twisted Evils",41,"U","Collect 15 Theradric Crystal Carvings for Willow in Desolace."}
+Q[#Q+1]={7028,"Twisted Evils",41,"U","Collect 25 Theradric Crystal Carvings for Willow in Desolace."}
 Q[#Q+1]={7029,"Vyletongue Corruption",41,"H","Fill the Coated Cerulean Vial at the orange crystal pool in Maraudon.  Use the Filled Cerulean Vial on the Vylestem Vines to force the corrupted Noxxious Scion to emerge.  Heal 8 plants by killing these Noxxious Scion, then return to Vark B"}
 Q[#Q+1]={7044,"Legends of Maraudon",41,"U","Recover the two parts of the Scepter of Celebras: the Celebrian Rod and the Celebrian Diamond.  Find a way to speak with Celebras."}
 Q[#Q+1]={7046,"The Scepter of Celebras",41,"U","Assist Celebras the Redeemed while he creates the Scepter of Celebras.  Speak with him when the ritual is complete."}
@@ -452,12 +477,16 @@ end
 DJ["scarlet-monastery-armory"]={name="Scarlet Monastery (Armory)",lo=36,hi=44,zone="Tirisfal Glades",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["scarlet-monastery-armory"].boss, DJ["scarlet-monastery-armory"].quests
 B[#B+1]={"Herod",3975,{7718,"Herod's Shoulder",7719,"Raging Berserker's Helm",7717,"Ravager",10330,"Scarlet Leggings"},"Scarlet Monastery (Armory)",78.6,10.8}
+Q[#Q+1]={1048,"Into The Scarlet Monastery",33,"H","Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Varimathras in the Undercity."}
+Q[#Q+1]={1053,"In the Name of the Light",34,"A","Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Raleigh the Devout in Southshore."}
 end
 DJ["scarlet-monastery-cathedral"]={name="Scarlet Monastery (Cathedral)",lo=38,hi=46,zone="Tirisfal Glades",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["scarlet-monastery-cathedral"].boss, DJ["scarlet-monastery-cathedral"].quests
 B[#B+1]={"High Inquisitor Fairbanks",4542,{19507,"Inquisitor's Shawl",19508,"Branded Leather Bracers",19509,"Dusty Mail Boots"},"Scarlet Monastery (Cathedral)",55.4,26.1}
 B[#B+1]={"Scarlet Commander Mograine",3976,{7726,"Aegis of the Scarlet Commander",7724,"Gauntlets of Divinity",7723,"Mograine's Might",10330,"Scarlet Leggings"},"Scarlet Monastery (Cathedral)",49.1,27.2}
 B[#B+1]={"High Inquisitor Whitemane",3977,{7721,"Hand of Righteousness",7722,"Triune Amulet",7720,"Whitemane's Chapeau"},"Scarlet Monastery (Cathedral)",49,16.9}
+Q[#Q+1]={1048,"Into The Scarlet Monastery",33,"H","Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Varimathras in the Undercity."}
+Q[#Q+1]={1053,"In the Name of the Light",34,"A","Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Raleigh the Devout in Southshore."}
 end
 DJ["scarlet-monastery-graveyard"]={name="Scarlet Monastery (Graveyard)",lo=30,hi=38,zone="Tirisfal Glades",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["scarlet-monastery-graveyard"].boss, DJ["scarlet-monastery-graveyard"].quests
@@ -478,6 +507,8 @@ Q[#Q+1]={1049,"Compendium of the Fallen",28,"H","Retrieve the Compendium of the 
 Q[#Q+1]={1048,"Into The Scarlet Monastery",33,"H","Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Varimathras in the Undercity."}
 Q[#Q+1]={1050,"Mythology of the Titans",28,"A","Retrieve Mythology of the Titans from the Monastery and bring it to Librarian Mae Paledust in Ironforge."}
 Q[#Q+1]={1053,"In the Name of the Light",34,"A","Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Raleigh the Devout in Southshore."}
+Q[#Q+1]={1951,"Rituals of Power",30,"U","Bring the book Rituals of Power to Tabetha in Dustwallow Marsh.","MAGE"}
+Q[#Q+1]={96800,"Past Due",30,"A","Retrieve the book The Lost Magic of the Runemasters from the Scarlet Monastery."}
 end
 DJ["scholomance"]={name="Scholomance",lo=58,hi=60,zone="Western Plaguelands",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["scholomance"].boss, DJ["scholomance"].quests
@@ -574,6 +605,9 @@ Q[#Q+1]={5251,"The Archivist",55,"U","Travel to Stratholme and find Archivist Ga
 Q[#Q+1]={5214,"The Great Ezra Grimm",55,"U","Find Ezra Grimm's smoke shop in Stratholme and recover a box of Grimm's Premium Tobacco. Return to Smokey LaRue when the job is done."}
 Q[#Q+1]={5282,"The Restless Souls",55,"U","Use Egan's Blaster on the ghostly and spectral citizens of Stratholme. When the restless souls break free from their ghostly shells, use the blaster again - freedom will be theirs!  Free 15 Restless Souls and return to Egan."}
 Q[#Q+1]={5262,"The Truth Comes Crashing Down",55,"U","Take the Head of Balnazzar to Duke Nicholas Zverenhoff in the Eastern Plaguelands."}
+Q[#Q+1]={8968,"The Left Piece of Lord Valthalak's Amulet",58,"U","Use the Brazier of Beckoning to summon forth Jarien and Sothos and slay them. Return to Bodley inside Blackrock Mountain with the Left Piece of Lord Valthalak's Amulet and the Brazier of Beckoning."}
+Q[#Q+1]={8991,"The Right Piece of Lord Valthalak's Amulet",58,"U","Use the Brazier of Beckoning to summon forth Jarien and Sothos and slay them. Return to Bodley inside Blackrock Mountain with the recombined Lord Valthalak's Amulet and the Brazier of Beckoning."}
+Q[#Q+1]={5212,"The Flesh Does Not Lie",55,"U","Recover 20 Plagued Flesh Samples from Stratholme and return them to Betina Bigglezink. You suspect that any creature in Stratholme would have said flesh sample."}
 end
 DJ["stratholme-service-gate"]={name="Stratholme (Service Gate)",lo=58,hi=60,zone="Eastern Plaguelands",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["stratholme-service-gate"].boss, DJ["stratholme-service-gate"].quests
@@ -588,11 +622,12 @@ B[#B+1]={"Stonespine",10809,{13399,"Gargoyle Shredder Talons",13397,"Stoneskin G
 Q[#Q+1]={5263,"Above and Beyond",55,"U","Venture to Stratholme and destroy Baron Rivendare. Take his head and return to Duke Nicholas Zverenhoff. "}
 Q[#Q+1]={5125,"Aurius' Reckoning",55,"U",""}
 Q[#Q+1]={5243,"Houses of the Holy",55,"U","Travel to Stratholme, in the north. Search the supply crates that litter the city and recover 5 Stratholme Holy Water. Return to Leonid Barthalomew the Revered when you have collected enough of the blessed fluid."}
-Q[#Q+1]={5212,"The Flesh Does Not Lie",55,"U","Recover 10 Plagued Flesh Samples from Stratholme and return them to Betina Bigglezink. You suspect that any creature in Stratholme would have said flesh sample."}
+Q[#Q+1]={5212,"The Flesh Does Not Lie",55,"U","Recover 20 Plagued Flesh Samples from Stratholme and return them to Betina Bigglezink. You suspect that any creature in Stratholme would have said flesh sample."}
 Q[#Q+1]={5213,"The Active Agent",55,"U","Travel to Stratholme and search the ziggurats. Find and return new Scourge Data to Betina Bigglezink. "}
 Q[#Q+1]={6163,"Ramstein",56,"H","Travel to Stratholme and slay Ramstein the Gorger. Take his head as a souvenir for Nathanos."}
 Q[#Q+1]={5463,"Menethil's Gift",57,"U","Travel to Stratholme and find Menethil's Gift. Place the Keepsake of Remembrance upon the unholy ground."}
 Q[#Q+1]={8945,"Dead Man's Plea",58,"U","Go into Stratholme and rescue Ysida Harmon from Baron Rivendare."}
+Q[#Q+1]={5282,"The Restless Souls",55,"U","Use Egan's Blaster on the ghostly and spectral citizens of Stratholme. When the restless souls break free from their ghostly shells, use the blaster again - freedom will be theirs! Free 15 Restless Souls and return to Egan."}
 end
 DJ["sunken-temple"]={name="Sunken Temple",lo=50,hi=60,zone="Swamp of Sorrows",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["sunken-temple"].boss, DJ["sunken-temple"].quests
@@ -753,6 +788,10 @@ Q[#Q+1]={5160,"The Matron Protectorate",57,"U","Travel to Winterspring and find 
 Q[#Q+1]={6502,"Drakefire Amulet",50,"A","You must retrieve the Blood of the Black Dragon Champion from General Drakkisath. Drakkisath can be found in his throne room behind the Halls of Ascension in Blackrock Spire."}
 Q[#Q+1]={5102,"General Drakkisath's Demise",55,"A","Travel to Blackrock Spire and destroy General Drakkisath. Return to Marshal Maxwell when the job is done. "}
 Q[#Q+1]={4764,"Doomrigger's Clasp",57,"A","Bring Doomrigger's Clasp to Mayara Brightwing in the Burning Steppes."}
+Q[#Q+1]={4734,"Egg Freezing",57,"U","Use the Eggscilloscope Prototype on an egg in the Rookery."}
+Q[#Q+1]={5127,"The Demon Forge",55,"U","Travel to Blackrock Spire and find Goraluk Anvilcrack. Slay him and then use the Blood Stained Pike upon his corpse. After his soul has been siphoned, the pike will be Soul Stained. You must also find the Unforged Rune Covered Breastplate. Return both the Soul Stained Pike and the Unforged Rune Covered Breastplate to Lorax in Winterspring."}
+Q[#Q+1]={8995,"Mea Culpa, Lord Valthalak",58,"U","Use the Brazier of Beckoning to summon Lord Valthalak. Dispatch him, and use Lord Valthalak's Amulet on the corpse. Then, return Lord Valthalak's Amulet to the Spirit of Lord Valthalak."}
+Q[#Q+1]={84377,"End of the Dark Horde",60,"A","Take the Head of Rend Blackhand to Master Mathias Shaw in Stormwind."}
 end
 DJ["wailing-caverns"]={name="Wailing Caverns",lo=15,hi=24,zone="The Barrens",place="",missing=nil,boss={},quests={}}
 do local B, Q = DJ["wailing-caverns"].boss, DJ["wailing-caverns"].quests
@@ -839,4 +878,4 @@ do local B, Q = RAIDS["onyxias-lair"].boss, RAIDS["onyxias-lair"].quests
 B[#B+1]={"Onyxia",10184,{16845,"Giantstalker's Breastplate",16867,"Legplates of Might",16900,"Stormrage Cover",16908,"Bloodfang Hood",16914,"Netherwind Crown",16919,"Boots of Transcendence",16921,"Halo of Transcendence",16929,"Nemesis Skullcap",16939,"Dragonstalker's Helm",16947,"Helmet of Ten Storms",16955,"Judgement Crown",16963,"Helm of Wrath",17064,"Shard of the Scale",17067,"Ancient Cornerstone Grimoire",17068,"Deathbringer",17075,"Vis'kag the Bloodletter",17078,"Sapphiron Drape",17966,"Onyxia Hide Backpack",18205,"Eskhandar's Collar",18422,"Head of Onyxia",18423,"Head of Onyxia",18705,"Mature Black Dragon Sinew",18813,"Ring of Binding",21108,"Draconic for Dummies",228162,"Deceit",228165,"Dragonslayer's Javelin",228166,"Key to the Kingdom",278548,"Sash of the Broodmother",278549,"Bracers of Royal Authority",278550,"Regent's Veil",278551,"Matron's Call",278552,"Grips of Influence",278553,"Prestor's Stride",279031,"Corrupted Helm of the Warden",279032,"Corrupted Helm of the Sentinel",279033,"Corrupted Helm of the Harbinger",279047,"Black Court Bindings"}}
 end
 ns.Mark("Data/DJ")
-AzerothMentor5NS.disk = "5.0.840"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.841"      -- the version of these files (Core/Lazy.lua: Disk)

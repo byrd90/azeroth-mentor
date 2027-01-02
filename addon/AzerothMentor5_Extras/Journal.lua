@@ -62,11 +62,12 @@ local function mdb() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; return Azero
 local function cacheOf(d) local c = mdb().journalCache; return c and d and c[d.name] end
 local function seen(name) local s = mdb().npcSeen; return s and s[name] or nil end
 local function questsOf(d)
-  local list, have = {}, {}
+  local list, have = {}, {}; local _, cls = _G.UnitClass("player")
   for _, q in ipairs(jx(d).quests or {}) do list[#list + 1] = q; have[norm(q[1])] = true end
   for _, q in ipairs(d.quests or {}) do
-    if not have[norm(q[2])] then
-      have[norm(q[2])] = true
+    local k = norm(q[2]) .. (q[4] or "U")      -- by side too: two quests can share a name, one for each side (only the first was kept, so one side never saw theirs)
+    if not have[norm(q[2])] and not have[k] and (not q[6] or q[6] == cls) then      -- 5.0.841: a class quest (q[6]) only for that class
+      have[k] = true
       list[#list + 1] = { q[2], q[3] or 1, q[4] == "A" and "Alliance" or q[4] == "H" and "Horde" or "Both", objective = (q[5] and q[5] ~= "") and q[5] or nil, qid = q[1], unsure = q[4] == "U" }
     end
   end
