@@ -43,8 +43,9 @@ local function slotItem(bag, slot)
 end
 local function bagIDs() local out, top = {}, tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or tonumber(_G.NUM_BAG_SLOTS) or 4; for b = 0, top do out[#out + 1] = b end return out end
 local function bankIDs()
-  local out = { tonumber(_G.BANK_CONTAINER) or -1 }
-  local first, n = (tonumber(_G.NUM_BAG_SLOTS) or 4) + 1, tonumber(_G.NUM_BANKBAGSLOTS) or 7
+  local E0 = _G.Enum and _G.Enum.BagIndex; local key = E0 and E0.Keyring; local main = E0 and E0.Characterbanktab or tonumber(_G.BANK_CONTAINER) or -1      -- 5.0.845: -1 is the keyring in this game, not the bank
+  local out = {}; if main ~= key then out[1] = main end
+  local first, n = (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or tonumber(_G.NUM_BAG_SLOTS) or 4) + 1, tonumber(_G.NUM_BANKBAGSLOTS) or 7
   for b = first, first + n - 1 do out[#out + 1] = b end
   local E = _G.Enum and _G.Enum.BagIndex
   if E then

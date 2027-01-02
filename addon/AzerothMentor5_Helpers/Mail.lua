@@ -124,7 +124,7 @@ end
 function M.Free()
   local f, total = _G.C_Container and _G.C_Container.GetContainerNumFreeSlots, 0
   if not f then return 99 end
-  for b = 0, 4 do local n = A.Safe(f, b); if type(n) == "number" then total = total + n end end
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do local n = A.Safe(f, b); if type(n) == "number" then total = total + n end end
   return total
 end
 local function conf() return { gold = S.Get("mail", "gold"), ah = S.Get("mail", "ah"), items = S.Get("mail", "items"), reserve = S.Get("mail", "reserve") } end

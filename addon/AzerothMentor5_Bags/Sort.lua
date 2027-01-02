@@ -172,13 +172,14 @@ local GR = {
   ["quest.unsure"]  = { 10, "Unsure", "No quest Mentor knows asks for it. Keep it until you are sure.", c = { .6, .62, .7 } },
   ["gear.wear"]     = { 1, "Wear", "Better than what you wear now.", c = { .40, .95, .45 } },
   ["gear.bag"]      = { 2, "Bag", "Bigger than a bag you use now.", c = { .40, .95, .45 } },
+  ["gear.set"]      = { 2.5, "Sets", "Part of a gear set you saved. Mentor never offers it for sale.", c = { .5, .75, 1 } },
   ["gear.later"]    = { 3, "Later", "You can use it at a higher level.", c = { .65, .68, .8 } },
   ["gear.de"]       = { 4, "Disenchant", "The materials are worth more than the item.", c = { .78, .55, 1 } },
   ["gear.spare"]    = { 5, "Spare", "Gear with no clear use." },
   ["use.drink"] = { 1, "Drinks" }, ["use.food"] = { 2, "Food" }, ["use.heal"] = { 3, "Healing" }, ["use.manapot"] = { 4, "Mana" }, ["use.bandage"] = { 5, "Bandages" }, ["use.potion"] = { 6, "Buffs" },
   ["use.later"] = { 8, "Later", "You can use it at a higher level.", c = { .65, .68, .8 } }, ["use.other"] = { 7, "Other" },
   ["craft.recipes"] = { 90, "Recipes" },
-  ["keep.locked"] = { 1, "Locked", "You locked these: never sold, mailed or disenchanted by Mentor." }, ["keep.reagent"] = { 2, "Reagents" }, ["keep.ammo"] = { 3, "Ammo" }, ["keep.keep"] = { 4, "Tools" },
+  ["keep.locked"] = { 1, "Locked", "You locked these: never sold, mailed or disenchanted by Mentor." }, ["keep.reagent"] = { 2, "Reagents" }, ["keep.ammo"] = { 3, "Ammo" }, ["keep.keys"] = { 3.5, "Keys", "On your keyring." }, ["keep.keep"] = { 4, "Tools" },
   ["keep.collect"] = { 5, "Collect", "New for your collection, or rare." }, ["keep.container"] = { 6, "Bags" }, ["keep.wait"] = { 9, "Loading", "The game has not sent these items yet." },
   ["alts.other"] = { 90, "Others", "Only a class you do not play can use these." },
   ["sell.ah"] = { 1, "Auction", "Worth more at the Auction House than at a vendor.", c = { 1, .82, .3 } }, ["sell.vendor"] = { 2, "Vendor", "No use found. A vendor buys them.", act = "sell" },
@@ -204,11 +205,21 @@ function B.Group(key)
   return o
 end
 
+-- the items of the gear sets you saved in the game: id -> set name. Only the plain id list is asked for: the call that says where the pieces are can crash this game version.
+local sets
+function B.Sets()
+  if sets then return sets end
+  sets = {}; local C = _G.C_EquipmentSet; local ids = C and C.GetEquipmentSetIDs and A.Safe(C.GetEquipmentSetIDs)
+  for _, s in ipairs(type(ids) == "table" and ids or {}) do local nm = A.Str((A.Safe(C.GetEquipmentSetInfo, s))) or "Set"; local l = A.Safe(C.GetItemIDs, s); for _, id in pairs(type(l) == "table" and l or {}) do id = A.Num(id); if id and id > 1 then sets[id] = nm end end end
+  return sets
+end
 -- where one bag record belongs -> group key, { text, quest, n, m, lv, ilvl }
 local function place(rec, log)
   local info = A.ItemInfo(rec.link)
   if not info then return "keep.wait", { wait = true } end
   local p = pins()[rec.id]; if type(p) == "string" and p:find("%.") then return p, { text = "You put it here.", pin = true } end
+  if rec.bag == -1 then return "keep.keys", {} end
+  local set = B.Sets()[rec.id]; if set then return "gear.set", { text = "Set: " .. set, ilvl = info.ilvl } end
   local IT, V = ns.Items, ns.Verdict
   local ov = IT and IT.Override and IT.Override(rec.id)
   local v = V.Classify(rec, info); local g, why = v.group, v.reason
@@ -255,6 +266,7 @@ end
 -- what was judged: link -> { key, info }. Forget("quest") after the quest log changes, Forget() when your gear, level or settings change
 local known = {}
 function B.Forget(what, id)
+  if not what and not id then sets = nil end
   for k, e in pairs(known) do if not what and not id or what == "quest" and (e.q or e.cls12) or id and e.id == id then known[k] = nil end end
 end
 -- B.SmartScan(budget ms) -> list of sections { sec, groups = { { g, items = { rec, x } } }, n }, pending (true when some items still wait for their turn)
@@ -262,6 +274,10 @@ function B.SmartScan(budget)
   local clock = _G.debugprofilestop; local t0 = clock and clock() or 0
   local recs, log, pending = ns.State.Items(), nil, false
   local by, secs = {}, {}
+  if S("smKeys") ~= false then      -- the keyring is a bag of its own: read with the others, only here
+    local all; A.EachBagSlot(function(bag, slot, i) if not all then all = {}; for k, r in ipairs(recs) do all[k] = r end end all[#all + 1] = { bag = bag, slot = slot, id = i.id, link = i.link, count = i.count or 1, quality = i.quality, icon = i.icon, noValue = i.noValue } end, -1)
+    recs = all or recs
+  end
   for _, rec in ipairs(recs) do if rec.id then
     local e = known[rec.link or rec.id]
     if not e or e.wait then
@@ -288,4 +304,4 @@ function B.SmartScan(budget)
   return out, pending
 end
 ns.Mark("Bags/Sort")
-AzerothMentor5NS.disk = "5.0.844"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.845"      -- the version of these files (Core/Lazy.lua: Disk)

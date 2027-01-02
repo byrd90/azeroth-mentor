@@ -834,7 +834,7 @@ function A.FreeBagSlots()
   local get = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
   if not get then return nil end
   local total, seen = 0, false
-  for bag = 0, 4 do
+  for bag = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do
     local ok, n = pcall(get, bag)
     if ok and type(n) == "number" and not (issecretvalue and issecretvalue(n)) then total = total + n; seen = true end
   end

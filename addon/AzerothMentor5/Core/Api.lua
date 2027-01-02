@@ -121,9 +121,10 @@ function A.ItemFast(link)   -- id, type, subtype, equip slot, icon, classID, sub
   return A.Safe(fn, link)
 end
 -- fn(bag, slot, info) for every filled bag slot; info = { id, link, count, quality, icon, noValue, locked }
-function A.EachBagSlot(fn)
+A.TOPBAG = tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4      -- 5.0.845: this game has a fifth bag slot
+function A.EachBagSlot(fn, only)      -- only = one bag id, such as the keyring (-1)
   local C = _G.C_Container
-  for bag = 0, 4 do
+  for bag = only or 0, only or A.TOPBAG do
     local n = (C and C.GetContainerNumSlots and A.Safe(C.GetContainerNumSlots, bag)) or (_G.GetContainerNumSlots and A.Safe(_G.GetContainerNumSlots, bag)) or 0
     for slot = 1, (tonumber(n) or 0) do
       local info

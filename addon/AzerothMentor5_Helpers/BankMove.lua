@@ -17,10 +17,10 @@ local function nslots(id) local f = (C and C.GetContainerNumSlots) or _G.GetCont
 local function scanIds()
   local E = _G.Enum and _G.Enum.BagIndex
   local p, b, isP, acct = {}, {}, {}, {}
-  for id = 0, tonumber(_G.NUM_BAG_SLOTS) or 4 do p[#p + 1] = id; isP[id] = true end
+  for id = 0, tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or tonumber(_G.NUM_BAG_SLOTS) or 4 do p[#p + 1] = id; isP[id] = true end
   local rb = E and E.ReagentBag; if rb and nslots(rb) > 0 and not isP[rb] then p[#p + 1] = rb; isP[rb] = true end
   if E then for k, v in pairs(E) do if type(k) == "string" and k:find("^AccountBankTab") then acct[v] = true end end end      -- the account (warband) bank is not "the bank" here
-  for id = -3, 30 do if not isP[id] and not acct[id] and nslots(id) > 0 then b[#b + 1] = id end end
+  for id = -3, 30 do if not isP[id] and not acct[id] and id ~= (E and E.Keyring) and nslots(id) > 0 then b[#b + 1] = id end end
   playerIds, bankIds = p, b
 end
 local function info(bag, slot)

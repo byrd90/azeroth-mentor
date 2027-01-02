@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.845", lines = { { "f", "Nameplates: quest progress beside a creature, who a cast is aimed at, Interrupted, a light under your mouse, threat against your own pet, Righteous Fury counts as tanking, names the game hides, room between plates, and less work per creature. Bags: the fifth bag slot is read everywhere, keyring and saved gear sets in Smart bags, only changed items are redrawn, quivers and soul bags no longer count as free space" } } },
   { v = "5.0.844", lines = { { "f", "Mentor's own nameplates: four looks, your debuffs with timers, threat and tapped colours, target arrows and glow, interrupt-ready casts, combo points and a low health colour. The Plates button on the Nameplates page switches over from another nameplate addon, and back" } } },
   { v = "5.0.843", lines = { { "f", "Smart bags: open your bags and every item sits in a group that says what to do with it: Turn in, Working, Next, Done (send to an alt, auction, vendor, delete), Wear, your professions, good for an alt, Auction, Vendor, Junk. Each item is the game's own bag button. At a vendor, mailbox or bank the groups get their own Sell and Mail buttons. Drop an item on a heading to keep it there." } } },
   { v = "5.0.842", lines = { { "f", "Dungeons: a quest's name no longer sits on its level line in the quest list." } } },
@@ -3564,4 +3565,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.844"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.845"      -- the version of these files (Core/Lazy.lua: Disk)

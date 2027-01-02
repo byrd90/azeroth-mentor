@@ -10,8 +10,10 @@ local P = {}
 ns.PlateStyle = P
 local S, A = ns.Settings, ns.Api
 local function g(k) return S.Get("nameplates", k) end
+local units, gen, queue, bounds = {}, 1, {}, {}      -- unit -> our frame; counts up when a setting changes; plates waiting for their second half; stacking areas
 local frames, pool, hidden = {}, {}, {}     -- plate -> our frame; spare frames; plate -> faded parts
 local active = false
+P.covered = setmetatable({}, { __mode = "k" })
 local secret = function(v) return A.IsSecret and A.IsSecret(v) or false end
 local TEX = { flat = "Interface\\Buttons\\WHITE8X8", blizzard = "Interface\\TargetingFrame\\UI-StatusBar", smooth = "Interface\\RaidFrame\\Raid-Bar-Hp-Fill" }
 local OUT = { none = "", outline = "OUTLINE", thick = "THICKOUTLINE" }
@@ -57,7 +59,7 @@ local function build()
   f.aL = f.text:CreateFontString(nil, "OVERLAY"); f.aR = f.text:CreateFontString(nil, "OVERLAY")
   f.line = f.text:CreateTexture(nil, "ARTWORK"); f.line:SetColorTexture(1, 1, 1, .55); f.line:SetWidth(1)
   f.cp = {}; for i = 1, 5 do local t = f.text:CreateTexture(nil, "OVERLAY"); t:SetTexture("Interface\\AddOns\\AzerothMentor5\\Core\\mark.tga"); t:Hide(); f.cp[i] = t end
-  f.kick = f.cast:CreateTexture(nil, "OVERLAY"); f.kick:SetPoint("TOPLEFT"); f.kick:SetPoint("BOTTOMLEFT"); f.kick:SetWidth(3); f.kick:Hide()
+  f.kick = f.cast:CreateTexture(nil, "OVERLAY"); f.kick:SetPoint("TOPLEFT", f.cast, "BOTTOMLEFT", 0, 1); f.kick:SetPoint("TOPRIGHT", f.cast, "BOTTOMRIGHT", 0, 1); f.kick:SetHeight(3); f.kick:SetColorTexture(1, .2, .15, 1); f.kick:Hide()      -- the red line: this cast is aimed at you
   return f
 end
 local function font(fs, size)
@@ -70,6 +72,7 @@ function P.Style(f)
   local w, h = tonumber(g("ps_w")) or 128, tonumber(g("ps_h")) or 13
   local ns_, ch = tonumber(g("ps_nsize")) or 11, tonumber(g("ps_ch")) or 10
   local tex = TEX[g("ps_tex") or "flat"] or TEX.flat
+  f.gen = gen      -- a plate that is used again keeps its looks: nothing to set until a setting changes
   f:SetSize(w, h); f:SetAlpha(tonumber(g("ps_alpha")) or 1); f:SetScale(tonumber(g("ps_scale")) or 1)
   f.bg:ClearAllPoints(); f.bg:SetAllPoints(f)
   f.hp:ClearAllPoints(); f.hp:SetAllPoints(f); f.hp:SetStatusBarTexture(tex)
@@ -122,10 +125,38 @@ local function reactionColour(unit)
   return .85, .2, .2
 end
 -- are you the one who should hold it? The group says so, or your stance or form does
+local tank, shared = nil, nil      -- worked out once, again when your form, role, group, pet or Righteous Fury changes
 local function amTank()
-  local r = str(A.Safe(_G.UnitGroupRolesAssigned, "player")); if r == "TANK" then return true elseif r == "HEALER" or r == "DAMAGER" then return false end
-  local _, c = A.Safe(_G.UnitClass, "player"); local form = num(A.Safe(_G.GetShapeshiftForm))
-  return (c == "WARRIOR" and form == 2) or (c == "DRUID" and form == 1) or false
+  if tank ~= nil then return tank end
+  local r = str(A.Safe(_G.UnitGroupRolesAssigned, "player")); tank = r == "TANK"
+  if not tank and r ~= "HEALER" and r ~= "DAMAGER" then
+    local _, c = A.Safe(_G.UnitClass, "player"); local id, form = num(A.Safe(_G.GetShapeshiftFormID)), num(A.Safe(_G.GetShapeshiftForm))
+    if c == "WARRIOR" then tank = id == 18 or form == 2 elseif c == "DRUID" then tank = id == 5 or id == 8 or form == 1
+    elseif c == "PALADIN" then
+      local U = _G.C_UnitAuras; local a = U and U.GetAuraDataBySpellName and A.Safe(U.GetAuraDataBySpellName, "player", "Righteous Fury", "HELPFUL")
+      if type(a) == "table" then P.fury = true elseif not A.InCombat() then P.fury = false end      -- in a fight the game may hide it: the last plain answer stands
+      tank = P.fury == true
+    end
+  end
+  return tank
+end
+local function threatShared() if shared == nil then shared = A.Yes(_G.IsInGroup) or A.Yes(_G.UnitExists, "pet") end return shared end      -- somebody else could have it: your group or your pet
+local function threatColours() return g("ps_col_good") or { .25, .75, .95 }, g("ps_col_warn") or { 1, .6, .1 }, g("ps_col_bad") or { .95, .2, .2 } end
+-- the threat answer as a colour when the game hides it: a step curve from 0 to 3, which the game reads for us -> r, g, b (only for a setter)
+local function hiddenThreat(st)
+  if not (_G.C_CurveUtil and _G.C_CurveUtil.CreateColorCurve) then return nil end
+  local key = amTank() and "tank" or "other"; P.tc = P.tc or {}
+  if P.tcGen ~= gen then P.tc, P.tcGen = {}, gen end
+  local cv = P.tc[key]
+  if not cv then
+    pcall(function()
+      local good, warn, bad = threatColours(); local four = amTank() and { bad, bad, warn, good } or { good, warn, bad, bad }
+      local c = _G.C_CurveUtil.CreateColorCurve(); if _G.Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step then c:SetType(Enum.LuaCurveType.Step) end
+      for i, x in ipairs(four) do c:AddPoint(i - 1, _G.CreateColor(x[1], x[2], x[3], 1)) end
+      cv = c; P.tc[key] = c
+    end)
+  end
+  local ok, r, gr, b = pcall(function() return cv:Evaluate(st):GetRGB() end); if ok then return r, gr, b end
 end
 local function colourFor(unit)
   local mode = g("ps_color") or "smart"
@@ -133,9 +164,10 @@ local function colourFor(unit)
   if mode == "smart" then
     if A.Yes(_G.UnitIsPlayer, unit) then
       local _, tok = A.Safe(_G.UnitClass, unit); tok = str(tok); local c = tok and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[tok]; if c then return c.r, c.g, c.b end
-    elseif A.Yes(_G.IsInGroup) and A.Yes(_G.UnitAffectingCombat, unit) then      -- threat only says something when somebody else could have it
-      local st = num(A.Safe(_G.UnitThreatSituation, "player", unit))
-      local good, warn, bad = g("ps_col_good") or { .25, .75, .95 }, g("ps_col_warn") or { 1, .6, .1 }, g("ps_col_bad") or { .95, .2, .2 }
+    elseif threatShared() and A.Yes(_G.UnitAffectingCombat, unit) then      -- threat only says something when somebody else could have it
+      local raw = A.Safe(_G.UnitThreatSituation, "player", unit)
+      if secret(raw) then local r, gr, b = hiddenThreat(raw); if type(r) ~= "nil" then return r, gr, b, true end end
+      local st = num(raw); local good, warn, bad = threatColours()
       local c
       if st then if amTank() then c = st == 3 and good or st == 2 and warn or bad else c = (st == 3 or st == 2) and bad or st == 1 and warn or good end end
       if c then return c[1], c[2], c[3] end
@@ -158,15 +190,20 @@ local function colourFor(unit)
 end
 
 -- ---------- painting ----------
-local function paintHealth(f, unit)
+local function paintHealth(f, unit, only)      -- only = just the amount: the colour stays what it was
   local mx, cur = A.Safe(_G.UnitHealthMax, unit), A.Safe(_G.UnitHealth, unit)
   pcall(f.hp.SetMinMaxValues, f.hp, 0, mx or 1); pcall(f.hp.SetValue, f.hp, cur or 0)
-  local r, gr, b = colourFor(unit); f.hp:SetStatusBarColor(r, gr, b)
+  local r, gr, b, hid
+  if only and f.cr then r, gr, b = f.cr, f.cg, f.cb
+  elseif not only or not f.chid then
+    r, gr, b, hid = colourFor(unit); f.chid = hid
+    if hid then f.cr = nil; pcall(f.hp.SetStatusBarColor, f.hp, r, gr, b) else f.cr, f.cg, f.cb = r, gr, b; f.hp:SetStatusBarColor(r, gr, b) end
+  end
   local ex = tonumber(g("ps_exec")) or 0
-  if ex > 0 then      -- below this share of health the bar changes colour: the game picks the colour itself, so it also works when it hides the number
+  if ex > 0 and f.cr then      -- below this share of health the bar changes colour: the game picks the colour itself, so it also works when it hides the number
     local c = g("ps_col_exec") or { 1, .35, .95 }
     local h0, m0 = num(cur), num(mx)
-    if h0 and m0 and m0 > 0 then if h0 / m0 * 100 < ex then f.hp:SetStatusBarColor(c[1], c[2], c[3]) end
+    if h0 and m0 and m0 > 0 then if h0 / m0 * 100 < ex then f.hp:SetStatusBarColor(c[1], c[2], c[3]) elseif only then f.hp:SetStatusBarColor(r, gr, b) end
     elseif _G.UnitHealthPercent and _G.C_CurveUtil and _G.C_CurveUtil.CreateColorCurve then
       local key = ("%d %.2f %.2f %.2f %.2f %.2f %.2f"):format(ex, r, gr, b, c[1], c[2], c[3]); P.curves = P.curves or {}; local cv = P.curves[key]
       if not cv then
@@ -193,25 +230,48 @@ local function paintHealth(f, unit)
   f.hpt:SetText(txt or ""); f.hpt:SetShown(txt ~= nil)
 end
 local function paintName(f, unit)
-  local nm = str(A.Safe(_G.UnitName, unit)) or ""
-  local out = nm
+  local raw = A.Safe(_G.UnitName, unit); local nm = str(raw) or ""
+  local out, hid = nm, secret(raw)
   if g("ps_level") ~= false then
     local lv = num(A.Safe(_G.UnitLevel, unit))
     local col = "ffffff"
     if lv and lv > 0 and _G.GetQuestDifficultyColor then local c = _G.GetQuestDifficultyColor(lv); if type(c) == "table" then col = ("%02x%02x%02x"):format((c.r or 1) * 255, (c.g or 1) * 255, (c.b or 1) * 255) end end
-    out = ("|cff%s%s|r %s"):format(col, (lv and lv > 0) and lv or "??", nm)
-  end
-  f.name:SetText(out)
+    local lead = ("|cff%s%s|r "):format(col, (lv and lv > 0) and lv or "??"); out = lead .. nm
+    if hid and not pcall(f.name.SetFormattedText, f.name, "%s%s", lead, raw) then pcall(f.name.SetText, f.name, raw) end
+  elseif hid then pcall(f.name.SetText, f.name, raw) end
+  if not hid then f.name:SetText(out) end      -- in a dungeon the game can hide a name from addons: then it writes the name itself
   if g("ps_ncolor") == "class" and A.Yes(_G.UnitIsPlayer, unit) then
     local _, tok = A.Safe(_G.UnitClass, unit); tok = str(tok); local c = tok and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[tok]
     if c then f.name:SetTextColor(c.r, c.g, c.b) else f.name:SetTextColor(1, 1, 1) end
-  elseif g("ps_ncolor") == "bar" then f.name:SetTextColor(colourFor(unit)) else f.name:SetTextColor(1, 1, 1) end
+  elseif g("ps_ncolor") == "bar" then pcall(f.name.SetTextColor, f.name, colourFor(unit)) else f.name:SetTextColor(1, 1, 1) end
   f.name:SetShown(g("ps_name") ~= false)
 end
+-- ---------- a creature you still need for a quest ----------
+-- The game writes your open goals into every creature's tooltip, with the quest they belong to: that is read once per creature and kept until the quest log changes.
+local quests, nQuests = {}, 0
+local function questOf(unit)
+  if g("ps_quest") == false or A.Yes(_G.UnitIsPlayer, unit) then return nil end
+  local T, LT = _G.C_TooltipInfo, _G.Enum and _G.Enum.TooltipDataLineType; if not (T and T.GetUnit and LT and LT.QuestObjective) then return nil end
+  local id = str(A.Safe(_G.UnitGUID, unit)); local c = id and quests[id]; if c ~= nil then return c or nil end
+  local info, qid, out = A.Safe(T.GetUnit, unit), nil, false
+  for _, l in ipairs(type(info) == "table" and type(info.lines) == "table" and info.lines or {}) do
+    if secret(l.type) then break end
+    if l.type == LT.QuestTitle then qid = num(l.id)
+    elseif l.type == LT.QuestObjective and not secret(l.completed) and l.completed == false then
+      local on = _G.C_QuestLog and _G.C_QuestLog.IsOnQuest
+      if not qid or not on or A.Yes(on, qid) then      -- not the goal of somebody else in your group
+        local have, need, t = num(l.numFulfilled), num(l.numRequired), str(l.leftText); local pct = t and t:match("(%d+)%s*%%")
+        out = pct and pct .. "%" or have and need and need > 1 and have .. "/" .. need or "!"; break
+      end
+    end
+  end
+  if id then if nQuests > 300 then quests, nQuests = {}, 0 end quests[id] = out; nQuests = nQuests + 1 end
+  return out or nil
+end
 local function paintBadge(f, unit)
-  local c = str(A.Safe(_G.UnitClassification, unit)); local t, col
-  if g("ps_badge") == false then f.badge:SetText(""); return end
+  local c = g("ps_badge") ~= false and str(A.Safe(_G.UnitClassification, unit)) or nil; local t, col
   if c == "worldboss" then t, col = "BOSS", { 1, .3, .3 } elseif c == "rareelite" then t, col = "R+", { .8, .6, 1 } elseif c == "rare" then t, col = "R", { .7, .8, 1 } elseif c == "elite" then t, col = "+", { 1, .82, .2 } end
+  local q = questOf(unit); if q then t = (t and t .. " " or "") .. "|cffffd24a" .. q .. "|r" end
   f.badge:SetText(t or ""); if col then f.badge:SetTextColor(col[1], col[2], col[3]) end
 end
 local function paintMark(f, unit)
@@ -220,25 +280,46 @@ local function paintMark(f, unit)
 end
 -- your interrupt: the first one you know. true = ready, false = not yet, nil = none or the game does not say
 local KICKS = { ROGUE = { "Kick" }, WARRIOR = { "Pummel", "Shield Bash" }, MAGE = { "Counterspell" }, SHAMAN = { "Wind Shear", "Earth Shock" }, PRIEST = { "Silence" }, WARLOCK = { "Spell Lock" }, DRUID = { "Skull Bash", "Bash", "Feral Charge" }, PALADIN = { "Rebuke", "Hammer of Justice" }, HUNTER = { "Counter Shot", "Silencing Shot" } }
-local function kickReady()
+local function kickReady()      -- -> ready, and the game's own yes or no when it hides the time
   local _, c = A.Safe(_G.UnitClass, "player")
   for _, s in ipairs(KICKS[c or ""] or {}) do if ns.State.Knows(s) then
-    local st, du = A.Safe(A.Old and A.Old.GetSpellCooldown, s); st, du = num(st), num(du); if not (st and du) then return nil end
+    local st, du = A.Safe(A.Old and A.Old.GetSpellCooldown, s); st, du = num(st), num(du)
+    if not (st and du) then
+      local C = _G.C_Spell; local o = C and C.GetSpellCooldownDuration and A.Safe(C.GetSpellCooldownDuration, s); local z
+      if type(o) ~= "nil" then local ok, v = pcall(function() return o:IsZero() end); if ok then z = v end end
+      return nil, z
+    end
     return du <= 1.5 or st + du <= A.Now()
   end end
 end
-local function castDone(f) f.kick:Hide(); f.cast:Hide(); f.cast:SetScript("OnUpdate", nil); f.cicon:Hide(); f.shield:Hide(); f.ctext:SetText(""); f.ctime:SetText(""); f.casting = nil end
-local function paintCast(f, unit)
+local casting, nCast = {}, 0
+local paintCast
+local function castWatch(f, on)      -- your interrupt coming back recolours the casts that are running; nothing listens while nobody casts
+  if on and not casting[f] then casting[f] = true; nCast = nCast + 1
+    if nCast == 1 and active then ns.Ev.On("SPELL_UPDATE_COOLDOWN", "platekick", function() ns.Ev.Coalesce("platekick", .05, function() for x in pairs(casting) do if x.unit then paintCast(x, x.unit, true) end end end) end) end
+  elseif not on and casting[f] then casting[f] = nil; nCast = nCast - 1; if nCast <= 0 then nCast = 0; ns.Ev.Off("SPELL_UPDATE_COOLDOWN", "platekick") end end
+end
+local function castDone(f) castWatch(f, false); f.stop = nil; f.kick:Hide(); f.cast:Hide(); f.cast:SetScript("OnUpdate", nil); f.cicon:Hide(); f.shield:Hide(); f.ctext:SetText(""); f.ctime:SetText(""); f.casting = nil end
+function paintCast(f, unit, only)      -- only = just the colour
   if g("ps_cast") == false then castDone(f); return end
   local name, _, icon, st, en, _, _, notInt = A.Safe(_G.UnitCastingInfo, unit)
   local channel
   if type(name) == "nil" then name, _, icon, st, en, _, notInt = A.Safe(_G.UnitChannelInfo, unit); channel = type(name) ~= "nil" end
   if type(name) == "nil" then castDone(f); return end
   local s, e = num(st), num(en)
-  f.cast:Show(); f.casting = true
+  f.cast:Show(); f.casting = true; f.stop = nil; if g("ps_kick") ~= false then castWatch(f, true) end
   local yes, no = g("ps_col_cast") or { 1, .8, .2 }, g("ps_col_nocast") or { .6, .6, .65 }
-  local ready = g("ps_kick") ~= false and kickReady(); if ready then yes = g("ps_col_kick") or { .3, .9, .4 } end
-  if secret(notInt) then      -- the game hides whether it can be stopped: it picks the colour and the shield itself
+  local ready, z; if g("ps_kick") ~= false then ready, z = kickReady() end
+  local kc = g("ps_col_kick") or { .2, .68, .32 }; if ready then yes = kc end
+  if type(z) ~= "nil" then      -- ready or not is hidden: the game mixes both answers into one colour
+    f.shield:Show(); f.shield:SetAlpha(0)
+    pcall(function()
+      local E = _G.C_CurveUtil.EvaluateColorFromBoolean; local c = E(z, _G.CreateColor(kc[1], kc[2], kc[3], 1), _G.CreateColor(yes[1], yes[2], yes[3], 1))
+      if type(notInt) ~= "nil" then c = E(notInt, _G.CreateColor(no[1], no[2], no[3], 1), c) end
+      f.cast:SetStatusBarColor(1, 1, 1); f.cast:GetStatusBarTexture():SetVertexColor(c:GetRGB())
+    end)
+    if g("ps_shield") ~= false and type(notInt) ~= "nil" and f.shield.SetAlphaFromBoolean then pcall(f.shield.SetAlphaFromBoolean, f.shield, notInt, 1, 0) end
+  elseif secret(notInt) then      -- the game hides whether it can be stopped: it picks the colour and the shield itself
     f.cast:SetStatusBarColor(yes[1], yes[2], yes[3]); f.shield:Show(); f.shield:SetAlpha(0)
     pcall(function() f.cast:GetStatusBarTexture():SetVertexColor(_G.C_CurveUtil.EvaluateColorFromBoolean(notInt, _G.CreateColor(no[1], no[2], no[3], 1), _G.CreateColor(yes[1], yes[2], yes[3], 1)):GetRGB()) end)
     if g("ps_shield") ~= false and f.shield.SetAlphaFromBoolean then pcall(f.shield.SetAlphaFromBoolean, f.shield, notInt, 1, 0) end
@@ -246,7 +327,13 @@ local function paintCast(f, unit)
     local interruptible = notInt ~= true; local c = interruptible and yes or no
     f.cast:SetStatusBarColor(c[1], c[2], c[3]); f.shield:SetAlpha(1); f.shield:SetShown(not interruptible and g("ps_shield") ~= false)
   end
-  if g("ps_ctext") ~= false then pcall(f.ctext.SetText, f.ctext, name) else f.ctext:SetText("") end
+  if only then return end
+  if g("ps_ctext") ~= false then
+    local who; if g("ps_cwho") ~= false then who = A.Safe(_G.UnitSpellTargetName, unit) end      -- who it is aimed at; red when that is you
+    if not (type(who) ~= "nil" and pcall(f.ctext.SetFormattedText, f.ctext, "%s > %s", name, who)) then pcall(f.ctext.SetText, f.ctext, name) end
+    local me; if g("ps_cwho") ~= false then me = A.Safe(_G.PlayerIsSpellTarget, unit) end
+    if secret(me) then f.kick:Show(); f.kick:SetAlpha(0); if f.kick.SetAlphaFromBoolean then pcall(f.kick.SetAlphaFromBoolean, f.kick, me, 1, 0) end else f.kick:SetAlpha(1); f.kick:SetShown(me == true) end
+  else f.ctext:SetText("") end
   if g("ps_cicon") ~= false and type(icon) ~= "nil" then pcall(f.cicon.SetTexture, f.cicon, icon); f.cicon:Show() else f.cicon:Hide() end
   if s and e and e > s then
     f.cast:SetMinMaxValues(s, e)
@@ -263,6 +350,12 @@ local function paintCast(f, unit)
       if g("ps_ctime") ~= false then local t = 0; f.cast:SetScript("OnUpdate", function(_, el) t = t + (el or 0); if t < .1 then return end t = 0; pcall(function() f.ctime:SetText(("%.1f"):format(du:GetRemainingDuration())) end) end) end
     else f.cast:SetMinMaxValues(0, 1); f.cast:SetValue(1) end
   end
+end
+
+local function castStopped(f)      -- interrupted: the bar says so for a moment
+  if g("ps_cast") == false or not f.cast:IsShown() then castDone(f); return end
+  castDone(f); f.cast:Show(); f.cast:SetMinMaxValues(0, 1); f.cast:SetValue(1); f.cast:SetStatusBarColor(.85, .25, .2); f.ctext:SetText("Interrupted")
+  local mark = {}; f.stop = mark; ns.Sched.After(.6, function() if f.stop == mark then castDone(f) end end)
 end
 
 -- ---------- your debuffs on it ----------
@@ -303,6 +396,17 @@ local function paintCombo(f, tgt)
 end
 
 -- ---------- fading the plate addon's own parts (Replace mode) ----------
+-- The game's plate goes on working behind ours: every health, aura and cast event of every creature, drawn for nobody. While ours is up those are switched off on it.
+-- The game switches them on again by itself the next time it hands that plate to a creature.
+local QUIET = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_NAME_UPDATE", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }
+local nowhere
+local function quiet(uf)
+  pcall(function()
+    if uf.IsForbidden and uf:IsForbidden() then return end
+    for _, e in ipairs(QUIET) do uf:UnregisterEvent(e) end
+    local cb = uf.castBar or uf.CastBarsContainer and uf.CastBarsContainer.castBar; if cb and cb.UnregisterAllEvents then cb:UnregisterAllEvents() end
+  end)
+end
 local function fadeTheirs(plate)
   if (g("ps_mode") or "replace") ~= "replace" then return end
   local list = hidden[plate] or {}
@@ -311,18 +415,39 @@ local function fadeTheirs(plate)
     for _, e in ipairs(list) do if e[1] == o then local ok, a = pcall(o.GetAlpha, o); if ok and num(a) ~= 0 then pcall(o.SetAlpha, o, 0) end return end end
     local ok, a = pcall(o.GetAlpha, o); a = ok and num(a) or 1; list[#list + 1] = { o, a > 0 and a or 1 }; pcall(o.SetAlpha, o, 0)
   end
-  pcall(function() take(plate.UnitFrame) end); pcall(function() take(plate.unitFrame) end); pcall(function() local pn = plate:GetName(); take(pn and _G[pn .. "PlaterUnitFrame"]) end)
+  local uf = plate.UnitFrame
+  if type(uf) == "table" then
+    if not list.uf then
+      list.uf = uf; quiet(uf)
+      pcall(function()      -- its debuff pictures would still catch the mouse, unseen; the loot icon and quest bars stay visible
+        if uf.AurasFrame then nowhere = nowhere or CreateFrame("Frame"); nowhere:Hide(); list.auras = uf.AurasFrame; uf.AurasFrame:SetParent(nowhere) end
+        for _, k in ipairs({ "SoftTargetFrame", "WidgetContainer" }) do local x = uf[k]; if x and x.SetIgnoreParentAlpha then x:SetIgnoreParentAlpha(true) end end
+      end)
+    end
+    if _G.hooksecurefunc and uf.SetAlpha then      -- the game sets its own brightness again and again: back to unseen while ours is up
+      P.hooked = P.hooked or setmetatable({}, { __mode = "k" })
+      if not P.hooked[uf] then P.hooked[uf] = true; local busy; pcall(hooksecurefunc, uf, "SetAlpha", function(s) if busy or not P.covered[s] then return end busy = true; s:SetAlpha(0); busy = nil end) end
+    end
+    P.covered[uf] = true
+  end
+  pcall(function() take(uf) end); pcall(function() take(plate.unitFrame) end); pcall(function() local pn = plate:GetName(); take(pn and _G[pn .. "PlaterUnitFrame"]) end)
   pcall(function() for _, ch in ipairs({ plate:GetChildren() }) do if ch.unit ~= nil or ch.nameplate ~= nil then take(ch) end end end)      -- a plate another addon hung on it (not Mentor's own icons)
   hidden[plate] = list
 end
 local function giveBack(plate)
   local l = hidden[plate]; if not l then return end
+  if l.uf then
+    P.covered[l.uf] = nil
+    pcall(function() if l.auras and l.auras:GetParent() == nowhere then l.auras:SetParent(l.uf) end
+      for _, k in ipairs({ "SoftTargetFrame", "WidgetContainer" }) do local x = l.uf[k]; if x and x.SetIgnoreParentAlpha then x:SetIgnoreParentAlpha(false) end end end)
+  end
   for _, e in ipairs(l) do pcall(e[1].SetAlpha, e[1], e[2]) end
   hidden[plate] = nil
 end
 local function release(plate)
   local f = frames[plate]; giveBack(plate)
-  if f then castDone(f); f:Hide(); f:ClearAllPoints(); f.unit = nil; f.dimmed = nil; frames[plate] = nil; pool[#pool + 1] = f end
+  if f then if units[f.unit or 0] == f then units[f.unit] = nil end queue[f] = nil; f.cr, f.chid = nil, nil; if f.hl then f.hl:Hide() end
+    castDone(f); f:Hide(); f:ClearAllPoints(); f.unit = nil; f.dimmed = nil; frames[plate] = nil; pool[#pool + 1] = f end
 end
 local function wanted(unit)
   if not A.Yes(_G.UnitExists, unit) then return false end
@@ -356,8 +481,35 @@ end
 function P.IsTarget(plate) local t = _G.C_NamePlate and A.Yes(_G.UnitExists, "target") and plateOf("target"); return t ~= nil and t == plate end
 function P.Paint(plate, unit)
   local f = frames[plate]; if not f then return end
-  f.unit = unit; f.isT = P.IsTarget(plate); paintDim(f, unit)
-  paintHealth(f, unit); paintName(f, unit); paintBadge(f, unit); paintMark(f, unit); paintCast(f, unit); paintDebuffs(f, unit); P.Target(f)
+  f.unit = unit; units[unit] = f; f.isT = P.IsTarget(plate); paintDim(f, unit)
+  paintHealth(f, unit); paintName(f, unit); paintCast(f, unit); P.Target(f)
+  -- the rest one frame later: a whole pack coming into view never costs one long frame
+  if P.now or not _G.C_Timer then P.Rest(f) else if next(queue) == nil then _G.C_Timer.After(0, P.Later) end queue[f] = plate end
+end
+function P.Rest(f) local u = f.unit; if not u then return end paintBadge(f, u); paintMark(f, u); paintDebuffs(f, u) end
+function P.Later()
+  local n = 0
+  for f, plate in pairs(queue) do queue[f] = nil; if frames[plate] == f then fadeTheirs(plate); P.Rest(f); P.Room(plate, f) end n = n + 1; if n >= 6 then break end end
+  if next(queue) ~= nil then _G.C_Timer.After(0, P.Later) end
+end
+-- how much room the game leaves between two plates: the size of ours, not of the one behind it
+function P.Room(plate, f)
+  if g("ps_room") == false or (g("ps_mode") or "replace") ~= "replace" or not plate.SetStackingBoundsFrame then return end
+  local b = bounds[plate]
+  if not b then b = CreateFrame("Frame", nil, plate); b.t = b:CreateTexture(nil, "BACKGROUND"); b.t:SetAllPoints(); b.t:SetColorTexture(0, 0, 0, 0); bounds[plate] = b end
+  local k = (tonumber(g("ps_scale")) or 1) * (f.k or 1) / (num(A.Safe(plate.GetEffectiveScale, plate)) or 1); local w, h = tonumber(g("ps_w")) or 128, tonumber(g("ps_h")) or 13; local up = (g("ps_npos") or "left") ~= "barleft" and g("ps_npos") ~= "inside" and g("ps_name") ~= false and (tonumber(g("ps_nsize")) or 11) + 3 or 0
+  if b.w ~= w * k or b.h ~= (h + up + 4) * k then b.w, b.h = w * k, (h + up + 4) * k; b:SetSize(b.w, b.h); b:ClearAllPoints(); b:SetPoint("BOTTOM", plate, "CENTER", tonumber(g("ps_x")) or 0, (tonumber(g("ps_y")) or 0) - h * k / 2) end
+  pcall(plate.SetStackingBoundsFrame, plate, b)
+end
+-- the plate under your mouse: a light over its bar. The game says when the mouse comes, not when it goes, so the light itself looks, ten times a second, only while it is shown
+function P.Hover()
+  if g("ps_hover") == false then return end
+  local plate = A.Yes(_G.UnitExists, "mouseover") and plateOf("mouseover"); local f = plate and frames[plate]; if P.hov and P.hov ~= f and P.hov.hl then P.hov.hl:Hide() end
+  P.hov = f or nil; if not f then return end
+  local h = f.hl
+  if not h then h = CreateFrame("Frame", nil, f.hp); h:SetAllPoints(); h:EnableMouse(false); h.t = h:CreateTexture(nil, "OVERLAY"); h.t:SetAllPoints(); h.t:SetColorTexture(1, 1, 1, .22); if h.t.SetBlendMode then h.t:SetBlendMode("ADD") end f.hl = h
+    h:SetScript("OnUpdate", function(s, el) s.w = (s.w or 0) + (el or 0); if s.w < .1 then return end s.w = 0; if not (A.Yes(_G.UnitExists, "mouseover") and plateOf("mouseover") == s.p) then s:Hide() end end) end
+  h.p = plate; h:Show()
 end
 -- the look of the plate you have targeted (and of the others while you have a target)
 function P.Target(f)
@@ -380,10 +532,11 @@ function P.Apply(unit)
   if not wanted(unit) then release(plate); return end
   local f = frames[plate]
   if not f then f = build(); frames[plate] = f end
+  if f.unit and f.unit ~= unit and units[f.unit] == f then units[f.unit] = nil end
   -- it hangs on the game's plate, so it comes, goes and fades with it; its size follows your interface, not the camera
   if f.SetParent then f:SetParent(plate) end
   if f.SetIgnoreParentScale then f:SetIgnoreParentScale(true); f.k = num(A.Safe(UIParent.GetEffectiveScale, UIParent)) or 1 else f.k = 1 end
-  P.Style(f)
+  if f.gen ~= gen then P.Style(f) end
   f:ClearAllPoints(); f:SetPoint("CENTER", plate, "CENTER", tonumber(g("ps_x")) or 0, tonumber(g("ps_y")) or 0)
   f:Show(); fadeTheirs(plate)
   P.Paint(plate, unit)
@@ -392,42 +545,57 @@ end
 function P.NameOf(plate) local f = active and frames[plate]; return f and g("ps_name") ~= false and f.name or nil end
 function P.BarOf(plate) local f = active and frames[plate]; return f and f.hp or nil end
 function P.Refresh()
-  if not active then return end
+  gen = gen + 1; if not active then return end
+  P.now = true
   for plate, f in pairs(frames) do f.casting = nil end
   local list = _G.C_NamePlate and A.Safe(_G.C_NamePlate.GetNamePlates)
-  if type(list) == "table" then for _, p in ipairs(list) do local unit = p.namePlateUnitToken or (p.UnitFrame and p.UnitFrame.unit); if unit then P.Apply(unit) end end end
+  if type(list) == "table" then for _, p in ipairs(list) do local unit = p.namePlateUnitToken or (p.UnitFrame and p.UnitFrame.unit); if unit then P.Apply(unit); local f = frames[p]; if f then P.Room(p, f) end end end end
+  P.now = nil
 end
+local function recolour() for _, f in pairs(frames) do if f.unit then paintHealth(f, f.unit) end end end
 local function onEvent(ev, unit)
   if ev == "NAME_PLATE_UNIT_ADDED" then
     P.Apply(unit)      -- the game and other addons build their part of the plate in the same moment, some a little later: look again
     local function again() local p = plateOf(unit); if p and frames[p] then fadeTheirs(p) end end
-    if g("ps_mode") ~= "beside" and _G.C_Timer then _G.C_Timer.After(0, again); _G.C_Timer.After(.2, again) end
+    if g("ps_mode") ~= "beside" and _G.C_Timer and #P.Rivals() > 0 then _G.C_Timer.After(.2, again) end      -- only another plate addon builds later than that
     return
   end
   if ev == "NAME_PLATE_UNIT_REMOVED" then local p = plateOf(unit); if p then release(p) end return end
   if ev == "RAID_TARGET_UPDATE" then for _, f in pairs(frames) do if f.unit then paintMark(f, f.unit) end end return end
-  if ev == "PLAYER_TARGET_CHANGED" then for p, f in pairs(frames) do if f.unit then f.isT = P.IsTarget(p); paintDim(f, f.unit); P.Target(f) end end return end
+  if ev == "PLAYER_TARGET_CHANGED" then      -- the plate you leave and the one you take are redrawn, the others only change how solid they are
+    local t = A.Yes(_G.UnitExists, "target") and plateOf("target")
+    for p, f in pairs(frames) do if f.unit then local was = f.isT; f.isT = p == t; paintDim(f, f.unit); if was ~= f.isT then P.Target(f) end end end
+    return
+  end
+  if ev == "UPDATE_MOUSEOVER_UNIT" then P.Hover(); return end
+  if ev == "QUEST_LOG_UPDATE" then quests, nQuests = {}, 0; ns.Ev.Coalesce("platequest", .6, function() if next(queue) == nil and next(frames) and _G.C_Timer then _G.C_Timer.After(0, P.Later) end for p, f in pairs(frames) do if f.unit then queue[f] = p end end end); return end
+  if ev == "UPDATE_SHAPESHIFT_FORM" or ev == "GROUP_ROSTER_UPDATE" or ev == "PLAYER_ROLES_ASSIGNED" or ev == "UNIT_PET" and unit == "player" then tank, shared = nil, nil; ns.Ev.Coalesce("platetank", .1, recolour); return end
+  if ev == "UI_SCALE_CHANGED" then P.Refresh(); return end
+  if ev == "UNIT_AURA" and unit == "player" then if P.paladin then local was = tank; tank = nil; if amTank() ~= was then recolour() end end return end
   if ev == "UNIT_POWER_UPDATE" then if unit == "player" then for _, f in pairs(frames) do if f.isT then paintCombo(f, true) end end end return end
   if ev == "PLAYER_REGEN_DISABLED" then dimWatch(true); return end
   if ev == "PLAYER_REGEN_ENABLED" then dimWatch(false); return end
-  if type(unit) ~= "string" or not unit:find("^nameplate") then return end
   if type(unit) ~= "string" or not unit:find("^nameplate") then return end      -- the same creature also reports as "target" and so on: once is enough
-  local plate = plateOf(unit); local f = plate and frames[plate]; if not f then return end
+  local f = units[unit]; if not f then if ev == "UNIT_FACTION" then P.Apply(unit) end return end
   -- only the part that changed is drawn again
-  if ev == "UNIT_HEALTH" or ev == "UNIT_MAXHEALTH" or ev == "UNIT_THREAT_LIST_UPDATE" then paintHealth(f, unit)
+  if ev == "UNIT_HEALTH" or ev == "UNIT_MAXHEALTH" then paintHealth(f, unit, true)
+  elseif ev == "UNIT_THREAT_LIST_UPDATE" then paintHealth(f, unit)
+  elseif ev == "UNIT_SPELLCAST_INTERRUPTED" then castStopped(f)
+  elseif f.stop and (ev == "UNIT_SPELLCAST_STOP" or ev == "UNIT_SPELLCAST_FAILED" or ev == "UNIT_SPELLCAST_CHANNEL_STOP") then return
   elseif ev == "UNIT_AURA" then paintDebuffs(f, unit)
   elseif ev:find("^UNIT_SPELLCAST") then paintCast(f, unit)
   elseif ev == "UNIT_NAME_UPDATE" then paintName(f, unit)
   elseif ev == "UNIT_FACTION" then P.Apply(unit)
-  else paintDim(f, unit); paintHealth(f, unit); fadeTheirs(plate) end
+  else paintDim(f, unit); paintHealth(f, unit) end
 end
 local EVENTS = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_THREAT_LIST_UPDATE", "UNIT_NAME_UPDATE", "RAID_TARGET_UPDATE", "PLAYER_TARGET_CHANGED",
   "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP",
-  "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_FLAGS", "UNIT_AURA", "UNIT_FACTION", "UNIT_POWER_UPDATE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+  "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_FLAGS", "UNIT_AURA", "UNIT_FACTION", "UNIT_POWER_UPDATE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+  "UPDATE_MOUSEOVER_UNIT", "QUEST_LOG_UPDATE", "UPDATE_SHAPESHIFT_FORM", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "UNIT_PET", "UI_SCALE_CHANGED" }
 function P.Apply_()   -- listening only while the plate style is on
   local want = ns.Modules.IsOn("nameplates") and g("ps_on") == true
   if want and not active then
-    active = true
+    active = true; tank, shared = nil, nil; local _, c = A.Safe(_G.UnitClass, "player"); P.paladin = c == "PALADIN"
     for _, e in ipairs(EVENTS) do ns.Ev.On(e, "platestyle", function(ev, unit) onEvent(ev, unit) end) end
     P.Refresh(); dimWatch(A.InCombat())
   elseif not want and active then
@@ -435,6 +603,9 @@ function P.Apply_()   -- listening only while the plate style is on
     for _, e in ipairs(EVENTS) do ns.Ev.Off(e, "platestyle") end
     for plate in pairs(frames) do release(plate) end
     for plate in pairs(hidden) do giveBack(plate) end
+    -- the game's plates on screen were kept quiet: off and on again once, so they wake up
+    local get1, set1 = _G.C_CVar and _G.C_CVar.GetCVar or _G.GetCVar, _G.C_CVar and _G.C_CVar.SetCVar or _G.SetCVar
+    if get1 and set1 and not A.InCombat() and A.Safe(get1, "nameplateShowEnemies") == "1" and _G.C_Timer then A.Safe(set1, "nameplateShowEnemies", "0"); _G.C_Timer.After(0, function() A.Safe(set1, "nameplateShowEnemies", "1") end) end
   end
 end
 function P.OnLogin()
@@ -463,22 +634,22 @@ local function sample(host, i, o)
   if g("ps_color") == "custom" and type(g("ps_col_custom")) == "table" then c = g("ps_col_custom") end
   f.hp:SetStatusBarColor(c[1], c[2], c[3]); local m = g("ps_hptext") or "none"; f.hpt:SetText(m == "percent" and o.hp .. "%" or m == "value" and "1.8k" or m == "both" and "1.8k  " .. o.hp .. "%" or ""); f.hpt:Show()
   f.name:SetText((g("ps_level") ~= false and "|cffffd100" .. o.lv .. "|r " or "") .. o.name); f.name:SetTextColor(1, 1, 1); f.name:SetShown(g("ps_name") ~= false)
-  f.badge:SetText(g("ps_badge") ~= false and o.badge or ""); f.badge:SetTextColor(1, .82, .2)
+  f.badge:SetText((g("ps_badge") ~= false and o.badge or "") .. (o.quest and g("ps_quest") ~= false and " |cffffd24a" .. o.quest .. "|r" or "")); f.badge:SetTextColor(1, .82, .2)
   if o.mark and g("ps_mark") ~= false and _G.SetRaidTargetIconTexture then _G.SetRaidTargetIconTexture(f.mark, o.mark); f.mark:Show() else f.mark:Hide() end
   f.nDeb = 0
   for k, tex in ipairs(g("ps_deb") ~= false and o.deb or {}) do if k <= (tonumber(g("ps_debmax")) or 5) then local d = f.deb[k] or makeDebuff(f, k); local ds = tonumber(g("ps_debsize")) or 22; d:SetSize(ds, math.floor(ds * .72)); d.ic:SetTexture("Interface\\Icons\\" .. tex); d.n:SetText(""); d:Show(); f.nDeb = k end end
   for k = f.nDeb + 1, #f.deb do f.deb[k]:Hide() end
   P.PlaceDebuffs(f)
   if o.cast and g("ps_cast") ~= false then
-    local y = g("ps_kick") ~= false and (g("ps_col_kick") or { .3, .9, .4 }) or g("ps_col_cast") or { 1, .8, .2 }; f.cast:SetMinMaxValues(0, 1); f.cast:SetValue(.6); f.cast:SetStatusBarColor(y[1], y[2], y[3]); f.cast:Show()
-    f.ctext:SetText(g("ps_ctext") ~= false and o.cast or ""); f.ctime:SetText(g("ps_ctime") ~= false and "1.2" or ""); f.cicon:SetTexture("Interface\\Icons\\Spell_Fire_FlameBolt"); f.cicon:SetShown(g("ps_cicon") ~= false); f.shield:Hide()
+    local y = g("ps_kick") ~= false and (g("ps_col_kick") or { .2, .68, .32 }) or g("ps_col_cast") or { 1, .8, .2 }; f.cast:SetMinMaxValues(0, 1); f.cast:SetValue(.6); f.cast:SetStatusBarColor(y[1], y[2], y[3]); f.cast:Show()
+    f.ctext:SetText(g("ps_ctext") ~= false and o.cast .. (g("ps_cwho") ~= false and " > You" or "") or ""); f.kick:SetShown(g("ps_cwho") ~= false); f.ctime:SetText(g("ps_ctime") ~= false and "1.2" or ""); f.cicon:SetTexture("Interface\\Icons\\Spell_Fire_FlameBolt"); f.cicon:SetShown(g("ps_cicon") ~= false); f.shield:Hide()
   else castDone(f) end
   P.Target(f); f:SetAlpha((tonumber(g("ps_alpha")) or 1) * (o.target and 1 or o.calm and g("ps_dim") ~= false and (tonumber(g("ps_dimalpha")) or .35) or tonumber(g("ps_others")) or .8))
   f:Show(); return f
 end
 local SAMPLES = {
   { name = "Defias Pillager", lv = 41, hp = 72, c = { .95, .25, .22 }, deb = { "Spell_Shadow_AbominationExplosion", "Spell_Shadow_CurseOfSargeras", "Spell_Fire_Immolation" }, cast = "Fireball", target = true, mark = 8 },
-  { name = "Murloc Oracle", lv = 42, hp = 16, c = { .95, .25, .22 }, deb = { "Spell_Shadow_AbominationExplosion" }, badge = "+" },
+  { name = "Murloc Oracle", lv = 42, hp = 16, c = { .95, .25, .22 }, deb = { "Spell_Shadow_AbominationExplosion" }, badge = "+", quest = "3/8" },
   { name = "Young Goretusk", lv = 40, hp = 100, c = { 1, .85, .25 }, calm = true },
 }
 function P.Samples(host, x, y, only)      -- -> width, height used
@@ -553,7 +724,10 @@ S.Define("nameplates", {
   { key = "ps_glow", default = true, kind = "check", label = "Glow", tip = "A soft light over and under your target's bar.", tab = "Target", preview = true },
   { key = "ps_col_target", default = { 1, 1, 1 }, kind = "color", label = "Colour", tip = "The edge, arrows and glow of your target.", tab = "Target", preview = true },
   { key = "ps_others", default = .8, kind = "slider", min = .2, max = 1, step = .05, label = "Others", tip = "How solid the other plates are while you have a target.", tab = "Target", preview = true },
+  { key = "ps_hover", default = true, kind = "check", label = "Mouse", tip = "A light on the plate under your mouse.", tab = "Target" },
   { key = "ps_combo", default = true, kind = "check", class = { ROGUE = true, DRUID = true }, label = "Combo", tip = "Your combo points under your target's bar.", tab = "Target", preview = true },
+  { key = "ps_quest", default = true, kind = "check", label = "Quest", tip = "How far you are beside a creature you still need for a quest, like 3/8.", tab = "Name and level", preview = true },
+  { key = "ps_room", default = true, kind = "check", label = "Room", tip = "Plates in a pack keep the distance that fits Mentor's size. Off: the game decides.", tab = "Plates" },
   { key = "ps_deb", default = true, kind = "check", label = "Debuffs", tip = "Your own debuffs over the plate, with the time left.", tab = "Debuffs", preview = true },
   { key = "ps_debsize", default = 22, kind = "slider", min = 12, max = 40, step = 1, label = "Size", tip = "How big the debuff pictures are.", tab = "Debuffs", preview = true },
   { key = "ps_debmax", default = 5, kind = "slider", min = 1, max = 8, step = 1, label = "Most", tip = "How many are shown at most.", tab = "Debuffs", preview = true },
@@ -596,8 +770,9 @@ S.Define("nameplates", {
   { key = "ps_cicon", default = true, kind = "check", label = "Spell icon", tip = "The spell's picture beside the bar.", tab = "Cast bar", preview = true },
   { key = "ps_shield", default = true, kind = "check", label = "Shield", tip = "A shield on casts you cannot interrupt.", tab = "Cast bar", preview = true },
   { key = "ps_col_cast", default = { 1, .8, .2 }, kind = "color", label = "Colour", tip = "Casts you can interrupt.", tab = "Cast bar", preview = true },
+  { key = "ps_cwho", default = true, kind = "check", label = "Aim", tip = "Who the cast is aimed at, after its name. A red line under the bar: it is you.", tab = "Cast bar", preview = true },
   { key = "ps_kick", default = true, kind = "check", label = "Interrupt", tip = "The bar has its own colour while your interrupt is ready.", tab = "Cast bar", preview = true },
-  { key = "ps_col_kick", default = { .3, .9, .4 }, kind = "color", label = "Ready colour", tip = "A cast you can stop right now.", tab = "Cast bar", preview = true },
+  { key = "ps_col_kick", default = { .2, .68, .32 }, kind = "color", label = "Ready colour", tip = "A cast you can stop right now.", tab = "Cast bar", preview = true },
   { key = "ps_col_nocast", default = { .6, .6, .65 }, kind = "color", label = "No interrupt", tip = "Colour (no interrupt). Casts you cannot interrupt.", tab = "Cast bar", preview = true },
   { key = "ps_mark", default = true, kind = "check", label = "Raid mark", tip = "The skull, X, star and the other raid marks on the plate.", tab = "Icons", preview = true },
   { key = "ps_msize", default = 18, kind = "slider", min = 10, max = 40, step = 1, label = "Mark size", tip = "How big the raid mark is.", tab = "Icons", preview = true },

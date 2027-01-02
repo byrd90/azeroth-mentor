@@ -40,7 +40,7 @@ function Cu.Count(name)
   if id then return A.ItemCount(id) end
   local want, n = tostring(name):lower(), 0
   local C2 = _G.C_Container
-  for b = 0, 4 do
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do
     local slots = (C2 and C2.GetContainerNumSlots and A.Safe(C2.GetContainerNumSlots, b)) or (_G.GetContainerNumSlots and A.Safe(_G.GetContainerNumSlots, b)) or 0
     for s = 1, tonumber(slots) or 0 do
       local info = C2 and C2.GetContainerItemInfo and A.Safe(C2.GetContainerItemInfo, b, s)

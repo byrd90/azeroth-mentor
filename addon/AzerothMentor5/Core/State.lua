@@ -14,13 +14,14 @@ local function slots(bag)
   local n = (C and C.GetContainerNumSlots and C.GetContainerNumSlots(bag)) or (_G.GetContainerNumSlots and GetContainerNumSlots(bag)) or 0
   local f = (C and C.GetContainerNumFreeSlots and C.GetContainerNumFreeSlots(bag)) or (_G.GetContainerNumFreeSlots and GetContainerNumFreeSlots(bag)) or 0
   if type(f) == "table" then f = f[1] end
+  if f and bag > 0 and C and C.GetContainerNumFreeSlots then local _, kind = C.GetContainerNumFreeSlots(bag); if (tonumber(kind) or 0) ~= 0 then return 0, 0 end end      -- a quiver, soul or herb bag is no room for loot
   return tonumber(n) or 0, tonumber(f) or 0
 end
 
 function St.Bags()
   if dirty.bags then
     local total, free = 0, 0
-    for bag = 0, 4 do local n, f = slots(bag); total = total + n; free = free + f end
+    for bag = 0, ns.Api.TOPBAG do local n, f = slots(bag); total = total + n; free = free + f end
     bags[1], bags[2], bags[3] = total - free, total, free
     dirty.bags = false; St.scans = St.scans + 1
   end

@@ -170,7 +170,7 @@ local snapKey, snapSeen = {}, {}   -- the slot names and the entries are reused,
 local function snapshot()
   local n, link = bagFns(); if not (n and link) then return end
   for k in pairs(snapSeen) do snapSeen[k] = nil end
-  for b = 0, 4 do
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do
     local slots = tonumber((X.Pcall(n, b))) or 0
     for s = 1, slots do
       local l = X.Pcall(link, b, s)
@@ -190,7 +190,7 @@ end
 local function freeSlots()
   local f = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots; if not f then return nil end
   local t = 0
-  for b = 0, 4 do local a = X.Pcall(f, b); if type(a) == "number" then t = t + a end end
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do local a = X.Pcall(f, b); if type(a) == "number" then t = t + a end end
   return t
 end
 local function sorted(t, field)

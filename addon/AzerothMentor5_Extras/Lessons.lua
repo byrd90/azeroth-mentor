@@ -129,7 +129,7 @@ function L.Probe()
   if A.Yes(_G.IsInGuild) then L.Done("inguild") end
   local f = A.Num(A.Safe(_G.GetNumFriends)); if f and f > 0 then L.Done("hasfriend") end
   local C2, n = _G.C_Container, 0
-  for b = 0, 4 do n = n + (A.Num(A.Safe(C2 and C2.GetContainerNumSlots or _G.GetContainerNumSlots, b)) or 0) end
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do n = n + (A.Num(A.Safe(C2 and C2.GetContainerNumSlots or _G.GetContainerNumSlots, b)) or 0) end
   local s = state(); if s.slots and n > s.slots then L.Done("bagbought") end; s.slots = n
 end
 ns.Ev.Login("lessons", setup)

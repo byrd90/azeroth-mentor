@@ -19,7 +19,7 @@ local function known(id) if type(id) == "string" then return A.SpellName(id) ~= 
 function C.FreeSlots()
   local free = 0
   local C2 = _G.C_Container
-  for b = 0, 4 do
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do
     local n = (C2 and C2.GetContainerNumFreeSlots and A.Safe(C2.GetContainerNumFreeSlots, b)) or (_G.GetContainerNumFreeSlots and A.Safe(_G.GetContainerNumFreeSlots, b))
     if type(n) == "number" then free = free + n end
   end

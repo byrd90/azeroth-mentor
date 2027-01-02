@@ -254,7 +254,7 @@ function P.RecipeDone(step)
   if C and C.GetContainerNumSlots and C.GetContainerItemLink and step.r then
     for _, pre in ipairs({ "Recipe: ", "Pattern: ", "Formula: " }) do
       local want = pre .. step.r
-      for bag = 0, 4 do
+      for bag = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do
         local n = A.Num(A.Safe(C.GetContainerNumSlots, bag)) or 0
         for slot = 1, n do
           local l = A.Safe(C.GetContainerItemLink, bag, slot)

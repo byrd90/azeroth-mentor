@@ -45,7 +45,7 @@ function AV.Record()
     if _G.GetAverageItemLevel then local ok, _, eq = pcall(_G.GetAverageItemLevel); if ok and num(eq) then r.ilvl = math.floor(num(eq) + .5) end end
     local C = _G.C_Container; local fr, tot = 0, 0
     local nf = (C and C.GetContainerNumFreeSlots) or _G.GetContainerNumFreeSlots; local ng = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots
-    if nf and ng then for bag = 0, 4 do local f = num(A.Safe(nf, bag)); local t = num(A.Safe(ng, bag)); if f and t then fr = fr + f; tot = tot + t end end; if tot > 0 then r.bagFree, r.bagTotal = fr, tot end end
+    if nf and ng then for bag = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do local f = num(A.Safe(nf, bag)); local t = num(A.Safe(ng, bag)); if f and t then fr = fr + f; tot = tot + t end end; if tot > 0 then r.bagFree, r.bagTotal = fr, tot end end
   end
   if A.Yes(_G.HasNewMail) then r.newMail = true end
   r.seen = now()

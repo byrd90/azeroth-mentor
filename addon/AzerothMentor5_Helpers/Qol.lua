@@ -18,7 +18,7 @@ local function money(c) return A.Money and A.Money(c) or (tostring(c) .. "c") en
 
 function Q.Junk()
   local out, total = {}, 0
-  for b = 0, tonumber(_G.NUM_BAG_SLOTS) or 4 do
+  for b = 0, tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or tonumber(_G.NUM_BAG_SLOTS) or 4 do
     for s = 1, math.min(nSlots(b), 40) do
       local q, link, count, nv = slotInfo(b, s)
       if q == 0 and type(link) == "string" and not nv then
@@ -579,7 +579,7 @@ end
 -- { { id, name, icon, n, slots = { { bag, slot } } } }, most first
 function OP.List()
   local by, out = {}, {}
-  for b = 0, 4 do
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do
     for s = 1, nSlots(b) do
       local _, link, count = slotInfo(b, s)
       local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))

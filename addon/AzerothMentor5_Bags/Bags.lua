@@ -625,6 +625,7 @@ local specs = {
   { key = "smCols", default = 13, kind = "slider", min = 7, max = 24, step = 1, label = "Width", tip = "How many items fit side by side in the smart view.", tab = "Smart" },
   { key = "smStack", default = true, kind = "check", label = "Stack", tip = "Stacks of the same item share one slot with the total. At a vendor, mailbox, bank, trade or the Auction House every stack shows on its own.", tab = "Smart" },
   { key = "smBadge", default = true, kind = "check", label = "Numbers", tip = "Quest progress, item level and the level you need, on the item.", tab = "Smart" },
+  { key = "smKeys", default = true, kind = "check", label = "Keys", tip = "Show your keyring too, under Keep.", tab = "Smart" },
   { key = "smNew", default = true, kind = "check", label = "New", tip = "A light around items you just got, until you point at them.", tab = "Smart" },
   { key = "smAct", default = true, kind = "check", label = "Buttons", tip = "Sell, Mail and Delete buttons beside a group when you are at the right place. Nothing happens without your click.", tab = "Smart" },
   { key = "enabled", default = true, kind = "check", label = "Compact bags", tip = "Shows your bags as one tile per kind of item. Off: /am5 bags and the bag key leave your bags as they are.", tab = "Bags" },
@@ -710,13 +711,19 @@ local function cool(b)
 end
 local function paintBtn(b, e, size)
   local rec, x, c = e.rec, e.x, e.c; b.am5e = e
+  local li = _G.C_Container and A.Safe(_G.C_Container.GetContainerItemInfo, rec.bag, rec.slot); local lock = type(li) == "table" and li.isLocked == true
+  local N = _G.C_NewItems; local new = get("smNew") ~= false and N and N.IsNewItem and A.Yes(N.IsNewItem, rec.bag, rec.slot) or false
+  -- the same picture as last time: nothing to draw (one looted item used to redraw every button)
+  local sig = table.concat({ tostring(rec.link), tostring(rec.icon), e.count, size, tostring(e.hit), e.g.key, tostring(x.n), tostring(x.m), tostring(x.lv), tostring(x.ilvl), tostring(lock), tostring(new), ns.State.Player().level or 0, tostring(get("smBadge")) }, ";")
+  if b.am5sig == sig and b:IsShown() then return end
+  b.am5sig = sig
   b:SetSize(size, size)
   if b.IconBorder and b.IconBorder.SetAlpha then b.IconBorder:SetAlpha(0) end
   if b.IconQuestTexture and b.IconQuestTexture.Hide then b.IconQuestTexture:Hide() end
   b.am5ic:SetTexture(rec.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); b.am5ic:Show()
   local qc = rec.quality and rec.quality ~= 1 and _G.ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[rec.quality]
   if qc then b.am5bg:SetColorTexture(qc.r, qc.g, qc.b, .95) else b.am5bg:SetColorTexture(.30 + c[1] * .15, .32 + c[2] * .15, .38 + c[3] * .15, .95) end
-  local li = _G.C_Container and A.Safe(_G.C_Container.GetContainerItemInfo, rec.bag, rec.slot); b.am5ic:SetDesaturated(type(li) == "table" and li.isLocked == true or e.g.key == "sell.junk")
+  b.am5ic:SetDesaturated(lock or e.g.key == "sell.junk")
   b.am5n:SetText(e.count > 1 and short(e.count) or ""); b.am5sh:SetShown(e.count > 1)
   local q, r1, g1, b1 = "", 1, .85, .3
   if get("smBadge") ~= false then
@@ -726,7 +733,7 @@ local function paintBtn(b, e, size)
     elseif x.ilvl and x.ilvl > 1 then q = tostring(x.ilvl); r1, g1, b1 = .9, .92, 1 end
   end
   b.am5q:SetText(q); b.am5sq:SetShown(q ~= ""); b.am5q:SetTextColor(r1, g1, b1)
-  local N = _G.C_NewItems; b.am5new:SetShown(get("smNew") ~= false and N and N.IsNewItem and A.Yes(N.IsNewItem, rec.bag, rec.slot) or false)
+  b.am5new:SetShown(new)
   b:SetAlpha(e.hit and 1 or .18); cool(b); b:Show()
 end
 
@@ -870,16 +877,16 @@ local function build()
   f.foot = CreateFrame("Frame", nil, b); f.foot:SetPoint("BOTTOMLEFT"); f.foot:SetPoint("BOTTOMRIGHT"); f.foot:SetHeight(26)
   f.free = CreateFrame("Button", nil, f.foot); f.free:SetSize(26, 26); f.free:SetPoint("LEFT"); f.free:RegisterForDrag("LeftButton")
   f.free.bg = W.RTex(f.free, "BACKGROUND", nil, "small"); f.free.bg:SetAllPoints(); f.free.n = f.free:CreateFontString(nil, "OVERLAY", "NumberFontNormal"); f.free.n:SetPoint("CENTER")
-  local function put() if not cursorItem() then return end local C = _G.C_Container; for bag = 0, 4 do for s = 1, tonumber(C and C.GetContainerNumSlots and A.Safe(C.GetContainerNumSlots, bag)) or 0 do if not slotInfo(bag, s) then pickup(bag, s); return end end end end
+  local function put() if not cursorItem() then return end local C = _G.C_Container; for bag = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do for s = 1, tonumber(C and C.GetContainerNumSlots and A.Safe(C.GetContainerNumSlots, bag)) or 0 do if not slotInfo(bag, s) then pickup(bag, s); return end end end end
   f.free:SetScript("OnReceiveDrag", put); f.free:SetScript("OnClick", put); W.Tip(f.free, "Free slots", "Drop an item here to put it in your bags.", "ANCHOR_TOP")
   f.fbar = newBar(f.foot, 6); f.fbar:SetPoint("LEFT", f.free, "RIGHT", 8, 0)
   f.money = W.text(f.foot, "GameFontHighlightSmall", "text"); f.money:SetJustifyH("RIGHT")
   f.tog = W.Button(f.foot, "Tiles", function() S.Set("bags", "view", "tiles") end, 46, 20); f.tog.noIcon = true; f.tog:SetPoint("RIGHT"); W.Tip(f.tog, "Tiles", "The small view: one tile for each kind.", "ANCHOR_TOP")
   f.game = W.Button(f.foot, "Game", function() B.GameBags() end, 46, 20); f.game.noIcon = true; f.game:SetPoint("RIGHT", f.tog, "LEFT", -4, 0); W.Tip(f.game, "Game", "Opens the game's own bags, or your bag addon's.", "ANCHOR_TOP"); f.money:SetPoint("RIGHT", f.game, "LEFT", -10, 0)
-  local EVS = { "QUEST_LOG_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "ITEM_LOCK_CHANGED", "GET_ITEM_INFO_RECEIVED" }
+  local EVS = { "QUEST_LOG_UPDATE", "EQUIPMENT_SETS_CHANGED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "ITEM_LOCK_CHANGED", "GET_ITEM_INFO_RECEIVED" }
   f:HookScript("OnShow", function()
     for _, ev in ipairs(EVS) do ns.Ev.On(ev, "smartbags", function()
-      if ev == "QUEST_LOG_UPDATE" then X.questDirty = true elseif ev == "PLAYER_EQUIPMENT_CHANGED" or ev == "PLAYER_LEVEL_UP" then B.Forget() elseif ev == "GET_ITEM_INFO_RECEIVED" and not B.waiting then return end
+      if ev == "QUEST_LOG_UPDATE" then X.questDirty = true elseif ev == "PLAYER_EQUIPMENT_CHANGED" or ev == "PLAYER_LEVEL_UP" or ev == "EQUIPMENT_SETS_CHANGED" then B.Forget() elseif ev == "GET_ITEM_INFO_RECEIVED" and not B.waiting then return end
       X.Soon(ev == "QUEST_LOG_UPDATE" and .5 or .1)
     end) end
     ns.Ev.On("BAG_UPDATE_COOLDOWN", "smartbagcd", function() for _, b2 in pairs(pool) do if b2:IsShown() then cool(b2) end end end)
@@ -938,7 +945,7 @@ function X.Draw()
           w = math.min(w, cols)
           l:ClearAllPoints(); l:SetPoint("TOPLEFT", cx, -y); l:SetWidth(w * cell - GAP); l:Show()
           for i, m in ipairs(list) do
-            local b = slotBtn(m.rec.bag, m.rec.slot); b.am5live = true; b:ClearAllPoints(); b:SetPoint("TOPLEFT", f.area, "TOPLEFT", cx + ((i - 1) % w) * cell, -(y + LAB + 2 + math.floor((i - 1) / w) * cell)); paintBtn(b, m, size)
+            local b = slotBtn(m.rec.bag, m.rec.slot); b.am5live = true; local bx, by = cx + ((i - 1) % w) * cell, -(y + LAB + 2 + math.floor((i - 1) / w) * cell); if b.am5x ~= bx or b.am5y ~= by then b.am5x, b.am5y = bx, by; b:ClearAllPoints(); b:SetPoint("TOPLEFT", f.area, "TOPLEFT", bx, by) end paintBtn(b, m, size)
           end
           rowH = math.max(rowH, LAB + 2 + math.ceil(n / w) * cell); cx = cx + w * cell + 8
           if cx >= wide then y = y + rowH + 5; cx, rowH = 0, 0 end
@@ -948,7 +955,7 @@ function X.Draw()
       y = y + 2
     end
   end
-  for _, b in pairs(pool) do if not b.am5live then b:Hide(); b.am5e = nil end end
+  for _, b in pairs(pool) do if not b.am5live then if b.am5e or b:IsShown() then b:Hide() end b.am5e, b.am5sig = nil, nil end end
   for i = nb + 1, #f.bands do f.bands[i]:Hide() end
   for i = nl + 1, #f.labels do f.labels[i]:Hide() end
   -- top row

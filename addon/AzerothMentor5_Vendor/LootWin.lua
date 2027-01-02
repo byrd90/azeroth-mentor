@@ -257,7 +257,7 @@ end
 function Lw.FreeSlots()
   local fn = (_G.C_Container and C_Container.GetContainerNumFreeSlots) or _G.GetContainerNumFreeSlots; if not fn then return nil end
   local free, any = 0, false
-  for b = 0, 4 do local n, kind = P(fn, b); n = tonumber(n); if n then any = true; if (tonumber(kind) or 0) == 0 then free = free + n end end end
+  for b = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do local n, kind = P(fn, b); n = tonumber(n); if n then any = true; if (tonumber(kind) or 0) == 0 then free = free + n end end end
   return any and free or nil
 end
 local function zoneText()

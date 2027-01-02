@@ -122,7 +122,7 @@ local function lines()
   for _, f in ipairs(G.NAT_FISH) do
     local n = 0
     local C = _G.C_Container
-    for bag = 0, 4 do for slot = 1, 40 do
+    for bag = 0, (tonumber(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 4) do for slot = 1, 40 do
       local ok, info = pcall(C and C.GetContainerItemInfo or function() end, bag, slot)
       if ok and type(info) == "table" and info.itemName == f[1] then n = n + (info.stackCount or 1) end
     end end
