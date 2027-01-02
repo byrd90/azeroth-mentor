@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.831", lines = { { "f", "New looks: Mail (each letter in the colour of what it is, gold shines), Bank, What's training, Mail usual, Pet feed macro. Fixed: the pet feed window is as tall as your foods." } } },
   { v = "5.0.830", lines = { { "f", "New looks: My reminders, Profiles, Bag review, Make room, Saved list, Key picture, Fishing guide, Reminders, Saved reports. Fixed: the Bag review list was empty. Fixed: the mail Saved list only reached the first nine items; it now scrolls and is grouped by character. My reminders shows how many you have." } } },
   { v = "5.0.829", lines = { { "f", "Good for: items made for another class are no longer called an upgrade just because of their armor (a cloth belt with spell power for a Rogue). Group members are judged by their own job: tank, healer or damage. Weapons: everyone who could learn the type is listed, with a note." } } },
   { v = "5.0.828", lines = { { "f", "New looks all over: every button has depth and a picked one glows, tabs have pictures, lists have soft stripes and colored headings. Combat, Party, Talents, History, Automatic, the rotation editor, Places, Rolls, tracked materials, the Gold ledger's Saved and Compare tabs and the addon list are redrawn with banners, class colors and bars." } } },
@@ -3550,4 +3551,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.830"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.831"      -- the version of these files (Core/Lazy.lua: Disk)

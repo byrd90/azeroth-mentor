@@ -20,7 +20,7 @@ local VERDICT = { better = { "better with it", .5, .9, .5 }, worse = { "better w
 local X = {}; X.__index = X
 local function ctx(host, w)
   local p = host.pool; if not p then p = { tex = {}, fs = {} }; host.pool = p end
-  p.nt, p.nf = 0, 0
+  p.nt, p.nf = 0, 0; p.ng = {}
   local ac = ns.Theme.AccentRGB()
   local c = setmetatable({ p = p, host = host, w = w, y = -4, ar = ac[1], ag = ac[2], ab = ac[3] }, X)
   c.ir, c.ig, c.ib = ns.Theme.C("btn"); c.dr, c.dg, c.db = ns.Theme.C("dim"); c.lr, c.lg, c.lb = ns.Theme.C("line"); c.pr, c.pg, c.pb = ns.Theme.C("inset")
@@ -29,6 +29,13 @@ local function ctx(host, w)
 end
 function X:tex(layer) local p = self.p; p.nt = p.nt + 1; local t = p.tex[p.nt]; if not t then t = self.host:CreateTexture(nil, layer or "ARTWORK"); p.tex[p.nt] = t end t:SetTexCoord(0, 1, 0, 1); t:SetVertexColor(1, 1, 1); t:SetAlpha(1); t:Show(); return t end
 function X:rect(x, y, w, h, r, g, b, a) local t = self:tex(); t:ClearAllPoints(); t:SetPoint("TOPLEFT", self.host, "TOPLEFT", x, y); t:SetSize(math.max(1, w), math.max(1, h)); t:SetColorTexture(r, g, b, a or 1); return t end
+-- a colour that fades (5.0.831). These have pools of their own: a texture that once held a gradient is never handed out as a plain one. under = behind the plain pieces, else in front of them
+function X:grad(x, y, w, h, dir, r, g, b, a, r2, g2, b2, a2, under)
+  local p = self.p; local key = under and "gu" or "gt"; p[key] = p[key] or {}; p.ng = p.ng or {}; p.ng[key] = (p.ng[key] or 0) + 1; local i = p.ng[key]
+  local t = p[key][i]; if not t then t = self.host:CreateTexture(nil, under and "BACKGROUND" or "ARTWORK", nil, under and 1 or 3); p[key][i] = t end
+  t:ClearAllPoints(); t:SetPoint("TOPLEFT", self.host, "TOPLEFT", x, y); t:SetSize(math.max(1, w), math.max(1, h)); ns.Window.Grad(t, dir, r, g, b, a, r2, g2, b2, a2); t:Show(); return t
+end
+function X:bar(x, y, w, h, k) self:grad(x, y, w, h, "H", self.ar * .5 * k, self.ag * .5 * k, self.ab * .5 * k, 1, math.min(1, self.ar * 1.1) * k, math.min(1, self.ag * 1.1) * k, math.min(1, self.ab * 1.1) * k, 1) end
 function X:icon(tx, x, y, sz) if not tx then return end local t = self:tex(); t:ClearAllPoints(); t:SetPoint("TOPLEFT", self.host, "TOPLEFT", x, y); t:SetSize(sz, sz); t:SetTexture(tx); t:SetTexCoord(.08, .92, .08, .92) end
 function X:text(x, y, s, r, g, b, w, font, wrap)
   local p = self.p; p.nf = p.nf + 1; local f = p.fs[p.nf]; if not f then f = self.host:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); p.fs[p.nf] = f end
@@ -38,13 +45,14 @@ end
 function X:finish()
   local p = self.p
   for i = p.nt + 1, #p.tex do p.tex[i]:Hide() end
+  for _, k in ipairs({ "gu", "gt" }) do local l = p[k]; if l then for i = (p.ng[k] or 0) + 1, #l do l[i]:Hide() end end end
   for i = p.nf + 1, #p.fs do p.fs[i]:Hide() end
   return -self.y + 8
 end
 function X:heading(s, sub)
-  self:rect(0, self.y - 2, 3, 14, self.ar, self.ag, self.ab, 1)
-  self:text(9, self.y, s, self.ar, self.ag, self.ab, self.w - 12, "GameFontNormal")
-  self.y = self.y - 18
+  self:rect(0, self.y + 2, 3, 20, self.ar, self.ag, self.ab, 1); self:grad(3, self.y + 2, self.w - 11, 20, "H", self.ar, self.ag, self.ab, .28, self.ar, self.ag, self.ab, 0, true)
+  self:text(9, self.y + 1, s, 1, 1, 1, self.w - 12, "GameFontNormal")
+  self.y = self.y - 22
   if sub then local f = self:text(9, self.y, sub, self.dr, self.dg, self.db, self.w - 12, nil, true); local h = f.GetStringHeight and f:GetStringHeight() or 12; self.y = self.y - math.max(14, math.ceil(h) + 2) end
   self.y = self.y - 4
 end
@@ -58,7 +66,8 @@ function X:tiles(list)
   for i, t in ipairs(list) do
     local col, row = (i - 1) % per, math.floor((i - 1) / per)
     local x, y = col * (tw + 6), self.y - row * (th + 6)
-    self:rect(x, y, tw, th, self.pr, self.pg, self.pb, 1)
+    local cr, cg, cb = t[3] or self.ar, t[4] or self.ag, t[5] or self.ab
+    self:grad(x, y, tw, th, "V", cr, cg, cb, .06, cr, cg, cb, .24, true)
     self:rect(x, y, 3, th, t[3] or self.ar, t[4] or self.ag, t[5] or self.ab, 1)
     self:text(x + 10, y - 6, tostring(t[2]), t[3] or 1, t[4] or 1, t[5] or 1, tw - 14, "GameFontNormalLarge")
     self:text(x + 10, y - 28, t[1], self.dr, self.dg, self.db, tw - 14)
@@ -73,7 +82,7 @@ function X:barRow(name, tx, val, max, shown, sub)
   if sub then self:text(26, self.y - 13, sub, self.dr, self.dg, self.db, self.bx - 26 - 8) end
   self:rect(self.bx, self.y - 4, self.bwMax, 9, self.ir, self.ig, self.ib, 1)
   local k = math.max(0, math.min(1, val / math.max(max, 0.001)))
-  self:rect(self.bx, self.y - 4, self.bwMax * k, 9, self.ar * (.55 + .45 * k), self.ag * (.55 + .45 * k), self.ab * (.55 + .45 * k), 1)
+  self:bar(self.bx, self.y - 4, self.bwMax * k, 9, .55 + .45 * k)
   self:text(self.bx + self.bwMax + 6, self.y - 3, shown, 1, 1, 1)
   self.y = self.y - (sub and 28 or 22)
 end
@@ -99,7 +108,7 @@ function X:tests(maxRows)
       self:text(bx + bw + 6, y - 5, ("%d of 16"):format((e.n1 or 0) + (e.n2 or 0)), self.dr, self.dg, self.db)
     else
       local m1, m2 = tonumber(e.m1) or 0, tonumber(e.m2) or 0
-      self:rect(bx, y - 1, bw, 7, self.ir, self.ig, self.ib, 1); self:rect(bx, y - 1, bw * m1 / mx, 7, self.ar, self.ag, self.ab, 1)
+      self:rect(bx, y - 1, bw, 7, self.ir, self.ig, self.ib, 1); self:bar(bx, y - 1, bw * m1 / mx, 7, 1)
       self:text(bx + bw + 6, y + 1, ("%.1f"):format(m1), 1, 1, 1)
       self:rect(bx, y - 11, bw, 7, self.ir, self.ig, self.ib, 1); self:rect(bx, y - 11, bw * m2 / mx, 7, self.ar * .45 + self.ir * .55, self.ag * .45 + self.ig * .55, self.ab * .45 + self.ib * .55, 1)
       self:text(bx + bw + 6, y - 9, ("%.1f"):format(m2), self.dr, self.dg, self.db)
@@ -127,7 +136,7 @@ function X:fights(n, title)
   local avg = sum / #f
   self:rect(40, self.y, cw, ch, self.ir, self.ig, self.ib, 1)
   local bw = cw / #f
-  for i, v in ipairs(f) do local h = math.max(1, (ch - 4) * v / top); self:rect(40 + (i - 1) * bw + 1, self.y - ch + h, math.max(1, bw - 2), h, self.ar, self.ag, self.ab, v >= avg and 1 or .55) end
+  for i, v in ipairs(f) do local h = math.max(1, (ch - 4) * v / top); local q = v >= avg and 1 or .55; self:grad(40 + (i - 1) * bw + 1, self.y - ch + h, math.max(1, bw - 2), h, "V", self.ar * .4, self.ag * .4, self.ab * .4, q, self.ar, self.ag, self.ab, q) end
   self:rect(40, self.y - ch + (ch - 4) * avg / top, cw, 1, 1, 1, 1, .8)
   self:text(0, self.y - 1, ("%.0f"):format(top), self.dr, self.dg, self.db, 36)
   self:text(0, self.y - ch + (ch - 4) * avg / top + 6, ("%.0f"):format(avg), 1, 1, 1, 36)

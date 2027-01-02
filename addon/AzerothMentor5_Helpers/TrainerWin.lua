@@ -306,10 +306,11 @@ local function paint(b)
   local it = b.item
   b.icon:Hide(); b.num:SetText(""); b.bg:SetColorTexture(0, 0, 0, 0)
   if not it then return end
+  if not it.head then local s = it.r and it.r.sec; W.Dress(b, { i = b.am5i or 0, edge = s == "now" and { .4, .9, .45 } or s == "bag" and { .4, .8, 1 } or nil }) end
   if it.head then
     local s = it.head; local c = s.color
     if not c then local r, g, bl = tc("dim"); c = { r, g, bl } end
-    b.bg:SetColorTexture(c[1], c[2], c[3], .10)
+    W.Dress(b, { head = true, rgb = c })
     b.name:SetText(s.title .. "  |cff9a9eac" .. #s.rows .. "|r" .. ((s.key == "learned" or s.key == "ignored") and (it.folded and "  (click to show)" or "  (click to hide)") or ""))
     b.name:SetTextColor(c[1], c[2], c[3])
     b.right:SetText((s.key == "now" or s.key == "skip" or s.key == "soon" or s.key == "later") and s.sum > 0 and money(s.sum) or ""); b.right:SetTextColor(1, .82, .2)
@@ -381,7 +382,7 @@ local function row(i)
   b:SetScript("OnEnter", function(s) tip(s) end)
   b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   b:SetScript("OnClick", click)
-  rows[i] = b
+  rows[i] = b; b.am5i = i
   return b
 end
 function TW.Refresh()

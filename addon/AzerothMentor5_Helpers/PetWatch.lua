@@ -365,11 +365,14 @@ end
 function W.Paint()
   if not (win and win:IsShown()) then return end
   local bag, pd = W.FeedList()
-  win.head:SetText(pd and (pd.name .. (pd.family and (" the " .. pd.family) or "") .. " eats: " .. table.concat(pd.diet, ", ")) or "No pet out: every pet food in your bags is listed.")
+  win.head:SetText("")
+  local use, food = 0, 0; for _, e in ipairs(bag) do if e.allowed then use = use + 1; food = food + (tonumber(e.count) or 0) end end
+  local _, pick = W.FeedBody()
+  ns.Window.Banner(win, { icon = pick and pick.icon or "Interface\\Icons\\Ability_Hunter_BeastTraining", tint = { .67, .83, .45 }, a = pd and (tostring(pd.name) .. (pd.family and (" the " .. pd.family) or "")) or "No pet out", b = pd and ("Eats " .. table.concat(pd.diet, ", "):lower()) or "Every pet food you carry", bar = #bag > 0 and use / #bag or 0, barl = pick and ("Next: " .. pick.name) or "No food to use", barr = food > 0 and (food .. " pieces") or "" })
   for i = 1, ROWS do
     local r, e = win.rows[i], bag[i]
     if e then
-      r.ic:SetTexture(e.icon); r.nm:SetText(("%d. %s  x%d  (%s)"):format(i, e.name, e.count, FOODWORD[e.type] or e.type))
+      r.ic:SetTexture(e.icon); r.nm:SetText(("|cff9aa0ae%d|r  %s  |cff9aa0aex%d  %s|r"):format(i, e.name, e.count, FOODWORD[e.type] or e.type)); ns.Window.Dress(r, { i = i, edge = e.allowed and { .4, .9, .5 } or { .42, .44, .5 }, glow = pick and pick.name == e.name and { .4, .9, .5 } or nil }); r.ic:SetDesaturated(not e.allowed)
       r.tog.label:SetText(e.allowed and "Allowed" or "Not used")
       r.tog:SetScript("OnClick", function() local f = db(); if e.allowed then f.allow[e.name] = false else f.allow[e.name] = nil end W.FeedUpdate(); W.Paint() end)
       r.up:SetScript("OnClick", function() swap(bag, i, i - 1) end); r.dn:SetScript("OnClick", function() swap(bag, i, i + 1) end)
@@ -377,26 +380,28 @@ function W.Paint()
     else r:Hide() end
   end
   win.none:SetShown(#bag == 0)
+  win.macro:ClearAllPoints(); win.macro:SetPoint("TOPLEFT", 8, -110 - math.max(1, math.min(ROWS, #bag)) * RH)
+  win.fullH = 236 + math.max(1, math.min(ROWS, #bag)) * RH; win:Apply()      -- as tall as your foods
   win.macro:SetText((W.FeedBody()))
 end
 function W.Open()
   if not win then
     local Wn = ns.Window
-    local f = Wn.New({ key = "petfeed", title = "Pet: feed macro", w = 520, h = 70 + ROWS * RH + 110 }); win = f; f.rows = {}
+    local f = Wn.New({ key = "petfeed", title = "Pet: feed macro", w = 520, h = 70 + ROWS * RH + 196 }); win = f; f.rows = {}
     f.head = Wn.text(f.body, "GameFontHighlightSmall", "text"); f.head:SetPoint("TOPLEFT", 4, -2); f.head:SetPoint("RIGHT", f.body, "RIGHT", -6, 0); f.head:SetJustifyH("LEFT")
-    f.none = Wn.text(f.body, "GameFontDisableSmall", "text"); f.none:SetPoint("TOPLEFT", 4, -30); f.none:SetText("No pet food in your bags. Buy or loot food your pet eats and it shows here."); f.none:Hide()
+    f.none = Wn.text(f.body, "GameFontDisableSmall", "text"); f.none:SetPoint("TOPLEFT", 4, -108); f.none:SetText("No pet food in your bags. Buy or loot food your pet eats and it shows here."); f.none:Hide()
     for i = 1, ROWS do
-      local r = CreateFrame("Frame", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -22 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
-      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 4, 0)
+      local r = CreateFrame("Frame", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -102 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
+      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 7, 0)
       r.dn = Wn.Button(r, "Lower", nil, 56, 20); r.dn:SetPoint("RIGHT", r, "RIGHT", -6, 0)      -- the buttons hang from the right edge, so they always fit; the name takes what is left
       r.up = Wn.Button(r, "Higher", nil, 62, 20); r.up:SetPoint("RIGHT", r.dn, "LEFT", -4, 0)
       r.tog = Wn.Button(r, "Allowed", nil, 78, 20); r.tog:SetPoint("RIGHT", r.up, "LEFT", -4, 0); r.tog.label = r.tog.label or r.tog.text or r.tog:GetFontString()
-      r.nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.nm:SetPoint("LEFT", 28, 0); r.nm:SetPoint("RIGHT", r.tog, "LEFT", -8, 0); r.nm:SetJustifyH("LEFT"); r.nm:SetWordWrap(false)
+      r.nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.nm:SetPoint("LEFT", 31, 0); r.nm:SetPoint("RIGHT", r.tog, "LEFT", -8, 0); r.nm:SetJustifyH("LEFT"); r.nm:SetWordWrap(false)
       f.rows[i] = r
     end
-    f.macro = Wn.text(f.body, "GameFontDisableSmall", "text"); f.macro:SetPoint("BOTTOMLEFT", 4, 34); f.macro:SetPoint("RIGHT", f.body, "RIGHT", -6, 0); f.macro:SetJustifyH("LEFT")
-    local mk = Wn.Button(f.body, "Make / update the macro", function() W.FeedMake(); W.Paint() end, 170, 22); mk:SetPoint("BOTTOMLEFT", 2, 4)
-    local cp = Wn.Button(f.body, "Copy macro text", function() ns.TestWin.Copy((W.FeedBody())) end, 130, 22); cp:SetPoint("LEFT", mk, "RIGHT", 6, 0)
+    f.macro = Wn.text(f.body, "GameFontDisableSmall", "text"); f.macro:SetWidth(490); f.macro:SetJustifyH("LEFT")
+    local mk = Wn.Button(f.body, "Make macro", function() W.FeedMake(); W.Paint() end, 170, 22); mk:SetPoint("BOTTOMLEFT", 2, 4)
+    local cp = Wn.Button(f.body, "Copy text", function() ns.TestWin.Copy((W.FeedBody())) end, 130, 22); cp:SetPoint("LEFT", mk, "RIGHT", 6, 0)
   end
   win:Show(); W.Paint()
 end

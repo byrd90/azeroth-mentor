@@ -162,8 +162,8 @@ local function rowsFor(parent)
   local rows = {}
   for i = 1, MAXR do
     local r = CreateFrame("Frame", nil, parent); r:SetSize(316, 22)
-    r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 0, 0); r.ic:SetTexCoord(.07, .93, .07, .93)
-    r.t = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.t:SetPoint("LEFT", r.ic, "RIGHT", 6, 0); r.t:SetWidth(132); r.t:SetJustifyH("LEFT"); r.t:SetWordWrap(false)
+    r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 7, 0); r.ic:SetTexCoord(.07, .93, .07, .93)
+    r.t = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.t:SetPoint("LEFT", r.ic, "RIGHT", 6, 0); r.t:SetWidth(128); r.t:SetJustifyH("LEFT"); r.t:SetWordWrap(false)
     r.x = W.Button(r, "x", function() if r.id then B.Forget(r.id, r.toBank) end end, 18, 18); r.x:SetPoint("RIGHT", 0, 0)
     W.Tip(r.x, "Forget", "Takes this item off the usual list. Moving it again by hand teaches it back.", "ANCHOR_TOP")
     r.b = W.Button(r, "Move all", function() if r.id then B.Move(r.id, r.toBank) end end, 62, 18); r.b:SetPoint("RIGHT", r.x, "LEFT", -3, 0)
@@ -178,28 +178,32 @@ function paint()
   if not (win and win:IsShown()) then return end
   local dep, wd = B.Usual()
   local y = 0
+  local function band(head, y2, c)      -- the coloured strip a heading stands on; its tooltip says what the list is
+    local h = head.am5band; if not h then h = CreateFrame("Frame", nil, win.body); h:SetFrameLevel(math.max(1, win.body:GetFrameLevel())); h:SetSize(316, 20); head.am5band = h end
+    h:ClearAllPoints(); h:SetPoint("TOPLEFT", 0, -y2); W.Dress(h, { head = true, rgb = c }); h:Show()
+  end
   local function section(head, hl, list, toBank, rows)
-    head:ClearAllPoints(); head:SetPoint("TOPLEFT", 0, -y); head:SetText(hl); head:Show(); y = y + 16
+    head:ClearAllPoints(); head:SetPoint("TOPLEFT", 9, -y - 4); head:SetText(hl); head:Show(); band(head, y, toBank and { .4, .9, .5 } or { 1, .78, .3 }); y = y + 23
     for i, r in ipairs(rows) do
       local e = list[i]
       if e then
         r.id, r.toBank, r.have = e.id, toBank, e.have
         r.ic:SetTexture(iconOf(e.id)); r.t:SetText(nameOf(e.id) .. " |cff9a9a9a x" .. e.have .. "|r")
-        r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:Show(); y = y + 22
+        r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); W.Dress(r, { i = i }); r:Show(); y = y + 23
       else r.id = nil; r:Hide() end
     end
-    if #list == 0 then head.none:ClearAllPoints(); head.none:SetPoint("TOPLEFT", 0, -y); head.none:Show(); y = y + 16 else head.none:Hide() end
+    if #list == 0 then head.none:ClearAllPoints(); head.none:SetPoint("TOPLEFT", 9, -y); head.none:Show(); y = y + 16 else head.none:Hide() end
   end
-  section(win.h1, "Usually banked (in your bags now)", dep, true, win.rows1)
+  section(win.h1, "Usually banked", dep, true, win.rows1)
   y = y + 6
-  section(win.h2, "Usually taken out (in the bank now)", wd, false, win.rows2)
+  section(win.h2, "Usually taken", wd, false, win.rows2)
   y = y + 6
-  win.h3:ClearAllPoints(); win.h3:SetPoint("TOPLEFT", 0, -y); win.h3:SetText("Moved this visit"); y = y + 16
+  win.h3:ClearAllPoints(); win.h3:SetPoint("TOPLEFT", 9, -y - 4); win.h3:SetText("Moved this visit"); band(win.h3, y, { .4, .8, 1 }); y = y + 23
   for i, fs in ipairs(win.rec) do
     local sb = win.recb[i]
-    if recent[i] then fs:SetText(recent[i]); fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 0, -y - 1); fs:Show(); sb:ClearAllPoints(); sb:SetPoint("TOPLEFT", 268, -y + 1); sb:Show(); y = y + 18 else fs:Hide(); sb:Hide() end
+    if recent[i] then fs:SetText(recent[i]); fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 9, -y - 1); fs:Show(); sb:ClearAllPoints(); sb:SetPoint("TOPLEFT", 268, -y + 1); sb:Show(); y = y + 18 else fs:Hide(); sb:Hide() end
   end
-  if #recent == 0 then win.h3none:ClearAllPoints(); win.h3none:SetPoint("TOPLEFT", 0, -y); win.h3none:Show(); y = y + 14 else win.h3none:Hide() end
+  if #recent == 0 then win.h3none:ClearAllPoints(); win.h3none:SetPoint("TOPLEFT", 9, -y); win.h3none:Show(); y = y + 14 else win.h3none:Hide() end
   y = y + 8
   win.dropB:ClearAllPoints(); win.dropB:SetPoint("TOPLEFT", 0, -y)
   win.allIn:ClearAllPoints(); win.allIn:SetPoint("TOPLEFT", win.dropB, "BOTTOMLEFT", 0, -6)
@@ -217,7 +221,7 @@ local function build()
   f.rec = {}
   f.recb = {}
   for i = 1, 6 do
-    local fs = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetWidth(262); fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); f.rec[i] = fs
+    local fs = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetWidth(254); fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); f.rec[i] = fs
     local b = W.Button(f.body, "Save", function(self) local e = recentInfo[i]; if e then B.Save(e.id, e.toBank) end end, 46, 16); f.recb[i] = b
     b:HookScript("OnEnter", function(self) local e = recentInfo[i]; if e and GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText("Save"); GameTooltip:AddLine(e.toBank and "Save this item as one you usually bank (deposit): it is listed above whenever you carry it." or "Save this item as one you usually take out (remove): it is listed above whenever it is in your bank.", 1, 1, 1, true); GameTooltip:Show() end end)
     b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)

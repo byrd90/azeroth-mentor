@@ -368,7 +368,7 @@ function MI.Build()
     r.bg = W.fill(r, "BACKGROUND", "panel", 0); r.bg:SetAllPoints()
     r.sel = W.fill(r, "BORDER", "accent", 0); r.sel:SetAllPoints()
     r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, .07)
-    r.dot = W.fill(r, "OVERLAY", { .4, .9, .45 }); r.dot:SetSize(5, 5); r.dot:SetPoint("LEFT", 5, 0)
+    r.dot = W.fill(r, "OVERLAY", { .4, .9, .45 }); r.dot:SetSize(5, 5); r.dot:SetPoint("LEFT", 7, 0)
     r.icb = CreateFrame("Button", nil, r); r.icb:SetSize(20, 20); r.icb:SetPoint("LEFT", 16, 0)
     r.icb.edge = W.fill(r.icb, "BACKGROUND", { 0, 0, 0 }); r.icb.edge:SetPoint("TOPLEFT", -1, 1); r.icb.edge:SetPoint("BOTTOMRIGHT", 1, -1)
     r.icb.t = r.icb:CreateTexture(nil, "ARTWORK"); r.icb.t:SetAllPoints(); r.icb.t:SetTexCoord(.07, .93, .07, .93)
@@ -704,13 +704,14 @@ function MI.PaintList()
         r.a:SetText((e.name or "?") .. (e.name == ((ns.State and ns.State.Player and ns.State.Player().name) or myName()) and " (this one)" or "")); if cc then setc(r.a, cc.r, cc.g, cc.b) else setc(r.a, ns.Theme.C("text")) end
         local names = {}; for n, cnt in pairs(e.items or {}) do names[#names + 1] = cnt .. "x " .. n end table.sort(names)
         r.b:SetText(e.unseen and "mailbox not read yet" or ("%d letter%s, %s%s"):format(e.n or 0, (e.n or 0) == 1 and "" or "s", mny(e.gold or 0), #names > 0 and ("  |  " .. table.concat(names, ", ")) or ""))
-        setc(r.b, ns.Theme.C(e.unseen and "dim" or "text")); r.who = e.name
+        setc(r.b, ns.Theme.C(e.unseen and "dim" or "text")); r.who = e.name; W.Dress(r, { i = i, edge = cc and { cc.r, cc.g, cc.b } or { .42, .44, .5 }, glow = (e.gold or 0) > 0 and { 1, .8, .25 } or nil })
         if e.unseen then r.c:SetText("") elseif left then r.c:SetText(left < 0 and "may be gone" or (left < 1 and "<1 day left" or (math.floor(left) .. " days left"))); if left < 3 then setc(r.c, 1, .4, .35) else setc(r.c, ns.Theme.C("dim")) end
         else r.c:SetText("nothing (" .. ago(e.t) .. ")"); setc(r.c, ns.Theme.C("dim")) end
       else
         r.who = nil; r.a:SetText(_G.date and _G.date("%b %d %H:%M", e.t) or ""); setc(r.a, ns.Theme.C("dim"))
         r.b:SetText(e.x or ""); setc(r.b, ns.Theme.C("text"))
         r.c:SetText((e.d == "out" and "sent to " or "from ") .. (e.w or "?")); if e.d == "out" then setc(r.c, .55, .75, 1) else setc(r.c, .45, .9, .55) end
+        W.Dress(r, { i = i, edge = e.d == "out" and { .55, .75, 1 } or { .45, .9, .55 } })
       end
     end
   end
@@ -764,7 +765,9 @@ function MI.Paint()
       r.slots:SetText(table.concat(txt, "  "))
       r.slots:SetTextColor(ns_ > 0 and .75 or 1, ns_ > 0 and .77 or .82, ns_ > 0 and .82 or .2)
       r.sel:SetAlpha(view.sel[L.key] and .35 or 0)
-      r.bg:SetAlpha((i % 2 == 0) and .5 or 0)
+      -- 5.0.831: the line carries the colour of what the letter is, and one that holds gold shines a little
+      local hx = type(k[2]) == "string" and k[2]:match("|cff(%x%x%x%x%x%x)"); local ec = hx and { tonumber(hx:sub(1, 2), 16) / 255, tonumber(hx:sub(3, 4), 16) / 255, tonumber(hx:sub(5, 6), 16) / 255 } or { .6, .62, .7 }
+      W.Dress(r, { i = i, edge = L.done and { .35, .36, .4 } or ec, glow = L.money > 0 and L.cod == 0 and { 1, .8, .25 } or nil }); r.bg:SetAlpha(0)
     else r.L = nil; r:Hide() end
   end
   -- scroll bar

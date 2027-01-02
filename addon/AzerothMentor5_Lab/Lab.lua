@@ -26,7 +26,7 @@ local TABS = {
       out[#out + 1] = ""; for _, l in ipairs(DL().StatusLines()) do out[#out + 1] = l end
       return out
   end },
-  { "how", "How it works", function() return L4.LabExplain and L4.LabExplain.Explain() or { "Not loaded." } end },
+  { "how", "How", function() return L4.LabExplain and L4.LabExplain.Explain() or { "Not loaded." } end },
   { "cover", "Coverage", function() return L4.LabExplain and L4.LabExplain.Coverage() or { "Not loaded." } end },
   { "audit", "Audit", function() return L4.LabTimeline and L4.LabTimeline.AuditLines() or { "Not loaded." } end },
   { "press", "Press now", function() return L4.LabSmart and L4.LabSmart.Lines() or { "Not loaded." } end },
@@ -34,7 +34,7 @@ local TABS = {
   { "ref", "Reference", function() return L4.LabRef and L4.LabRef.Lines() or { "Not loaded." } end },   -- 5.0: the lists against a hand-written reference order (report only)
   { "cal", "Calibrate", function() return L4.LabCal and L4.LabCal.Lines() or { "Not loaded." } end },   -- 5.0: guided run on a training dummy; the page is its report
   { "status", "Status", function() return DL().Dashboard() end },
-  { "rules", "Rules learned", function() return DL().LearnedRules() end },
+  { "rules", "Learned", function() return DL().LearnedRules() end },
   { "spells", "Spells", function() local o = DL().Section(); if not DL().Opt("book") then o[#o + 1] = ""; for _, l in ipairs(DL().BookLines()) do o[#o + 1] = l end end return o end },
   { "mana", "Mana", function() return DL().ManaLines() end },
   { "gear", "Gear", function() return DL().GearLines() end },
@@ -148,6 +148,7 @@ local function render(f)
       local first = tostring(o[3]):match("^(.-%.)%s") or tostring(o[3]); if #first > 110 then first = first:sub(1, 107) .. "..." end
       r.d:SetText(first); r.d:SetWidth(w - 70)
       if on then r.box:SetColorTexture(ns.Theme.C("accent")); r.knob:SetColorTexture(.08, .07, .07, 1) else r.box:SetColorTexture(.353, .373, .412, 1); r.knob:SetColorTexture(.86, .87, .9, 1) end
+      W.Dress(r, { i = 1, edge = on and { .4, .9, .5 } or { .42, .44, .5 }, glow = on and { .4, .9, .5 } or nil }); r.am5dr.wash:SetDrawLayer("BORDER", 2); r.am5dr.wash:SetAlpha(on and .45 or 1)
       r.knob:ClearAllPoints(); r.knob:SetPoint("CENTER", r.box, "CENTER", on and 7 or -7, 0); r:Show()
     end
     f.head:SetText("Switch an option on or off. Hover a row to read all of what it does.")
@@ -250,11 +251,11 @@ function Lab.Open()
     f.calBtn = W.Button(f.body, "Calibrate", function() if L4.LabCal then L4.LabCal.Open() end end, 110, 20); f.calBtn:SetPoint("LEFT", f.rec, "RIGHT", 6, 0); f.calBtn:Hide(); W.Tip(f.clr, "Clear recordings", "Deletes the fights the recorder saved (the rules the lab learned stay).")
     W.Tip(f.calBtn, "Calibrate", "Opens the small calibration window: a guided run on a training dummy. It names one ability at a time and watches what you cast. It never casts for you. This page is its report.")
     f.fresh = W.Button(f.body, "Start fresh", function(b)   -- two presses: the first asks, the second wipes what the lab learned (one backup is kept for Undo)
-      if not f.freshAsk then f.freshAsk = true; b:SetLabel("Press again to wipe"); b:SetColor({ .6, .2, .2 }); ns.Sched.After(5, function() f.freshAsk = nil; b:SetLabel("Start fresh"); b:SetColor(nil) end); return end
+      if not f.freshAsk then f.freshAsk = true; b:SetLabel("Sure?"); b:SetColor({ .6, .2, .2 }); ns.Sched.After(5, function() f.freshAsk = nil; b:SetLabel("Start fresh"); b:SetColor(nil) end); return end
       f.freshAsk = nil; b:SetLabel("Start fresh"); b:SetColor(nil)
       local n = DL().StartFresh(); if ns.Say then ns.Say(("Rotation Lab: started fresh (%d kinds of data moved to the backup)."):format(n)) end
       f.paintToggle(); render(f)
-    end, 120, 20); f.fresh:SetPoint("BOTTOMLEFT", 0, 2)
+    end, 96, 20); f.fresh:SetPoint("BOTTOMLEFT", 0, 2)      -- 5.0.831: as wide as Copy page, whose place it takes; it covered the start of "Start the lab"
     f.undo = W.Button(f.body, "Undo", function() if DL().UndoFresh() then f.paintToggle(); render(f) end end, 70, 20); f.undo:SetPoint("LEFT", f.stat, "RIGHT", 24, 0)
     f.paintToggle = function() f.toggle:SetLabel(DL().On() and "Stop the lab" or "Start the lab"); f.rec:SetLabel(L4.NPRec.On() and "Stop recording" or "Record fights"); f.rec:SetColor(L4.NPRec.On() and { .6, .2, .2 } or nil) end
     f.fullH = 490

@@ -95,10 +95,10 @@ end
 local function build()
   if win then return win end
   local f = W.New({ key = "mailmove", title = "Mail usual", w = 290, h = 150 })
-  f.to = f.body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); f.to:SetPoint("TOPLEFT", 4, -2)
+  f.to = f.body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); f.to:SetPoint("TOPLEFT", 9, -4); f.band = CreateFrame("Frame", nil, f.body); f.band:SetFrameLevel(math.max(1, f.body:GetFrameLevel())); f.band:SetSize(262, 20); f.band:SetPoint("TOPLEFT", 0, 0); f.rb = {}
   f.rows, f.ico = {}, {}
   for i = 1, 8 do
-    local fs = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetWidth(240); f.rows[i] = fs
+    local fs = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetWidth(230); f.rows[i] = fs
     local t = f.body:CreateTexture(nil, "ARTWORK"); t:SetSize(16, 16); t:SetTexCoord(.07, .93, .07, .93); f.ico[i] = t
   end
   f.none = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.none:SetWidth(262); f.none:SetJustifyH("LEFT")
@@ -110,17 +110,19 @@ local function build()
     local to = recipient(); local list = usual(to)
     missing = nil
     self.to:SetText(to and ("To: |cffffffff" .. to .. "|r") or "|cff9a9a9aType a name in the Send tab|r")
-    local y = 20
+    W.Dress(self.band, { head = true }); local y = 24
     for i = 1, 8 do
       local u = list[i]
       if u then
         local tx = (_G.C_Item and _G.C_Item.GetItemIconByID and A.Safe(_G.C_Item.GetItemIconByID, u.id)) or (ns.Api.Old.GetItemIcon and A.Safe(ns.Api.Old.GetItemIcon, u.id))
-        self.ico[i]:ClearAllPoints(); self.ico[i]:SetPoint("TOPLEFT", 2, -y); self.ico[i]:SetTexture(tx or "Interface\\Icons\\INV_Misc_QuestionMark"); self.ico[i]:Show()
-        self.rows[i]:ClearAllPoints(); self.rows[i]:SetPoint("TOPLEFT", 24, -(y + 2)); self.rows[i]:SetText(("%s  |cff9a9a9ax%d in bags|r"):format(nameOf(u.id), A.ItemCount(u.id) or 0)); self.rows[i]:Show()
-        y = y + 19
-      else self.rows[i]:Hide(); self.ico[i]:Hide() end
+        self.ico[i]:ClearAllPoints(); local rb = self.rb[i]; if not rb then rb = CreateFrame("Frame", nil, self.body); rb:SetFrameLevel(math.max(1, self.body:GetFrameLevel())); rb:SetSize(262, 20); self.rb[i] = rb end
+        rb:ClearAllPoints(); rb:SetPoint("TOPLEFT", 0, -y + 2); W.Dress(rb, { i = i, edge = (A.ItemCount(u.id) or 0) > 0 and { .4, .9, .5 } or { .42, .44, .5 } }); rb:Show()
+        self.ico[i]:SetPoint("TOPLEFT", 7, -y); self.ico[i]:SetTexture(tx or "Interface\\Icons\\INV_Misc_QuestionMark"); self.ico[i]:Show()
+        self.rows[i]:ClearAllPoints(); self.rows[i]:SetPoint("TOPLEFT", 29, -(y + 2)); self.rows[i]:SetText(("%s  |cff9a9a9ax%d in bags|r"):format(nameOf(u.id), A.ItemCount(u.id) or 0)); self.rows[i]:Show()
+        y = y + 21
+      else self.rows[i]:Hide(); self.ico[i]:Hide(); if self.rb[i] then self.rb[i]:Hide() end end
     end
-    if #list == 0 then self.none:ClearAllPoints(); self.none:SetPoint("TOPLEFT", 4, -22); self.none:SetText(to and "Nothing learned for this name yet: send them items twice and they show here." or ""); self.none:Show(); y = 46 else self.none:Hide() end
+    if #list == 0 then self.none:ClearAllPoints(); self.none:SetPoint("TOPLEFT", 9, -26); self.none:SetText(to and "Nothing learned for this name yet: send them items twice and they show here." or ""); self.none:Show(); y = 46 else self.none:Hide() end
     self.att:SetShown(#list > 0); self.fg:SetShown(to ~= nil and db().to[key(to)] ~= nil)
     self.fullH = y + 70; self:Apply()
     if missing and (self.retry or 0) < 6 and ns.Sched and ns.Sched.After then      -- names still loading: look again shortly, a few times at most
