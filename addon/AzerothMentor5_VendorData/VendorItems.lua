@@ -2061,5 +2061,5 @@ DB.favor = {
   [256389]={[262765]=200,[270888]=1200,[284664]=1500},
 }
 ns.VendorItemsDB = DB
-AzerothMentor5NS.disk = "5.0.846"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.847"      -- the version of these files (Core/Lazy.lua: Disk)
 return DB

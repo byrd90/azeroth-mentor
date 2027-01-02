@@ -200,6 +200,7 @@ local function iconStyle() local d = _G.AzerothMentor5DB; return (d and d.look a
 S.IconStyle = iconStyle
 local function glyphFor(path, key)
   if key and GLYPH[key] then return GLYPH[key] end
+  if type(path) == "number" and path > 0 then return nil end      -- 5.0.847: the game names a spell's or item's own picture by number: show it (they all became the four squares)
   local p = type(path) == "string" and path or ""
   if not key and p:find("Icons\\Trade_", 1, true) then return nil end   -- 5.0.388: each profession keeps its own game icon (they all became one hammer next to Cooking and First Aid, which had theirs)
   for _, m in ipairs(BYPATH) do if p:find(m[1], 1, true) then return GLYPH[m[2]] end end

@@ -87,4 +87,4 @@ function D.WeightsFor(class, goal, level)
   return w
 end
 ns.Mark("Items/Weights")
-AzerothMentor5NS.disk = "5.0.846"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.847"      -- the version of these files (Core/Lazy.lua: Disk)

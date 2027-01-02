@@ -580,7 +580,7 @@ function S.MeMore(p, sel, y, w)
     local l = {}
     for i, e in ipairs(alts) do
       if i > 12 then break end
-      local r = e.r; l[i] = { t = altName(r, alts) .. "  " .. tostring(r.level or "?"), s = (r.zone and r.zone ~= "" and r.zone) or r.class or "", v = altNote(r), c = classRGB(r.classKey), glyph = "person", tip = ("Level %s %s. Click for this character's page."):format(tostring(r.level or "?"), r.class or ""),
+      local r = e.r; l[i] = { t = altName(r, alts) .. "  " .. tostring(r.level or "?"), s = (r.zone and r.zone ~= "" and r.zone) or r.class or "", v = altNote(r), c = classRGB(r.classKey), glyph = "person", pic = ns.Window.ClassIcon and ns.Window.ClassIcon(r.classKey) or nil, tip = ("Level %s %s. Click for this character's page."):format(tostring(r.level or "?"), r.class or ""),
         click = function() S.OpenModule("altview"); if ns.AltsView then ns.AltsView.sel = e.g; S.Layout() end end }
     end
     y = U.Sec(p, "Alts  " .. #alts, 0, y, w); return U.Grid(p, l, y, w, 42)
@@ -589,7 +589,7 @@ function S.MeMore(p, sel, y, w)
   if un > 0 then l[1] = { t = un .. (un == 1 and " talent point" or " talent points"), s = "To spend", glyph = "talents", area = S.AreaOf("me"), click = function() S.OpenModule("talents") end } end
   if ns.Modules.IsOn("trainer") and ns.Modules.Load("trainer") and ns.PageRows and ns.PageRows.trainer then
     local ok, rows = pcall(ns.PageRows.trainer)
-    for _, e in ipairs(ok and type(rows) == "table" and rows or {}) do if not e.head and #l < 10 then l[#l + 1] = { t = e.a, s = e.b, v = e.tag, icon = e.icon, area = S.AreaOf("me"), tip = "At your trainer. Click for the whole list.", click = function() S.OpenModule("trainer") end } end end
+    for _, e in ipairs(ok and type(rows) == "table" and rows or {}) do if not e.head and #l < 10 then l[#l + 1] = { t = e.a, s = e.b, v = e.tag, icon = e.icon, pic = e.icon, area = S.AreaOf("me"), tip = "At your trainer. Click for the whole list.", click = function() S.OpenModule("trainer") end } end end
   end
   if #l == 0 then return y end
   y = U.Sec(p, "Waiting for you", 0, y, w); return U.Grid(p, l, y, w, 42)
