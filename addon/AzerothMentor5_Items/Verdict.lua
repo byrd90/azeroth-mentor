@@ -9,6 +9,7 @@ local KEEP = { [6948] = "Your Hearthstone. Takes you home." }
 local USE = { [12844] = "Use it to raise your Argent Dawn reputation.", [12840] = "Turn in to the Argent Dawn for reputation." }
 local USERS = { [1] = { "Engineering" }, [4] = { "Jewelcrafting" }, [5] = { "Tailoring", "First Aid" }, [6] = { "Leatherworking" }, [7] = { "Blacksmithing", "Engineering", "Jewelcrafting" },
   [8] = { "Cooking" }, [9] = { "Alchemy", "Inscription" }, [12] = { "Enchanting" } }
+V.USERS = USERS
 local CRAFT = { "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Inscription", "Jewelcrafting", "Leatherworking", "Tailoring", "Cooking", "First Aid" }
 local TOOLS = { "Fishing Pole", "Mining Pick", "Skinning Knife", "Blacksmith Hammer", "Arclight Spanner", "Gnomish Army Knife" }
 local function money(c) return A.Money(c or 0) end
@@ -96,6 +97,7 @@ local function logQuests()
   end
   return out
 end
+V.LogQuests = logQuests
 function V.QuestUse(name)
   if type(name) ~= "string" then return nil end
   local lname, out, open = name:lower(), {}, false

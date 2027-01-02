@@ -104,7 +104,7 @@ function Q.Advice(id, bound)
     local g = giver(q)
     local t = ("Keep it. You can still do \"%s\"%s%s%s."):format(r[1], s > 0 and (" at level " .. r[3]) or "", g and (" (from " .. g .. ")") or "", when(r))
     if r[8]:find("r", 1, true) then t = t .. " It can be handed in again and again." end
-    return { group = "keep", text = t, conf = 3, source = "quest data and your finished quests", quest = q }
+    return { group = "keep", text = t, conf = 3, source = "quest data and your finished quests", quest = q, title = r[1], lv = r[3], away = s, giver = g }
   end
   local live, did, dead
   for _, x in ipairs(list) do local e = req[x]; if e then if e[8]:find("x", 1, true) then dead = dead or e else live = live or e; if me.done(x) then did = did or e end end end end
@@ -132,6 +132,37 @@ function Q.Advice(id, bound)
     return { group = "keep", text = t, conf = bu and 2 or 3, source = "your characters", alt = best }
   end
   return { group = "keep", text = why .. (" None of your characters needs it. Save it in the bank for a new one (\"%s\", level %d), or sell it."):format(live[1], math.max(1, live[3])), conf = 2, source = "your characters" }
+end
+
+-- ---------- 5.0.843: where a quest item stands on this character (the smart bags sort by it) ----------
+-- -> { k = "turnin" | "working" | "start" | "next" | "later" | "alt" | "vendor" | "toss" | "spare" | "unsure", quest, text, n, m, g (the alt), lv } or nil when no quest wants it
+-- log: the list of ns.Verdict.LogQuests(), read once for all items. Items that are not quest items are only looked up in your quest log.
+function Q.State(rec, info, bound, log)
+  local isQ = info and info.classID == 12
+  local nm = info and info.name and info.name:lower()
+  local function onQuest(q, o)
+    local n, m = nil, nil; if o then n, m = o:match("(%d+)%s*/%s*(%d+)") end
+    return { k = q.ready and "turnin" or "working", quest = q.title, n = tonumber(n), m = tonumber(m), text = q.ready and "Ready to turn in." or "For a quest you are on." }
+  end
+  if nm and nm ~= "" then for _, q in ipairs(log or {}) do for _, o in ipairs(q.objs) do if o:lower():find(nm, 1, true) then return onQuest(q, o) end end end end
+  local byId = {}; for _, q in ipairs(log or {}) do byId[q.qid] = q end
+  local CC = _G.C_Container; local f = (CC and CC.GetContainerItemQuestInfo) or _G.GetContainerItemQuestInfo
+  local ci = f and rec.bag and A.Safe(f, rec.bag, rec.slot); local qid = type(ci) == "table" and tonumber(ci.questID) or nil
+  if qid and qid > 0 then
+    if byId[qid] then return onQuest(byId[qid]) end
+    if not isDone(qid) then
+      local L = _G.C_QuestLog; local t = L and L.GetTitleForQuestID and A.Str(A.Safe(L.GetTitleForQuestID, qid))
+      return { k = "start", quest = t ~= "" and t or nil, text = "Right-click it: it starts a quest." }
+    end
+  end
+  if not isQ then return nil end
+  for _, x in ipairs(Q.QuestsFor(rec.id) or {}) do if byId[x] then return onQuest(byId[x]) end end
+  local a = Q.Advice(rec.id, bound)
+  if not a then return { k = "unsure", text = "No quest Mentor knows asks for it." } end
+  if a.quest then return { k = (a.away or 0) > 0 and "later" or "next", quest = a.title, text = a.text, lv = a.lv, giver = a.giver } end
+  if a.alt then return { k = "alt", g = a.alt.g, text = a.text } end
+  if a.group == "vendor" then return { k = (info.sell or 0) > 0 and not rec.noValue and "vendor" or bound == true and "toss" or "unsure", text = a.text } end
+  return { k = "spare", text = a.text }
 end
 
 -- ---------- the card on the character that needs it ----------

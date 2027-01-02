@@ -293,10 +293,12 @@ end
 -- ---------- sell coin: the vendor card (what you can vendor, one button), and optional auto-sell of gray items ----------
 local selling
 local function merchantOpen() return _G.MerchantFrame and _G.MerchantFrame.IsShown and _G.MerchantFrame:IsShown() end
-function I.Sell(groups)
+-- 5.0.843: only: a list of bag records to sell instead (a group you clicked in the smart bags); locked items are never in it
+function I.Sell(groups, only)
   if selling or not merchantOpen() then return 0 end
   local list = {}
-  for _, e in ipairs(I.Entries()) do if groups[e.group] and e.value > 0 then list[#list + 1] = e end end
+  if only then for _, r in ipairs(only) do if not I.Locked(r.id) then list[#list + 1] = { rec = r, value = 0 } end end
+  else for _, e in ipairs(I.Entries()) do if groups[e.group] and e.value > 0 then list[#list + 1] = e end end end
   local C = _G.C_Container
   local use = (C and C.UseContainerItem) or _G.UseContainerItem
   if not use then return 0 end

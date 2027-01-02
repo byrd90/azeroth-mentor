@@ -143,5 +143,149 @@ function B.Scan()
   return out
 end
 function B.Find(key) for _, c in ipairs(B.Scan()) do if c.key == key then return c end end end
+
+-- ====================================================================================================================================================
+-- 5.0.843 Smart bags: every item in a section (Quest, Gear, Use, Craft, Alts, Keep, Sell) and in a group that says what to do with it next ("Turn in", "Working", "Wear",
+-- "Tailoring", an alt's name, "Auction"...). The judging is what Mentor already has: Verdict (Bag review), QuestItems, Alts, Disenchant. Judged once per item and remembered
+-- until something it depends on changes; a few at a time, so opening the bags never waits for it.
+-- ====================================================================================================================================================
+B.SECS = {
+  { key = "quest", label = "Quest", c = { 1, .80, .25 }, icon = I .. "INV_Misc_Note_02", tip = "Quest items, by where the quest stands on this character." },
+  { key = "gear",  label = "Gear",  c = { .98, .60, .32 }, icon = I .. "INV_Chest_Chain", tip = "Gear for you: to wear now, later, or to disenchant." },
+  { key = "use",   label = "Use",   c = { .42, .74, 1 }, icon = I .. "INV_Potion_51", tip = "Food, drink, potions and everything else you can use." },
+  { key = "craft", label = "Craft", c = { .74, .62, 1 }, icon = I .. "INV_Fabric_Linen_01", tip = "Materials and recipes for your professions." },
+  { key = "alts",  label = "Alts",  c = { .38, .86, .78 }, icon = I .. "INV_Letter_15", tip = "Good for another of your characters. At a mailbox one click puts them on a letter." },
+  { key = "keep",  label = "Keep",  c = { .56, .86, .48 }, icon = I .. "INV_Misc_Key_03", tip = "Reagents, tools, keys and everything you locked." },
+  { key = "sell",  label = "Sell",  c = { .95, .48, .42 }, icon = I .. "INV_Misc_Coin_01", tip = "No use for you. Auction, vendor or junk." },
+}
+B.SecIndex = {}; for i, s in ipairs(B.SECS) do B.SecIndex[s.key] = i end
+-- group key -> order, label, what it means, what one click can do there
+local GR = {
+  ["quest.turnin"]  = { 1, "Turn in", "The quest is ready. Bring it to its giver.", c = { .40, .95, .45 } },
+  ["quest.working"] = { 2, "Working", "For a quest you are on.", c = { .45, .78, 1 } },
+  ["quest.start"]   = { 3, "Starts", "Right-click: it starts a quest.", c = { 1, .85, .2 } },
+  ["quest.next"]    = { 4, "Next", "You can take its quest now. The tooltip says from whom.", c = { 1, .7, .3 } },
+  ["quest.later"]   = { 5, "Later", "Its quest opens at a higher level.", c = { .65, .68, .8 } },
+  ["quest.vendor"]  = { 7, "Done: vendor", "Its quest is done here and nobody else needs it. A vendor pays for it.", act = "sell", c = { .95, .55, .4 } },
+  ["quest.spare"]   = { 8, "Done: auction", "Its quest is done here and none of your characters needs it, but it can be traded.", c = { .95, .8, .35 } },
+  ["quest.toss"]    = { 9, "Done: delete", "Its quest is done here, it is bound to you and sells for nothing.", act = "toss", c = { .85, .4, .4 } },
+  ["quest.unsure"]  = { 10, "Unsure", "No quest Mentor knows asks for it. Keep it until you are sure.", c = { .6, .62, .7 } },
+  ["gear.wear"]     = { 1, "Wear", "Better than what you wear now.", c = { .40, .95, .45 } },
+  ["gear.bag"]      = { 2, "Bag", "Bigger than a bag you use now.", c = { .40, .95, .45 } },
+  ["gear.later"]    = { 3, "Later", "You can use it at a higher level.", c = { .65, .68, .8 } },
+  ["gear.de"]       = { 4, "Disenchant", "The materials are worth more than the item.", c = { .78, .55, 1 } },
+  ["gear.spare"]    = { 5, "Spare", "Gear with no clear use." },
+  ["use.drink"] = { 1, "Drinks" }, ["use.food"] = { 2, "Food" }, ["use.heal"] = { 3, "Healing" }, ["use.manapot"] = { 4, "Mana" }, ["use.bandage"] = { 5, "Bandages" }, ["use.potion"] = { 6, "Buffs" },
+  ["use.later"] = { 8, "Later", "You can use it at a higher level.", c = { .65, .68, .8 } }, ["use.other"] = { 7, "Other" },
+  ["craft.recipes"] = { 90, "Recipes" },
+  ["keep.locked"] = { 1, "Locked", "You locked these: never sold, mailed or disenchanted by Mentor." }, ["keep.reagent"] = { 2, "Reagents" }, ["keep.ammo"] = { 3, "Ammo" }, ["keep.keep"] = { 4, "Tools" },
+  ["keep.collect"] = { 5, "Collect", "New for your collection, or rare." }, ["keep.container"] = { 6, "Bags" }, ["keep.wait"] = { 9, "Loading", "The game has not sent these items yet." },
+  ["alts.other"] = { 90, "Others", "Only a class you do not play can use these." },
+  ["sell.ah"] = { 1, "Auction", "Worth more at the Auction House than at a vendor.", c = { 1, .82, .3 } }, ["sell.vendor"] = { 2, "Vendor", "No use found. A vendor buys them.", act = "sell" },
+  ["sell.junk"] = { 3, "Junk", "Gray items.", act = "sell", c = { .62, .64, .7 } },
+}
+-- an alt as a group: its name (its class when two of them share a name), in its class colour
+local function altGroup(g)
+  local al = AzerothMentor5DB and AzerothMentor5DB.alts or {}; local r = al[g]; if type(r) ~= "table" then return nil end
+  local same = false; for k, x in pairs(al) do if k ~= g and type(x) == "table" and x.name == r.name then same = true end end
+  local key = r.classKey or ""; local cls = _G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[key] or r.class or key
+  local rc = _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[key]
+  return { label = same and cls or r.name or cls, name = r.name, c = rc and { rc.r, rc.g, rc.b } or nil, icon = key ~= "" and (I .. "ClassIcon_" .. key:sub(1, 1) .. key:sub(2):lower()) or nil, lv = tonumber(r.level), cls = cls }
+end
+local function pins() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.bagPins; if type(d) ~= "table" then d = {}; AzerothMentor5DB.m.bagPins = d end return d end
+B.Pins = pins
+-- key -> { sec, key, label, tip, act, c, icon, g, order }
+function B.Group(key)
+  local sec, k = key:match("^(%a+)%.(.+)$"); local d = GR[key]
+  local o = { key = key, sec = sec, order = d and d[1] or 50, label = d and d[2] or k, tip = d and d[3], act = d and d.act, c = d and d.c }
+  local g = k and k:match("^@(.+)$")
+  if g then local a = altGroup(g); if a then o.label, o.c, o.icon, o.g, o.name = (sec == "quest" and "Done: " or "") .. a.label, a.c, a.icon, g, a.name; o.order = sec == "quest" and 6 or 10; o.act = "mail"
+    o.tip = (sec == "quest" and "Its quest is done here. %s can still do it." or "Good for %s."):format(("%s (%s%s)"):format(a.name or "?", a.cls or "?", a.lv and (" " .. a.lv) or "")) end end
+  return o
+end
+
+-- where one bag record belongs -> group key, { text, quest, n, m, lv, ilvl }
+local function place(rec, log)
+  local info = A.ItemInfo(rec.link)
+  if not info then return "keep.wait", { wait = true } end
+  local p = pins()[rec.id]; if type(p) == "string" and p:find("%.") then return p, { text = "You put it here.", pin = true } end
+  local IT, V = ns.Items, ns.Verdict
+  local ov = IT and IT.Override and IT.Override(rec.id)
+  local v = V.Classify(rec, info); local g, why = v.group, v.reason
+  if ov ~= "keep" and ov ~= "sell" and ns.QuestItems then
+    local st = ns.QuestItems.State(rec, info, v.bound, log)
+    if st then return "quest." .. (st.k == "alt" and ("@" .. tostring(st.g)) or st.k), { text = st.text, quest = st.quest, n = st.n, m = st.m, lv = st.lv, q = true } end
+  end
+  local x = { text = why }
+  if ov == "keep" then return "keep.locked", x elseif ov == "sell" then return (rec.quality == 0) and "sell.junk" or "sell.vendor", x end
+  local gear = (info.classID == 2 or info.classID == 4) and (info.loc or "") ~= ""
+  if gear then x.ilvl = info.ilvl end
+  local kind, sub = B.KindOf({ id = rec.id, link = rec.link, quality = rec.quality, name = info.name })
+  if gear and kind ~= "keep" then
+    if g == "upgrade" then return "gear.wear", x end
+    if g == "later" then x.lv = info.minLevel; return "gear.later", x end
+    if v.bound == false and ns.Alts and ns.Alts.Upgrades then local u, ag = ns.Alts.Upgrades(rec.link); if u and ag then x.text = u[1]; return "alts.@" .. ag, x end end
+    if g == "collect" or g == "collector" then return "keep.collect", x end
+    if ns.Modules.IsOn("disenchant") and ns.Disenchant and ns.Disenchant.Reason then local ok, r = pcall(ns.Disenchant.Reason, rec.link); if ok and r then x.text = "Worth more as Enchanting materials."; return "gear.de", x end end
+    if g == "alt" then return V.altOf[rec.id] and ("alts.@" .. V.altOf[rec.id]) or "alts.other", x end
+    if g == "ah" then return "sell.ah", x elseif g == "vendor" then return "sell.vendor", x elseif g == "junk" then return "sell.junk", x end
+    return "gear.spare", x
+  end
+  if kind == "keep" then return "keep.keep", x end
+  if g == "upgrade" then return "gear.bag", x end
+  if g == "alt" then
+    local to = V.altOf[rec.id]
+    if not to and ns.Wanted and ns.Wanted.Needs then local n = ns.Wanted.Needs(rec.id, info.name)[1]; to = n and n.g end
+    if not to and kind == "container" then return "keep.container", x end
+    return to and ("alts.@" .. to) or "alts.other", x
+  end
+  if kind == "reagent" and g ~= "junk" then return "keep.reagent", x end
+  if g == "ah" then return "sell.ah", x elseif g == "junk" then return "sell.junk", x elseif g == "vendor" then return "sell.vendor", x end
+  if g == "later" then x.lv = info.minLevel; return "use.later", x end
+  if g == "collect" or g == "collector" then return kind == "prof" and "craft.recipes" or "keep.collect", x end
+  if kind == "prof" then
+    if info.classID == 9 then return "craft.recipes", x end
+    local job = V.USERS[info.subID or -1] and type(why) == "string" and why:match("for your ([%a ]+)%.$"); return "craft." .. (job or sub or "Materials"), x
+  end
+  if GR["use." .. kind] then return "use." .. kind, x end
+  if GR["keep." .. kind] then return "keep." .. kind, x end
+  return "use.other", x
+end
+
+-- what was judged: link -> { key, info }. Forget("quest") after the quest log changes, Forget() when your gear, level or settings change
+local known = {}
+function B.Forget(what, id)
+  for k, e in pairs(known) do if not what and not id or what == "quest" and (e.q or e.cls12) or id and e.id == id then known[k] = nil end end
+end
+-- B.SmartScan(budget ms) -> list of sections { sec, groups = { { g, items = { rec, x } } }, n }, pending (true when some items still wait for their turn)
+function B.SmartScan(budget)
+  local clock = _G.debugprofilestop; local t0 = clock and clock() or 0
+  local recs, log, pending = ns.State.Items(), nil, false
+  local by, secs = {}, {}
+  for _, rec in ipairs(recs) do if rec.id then
+    local e = known[rec.link or rec.id]
+    if not e or e.wait then
+      if clock and budget and clock() - t0 > budget then pending = true; e = e or { key = "keep.wait", x = {} }
+      else
+        log = log or (ns.Verdict.LogQuests and ns.Verdict.LogQuests()) or {}
+        local ok, key, x = pcall(place, rec, log); if not ok then ns.Err("smart bags", key); key, x = "use.other", {} end
+        local _, _, _, _, _, cid = A.ItemFast(rec.link or rec.id)
+        e = { key = key, x = x or {}, id = rec.id, wait = x and x.wait, q = x and x.q, cls12 = cid == 12 }
+        known[rec.link or rec.id] = e
+        if e.wait then B.waiting = true end
+      end
+    end
+    local grp = by[e.key]; if not grp then grp = { g = B.Group(e.key), items = {} }; by[e.key] = grp end
+    grp.items[#grp.items + 1] = { rec = rec, x = e.x }
+  end end
+  for _, grp in pairs(by) do
+    local i = B.SecIndex[grp.g.sec] or #B.SECS; local s = secs[i]; if not s then s = { sec = B.SECS[i], groups = {}, n = 0 }; secs[i] = s end
+    s.groups[#s.groups + 1] = grp; s.n = s.n + #grp.items
+    table.sort(grp.items, function(a, b) local qa, qb = A.Num(a.rec.quality) or 1, A.Num(b.rec.quality) or 1; if qa ~= qb then return qa > qb end if a.rec.id ~= b.rec.id then return a.rec.id < b.rec.id end if a.rec.bag ~= b.rec.bag then return a.rec.bag < b.rec.bag end return a.rec.slot < b.rec.slot end)
+  end
+  local out = {}
+  for i = 1, #B.SECS do local s = secs[i]; if s then table.sort(s.groups, function(a, b) if a.g.order ~= b.g.order then return a.g.order < b.g.order end return a.g.label < b.g.label end); out[#out + 1] = s end end
+  return out, pending
+end
 ns.Mark("Bags/Sort")
-AzerothMentor5NS.disk = "5.0.842"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.843"      -- the version of these files (Core/Lazy.lua: Disk)

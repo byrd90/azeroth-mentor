@@ -1057,4 +1057,4 @@ ns.ProfData = {
   },
 }
 do local n = select(2, ...); if n and n.Mark then n.Mark("ProfData") end end
-AzerothMentor5NS.disk = "5.0.842"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.843"      -- the version of these files (Core/Lazy.lua: Disk)

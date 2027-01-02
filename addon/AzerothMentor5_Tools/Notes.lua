@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.843", lines = { { "f", "Smart bags: open your bags and every item sits in a group that says what to do with it: Turn in, Working, Next, Done (send to an alt, auction, vendor, delete), Wear, your professions, good for an alt, Auction, Vendor, Junk. Each item is the game's own bag button. At a vendor, mailbox or bank the groups get their own Sell and Mail buttons. Drop an item on a heading to keep it there." } } },
   { v = "5.0.842", lines = { { "f", "Dungeons: a quest's name no longer sits on its level line in the quest list." } } },
   { v = "5.0.841", lines = { { "f", "Dungeons: portraits for all raid bosses, and the quests of Blackrock Spire, Dire Maul, Scarlet Monastery and Stratholme sorted by wing. Quests with the same name for both sides now show for both. Finder has a new look, Fishing and Bags are tidier, and disenchant results are checked against WoW Forever data." } } },
   { v = "5.0.840", lines = { { "f", "Dungeons: a raid shows all its bosses without scrolling." } } },
@@ -3562,4 +3563,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.842"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.843"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -399,6 +399,8 @@ ns.Ev.On("BAG_UPDATE_COOLDOWN", "bags", function() if fly and fly:IsShown() then
 -- ====================================================================================================================================================
 -- the window: one tile per kind, in the draft picked in the settings
 -- ====================================================================================================================================================
+B.Smart = {}      -- 5.0.843: the smart bags window (at the end of this file)
+function B.IsSmart() return get("view") ~= "tiles" end
 local tiles = {}
 local function draftKey() local k = get("look") or LOOK.draft; return LOOK.drafts[k] and k or LOOK.draft end
 local function newPill(parent)
@@ -561,11 +563,14 @@ local function makeWin()
 end
 function B.Open()
   if get("enabled") == false then say("switched off. Turn it on in Settings > Compact bags."); return end
+  if B.IsSmart() then if B.win then B.win:Hide() end B.Smart.Open(); return end
   local f = makeWin(); B.dirty = true; f:Show(); f:Raise(); B.Draw()
 end
-function B.Close() if B.win then B.win:Hide() end end
-function B.Toggle() if B.win and B.win:IsShown() then B.Close() else B.Open() end end
+function B.Close() if B.win then B.win:Hide() end if B.Smart.win then B.Smart.win:Hide() end end
+function B.Shown() return (B.win and B.win:IsShown()) or (B.Smart.win and B.Smart.win:IsShown()) or false end
+function B.Toggle() if B.Shown() then B.Close() else B.Open() end end
 function B.Redraw()
+  B.Smart.Soon()
   if B.win and B.win:IsShown() then B.Draw() end
   if fly and fly:IsShown() then if inCombat() then B.PaintSlots(); pending.layout = true elseif B.flyKey then B.Layout(B.flyKey, B.flyTile) end end
 end
@@ -603,6 +608,7 @@ function B.OnLogin() B.Apply() end
 function B.Report()
   local L = { "=== Compact bags report ===", ("enabled=%s bagKey=%s look=%s merge=%s profSplit=%s combat=%s open=%s pending=%s/%s/%s"):format(tostring(get("enabled")), tostring(get("bagKey")), tostring(get("look")),
     tostring(get("merge")), tostring(get("profSplit")), tostring(inCombat()), tostring(B.flyKey), tostring(pending.open), tostring(pending.layout), tostring(pending.hide)) }
+  if B.IsSmart() then L[#L + 1] = B.Smart.Report() end
   B.dirty = true
   for _, c in ipairs(B.Scan()) do
     local names = {}; for i, it in ipairs(c.items) do if i <= 8 then names[#names + 1] = ("%s x%d"):format(it.name, it.count) end end
@@ -614,6 +620,13 @@ function B.Preview() B.Open() end
 
 local DRAFTS = { { "tiles", "Prism tiles" }, { "icons", "Icon squares" }, { "rows", "Rows" } }
 local specs = {
+  { key = "view", default = "smart", kind = "choice", label = "View", tip = "Smart: every item as a real bag slot, grouped by what to do with it next (Turn in, Wear, an alt's name, Auction...). Tiles: one tile per kind, click it for its items.", choices = { { "smart", "Smart" }, { "tiles", "Tiles" } }, tab = "Smart" },
+  { key = "smSize", default = 36, kind = "slider", min = 24, max = 52, step = 2, label = "Icons", tip = "Item size in the smart view.", tab = "Smart" },
+  { key = "smCols", default = 13, kind = "slider", min = 7, max = 24, step = 1, label = "Width", tip = "How many items fit side by side in the smart view.", tab = "Smart" },
+  { key = "smStack", default = true, kind = "check", label = "Stack", tip = "Stacks of the same item share one slot with the total. At a vendor, mailbox, bank, trade or the Auction House every stack shows on its own.", tab = "Smart" },
+  { key = "smBadge", default = true, kind = "check", label = "Numbers", tip = "Quest progress, item level and the level you need, on the item.", tab = "Smart" },
+  { key = "smNew", default = true, kind = "check", label = "New", tip = "A light around items you just got, until you point at them.", tab = "Smart" },
+  { key = "smAct", default = true, kind = "check", label = "Buttons", tip = "Sell, Mail and Delete buttons beside a group when you are at the right place. Nothing happens without your click.", tab = "Smart" },
   { key = "enabled", default = true, kind = "check", label = "Compact bags", tip = "Shows your bags as one tile per kind of item. Off: /am5 bags and the bag key leave your bags as they are.", tab = "Bags" },
   { key = "bagKey", default = "off", kind = "choice", label = "Bag key", tip = "Open with the bag key. Off: open it with /am5 bags or its own key binding. With my bags: it opens and closes beside the game's bags. Instead of my bags: the bag key opens only the compact bags (the All bags button still opens the others).",
     choices = { { "off", "Off" }, { "with", "With my bags" }, { "instead", "Instead of my bags" } }, tab = "Bags" },
@@ -628,6 +641,341 @@ local specs = {
   { key = "profSplit", default = false, kind = "check", label = "Split professions", tip = "A tile per profession kind. On: cloth, herbs, metal and stone, leather, recipes and so on each get their own tile. Off: one Professions tile, with headings in its list.", tab = "Kinds" },
 }
 for _, c in ipairs(B.CATS) do specs[#specs + 1] = { key = "show_" .. c.key, default = true, kind = "check", label = c.label, tip = "Show a tile for " .. c.label:lower() .. ". " .. c.tip, tab = "Kinds" } end
+for _, s in ipairs(B.SECS) do specs[#specs + 1] = { key = "sec_" .. s.key, default = true, kind = "check", label = s.label, tip = "Show this section. " .. s.tip, tab = "Sections" } end
 S.Define("bags", specs)
-S.OnChange("bags", "bags", function(key) B.dirty = true; if key == "bagKey" then B.Apply() end; if key == "enabled" and get("enabled") == false then B.Close() end; B.Redraw() end)
+S.OnChange("bags", "bags", function(key) B.dirty = true; if key == "view" and B.Shown() then B.Close(); B.Open() end; if key == "bagKey" then B.Apply() end; if key == "enabled" and get("enabled") == false then B.Close() end; B.Redraw() end)
+
+-- ====================================================================================================================================================
+-- 5.0.843 Smart bags: the window. Every item is the game's own bag button (ContainerFrameItemButtonTemplate), so a click does exactly what it does in the game's bags:
+-- use, sell, mail, trade, bank, link, split, drag; also in combat. The window itself holds nothing protected, so it opens and closes in a fight.
+-- Which item goes where is decided in Sort.lua (B.SmartScan).
+-- ====================================================================================================================================================
+local X = B.Smart
+local GAP, BAND, LAB = 4, 22, 17
+local pool, sel, query, folds = {}, nil, "", nil
+local function foldsDb() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.bagFolds; if type(d) ~= "table" then d = {}; AzerothMentor5DB.m.bagFolds = d end return d end
+local function up(n) local f = _G[n]; return type(f) == "table" and f.IsShown and f:IsShown() == true end
+local function atVendor() return up("MerchantFrame") end
+local function atMail() return up("MailFrame") end
+local function counter() return atVendor() or atMail() or up("BankFrame") or up("TradeFrame") or up("AuctionHouseFrame") or up("AuctionFrame") end
+
+-- ---------- one button per bag slot, made the first time it is needed ----------
+local function slotBtn(bag, slot)
+  local k = bag * 100 + slot; local b = pool[k]; if b then return b end
+  local f = X.win; local par = f.bag[bag]
+  if not par then par = CreateFrame("Frame", nil, f.area); par:SetAllPoints(f.area); par:SetID(bag); f.bag[bag] = par end
+  local ok; ok, b = pcall(CreateFrame, "ItemButton", "AM5Bag" .. bag .. "Slot" .. slot, par, "ContainerFrameItemButtonTemplate")
+  if not (ok and b) then ok, b = pcall(CreateFrame, "Button", "AM5Bag" .. bag .. "Slot" .. slot, par, "ContainerFrameItemButtonTemplate") end
+  if not (ok and b) then b = CreateFrame("Button", nil, par) end
+  b:SetID(slot); b.am5bag, b.am5slot = bag, slot
+  if type(b.SetBagID) == "function" then pcall(b.SetBagID, b, bag) end
+  b.am5own = not (b.GetScript and b:GetScript("OnClick"))
+  if b.am5own then      -- this client has no such template: the plain version of the same
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp"); b:RegisterForDrag("LeftButton")
+    b:SetScript("OnClick", function(s, btn)
+      local _, _, link = slotInfo(s.am5bag, s.am5slot)
+      if link and _G.HandleModifiedItemClick and HandleModifiedItemClick(link) then return end
+      if btn == "RightButton" then local C = _G.C_Container; A.Safe((C and C.UseContainerItem) or _G.UseContainerItem, s.am5bag, s.am5slot) else pickup(s.am5bag, s.am5slot) end
+    end)
+    b:SetScript("OnDragStart", function(s) pickup(s.am5bag, s.am5slot) end); b:SetScript("OnReceiveDrag", function(s) pickup(s.am5bag, s.am5slot) end)
+    b:SetScript("OnEnter", function(s) if GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); A.Safe(GameTooltip.SetBagItem, GameTooltip, s.am5bag, s.am5slot); GameTooltip:Show() end end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  end
+  -- our own look over the game's button
+  local nt = b.GetNormalTexture and b:GetNormalTexture(); if type(nt) == "table" and nt.SetAlpha then nt:SetAlpha(0) end
+  b.am5bg = W.RTex(b, "BACKGROUND", -2, "small"); b.am5bg:SetPoint("TOPLEFT", -1, 1); b.am5bg:SetPoint("BOTTOMRIGHT", 1, -1)
+  local ic = b.icon or b.Icon; if type(ic) ~= "table" then ic = b:CreateTexture(nil, "BORDER"); b.icon = ic end
+  ic:ClearAllPoints(); ic:SetPoint("TOPLEFT", 1, -1); ic:SetPoint("BOTTOMRIGHT", -1, 1); b.am5ic = ic; if b.am5own then ic:SetTexCoord(.07, .93, .07, .93) end
+  if b.am5own then b.am5hl = b:CreateTexture(nil, "HIGHLIGHT"); b.am5hl:SetAllPoints(ic); b.am5hl:SetColorTexture(1, 1, 1, .15) end
+  b.am5top = CreateFrame("Frame", nil, b); b.am5top:SetAllPoints(); b.am5top:SetFrameLevel((tonumber(b:GetFrameLevel()) or 1) + 4); local t = b.am5top
+  b.am5sh = t:CreateTexture(nil, "BACKGROUND"); b.am5sh:SetPoint("BOTTOMLEFT", ic, "BOTTOMLEFT"); b.am5sh:SetPoint("BOTTOMRIGHT", ic, "BOTTOMRIGHT"); b.am5sh:SetHeight(13); W.Grad(b.am5sh, "V", 0, 0, 0, .8, 0, 0, 0, 0)
+  b.am5sq = t:CreateTexture(nil, "BACKGROUND"); b.am5sq:SetPoint("TOPLEFT", ic, "TOPLEFT"); b.am5sq:SetPoint("TOPRIGHT", ic, "TOPRIGHT"); b.am5sq:SetHeight(14); W.Grad(b.am5sq, "V", 0, 0, 0, 0, 0, 0, 0, .85)
+  b.am5n = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.am5n:SetPoint("BOTTOMRIGHT", -3, 3); b.am5n:SetJustifyH("RIGHT")
+  b.am5q = t:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); b.am5q:SetPoint("TOPLEFT", 3, -3); b.am5q:SetJustifyH("LEFT")
+  b.am5new = t:CreateTexture(nil, "OVERLAY"); b.am5new:SetPoint("TOPLEFT", -6, 6); b.am5new:SetPoint("BOTTOMRIGHT", 6, -6); b.am5new:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if b.am5new.SetBlendMode then b.am5new:SetBlendMode("ADD") end b.am5new:SetVertexColor(.4, 1, .5, .7); b.am5new:Hide()
+  b:HookScript("OnEnter", function(s)
+    s.am5new:Hide(); local e = s.am5e; local GT = _G.GameTooltip; if not (e and GT) then return end
+    local x = e.x
+    GT:AddLine(" "); GT:AddLine((e.sec and e.sec.label or "") .. ": " .. (e.g and e.g.label or "") .. (x.quest and ("  |cffffffff" .. x.quest .. "|r") or ""), e.c[1], e.c[2], e.c[3], true)
+    if x.text then GT:AddLine(x.text, .8, .84, .9, true) end
+    GT:AddLine("Drag it onto a heading to keep it there.", .5, .53, .6, true); GT:Show()
+  end)
+  pool[k] = b; return b
+end
+local function cool(b)
+  local cd = b.Cooldown or b.cooldown; local CC = _G.C_Container
+  if type(cd) ~= "table" or not cd.SetCooldown then return end
+  local st, du, en = A.Safe((CC and CC.GetContainerItemCooldown) or _G.GetContainerItemCooldown, b.am5bag, b.am5slot); st, du = A.Num(st), A.Num(du)
+  if st and du and du > 0 and (en == 1 or en == true) then cd:SetCooldown(st, du) elseif st then cd:SetCooldown(0, 0) end
+end
+local function paintBtn(b, e, size)
+  local rec, x, c = e.rec, e.x, e.c; b.am5e = e
+  b:SetSize(size, size)
+  if b.IconBorder and b.IconBorder.SetAlpha then b.IconBorder:SetAlpha(0) end
+  if b.IconQuestTexture and b.IconQuestTexture.Hide then b.IconQuestTexture:Hide() end
+  b.am5ic:SetTexture(rec.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); b.am5ic:Show()
+  local qc = rec.quality and rec.quality ~= 1 and _G.ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[rec.quality]
+  if qc then b.am5bg:SetColorTexture(qc.r, qc.g, qc.b, .95) else b.am5bg:SetColorTexture(.30 + c[1] * .15, .32 + c[2] * .15, .38 + c[3] * .15, .95) end
+  local li = _G.C_Container and A.Safe(_G.C_Container.GetContainerItemInfo, rec.bag, rec.slot); b.am5ic:SetDesaturated(type(li) == "table" and li.isLocked == true or e.g.key == "sell.junk")
+  b.am5n:SetText(e.count > 1 and short(e.count) or ""); b.am5sh:SetShown(e.count > 1)
+  local q, r1, g1, b1 = "", 1, .85, .3
+  if get("smBadge") ~= false then
+    if x.n and x.m then q = x.n .. "/" .. x.m; if x.n >= x.m then r1, g1, b1 = .4, 1, .45 end
+    elseif e.g.key == "quest.turnin" then q = "!"; r1, g1, b1 = .4, 1, .45
+    elseif x.lv and (x.lv > (ns.State.Player().level or 0)) then q = "L" .. x.lv; r1, g1, b1 = .75, .8, 1
+    elseif x.ilvl and x.ilvl > 1 then q = tostring(x.ilvl); r1, g1, b1 = .9, .92, 1 end
+  end
+  b.am5q:SetText(q); b.am5sq:SetShown(q ~= ""); b.am5q:SetTextColor(r1, g1, b1)
+  local N = _G.C_NewItems; b.am5new:SetShown(get("smNew") ~= false and N and N.IsNewItem and A.Yes(N.IsNewItem, rec.bag, rec.slot) or false)
+  b:SetAlpha(e.hit and 1 or .18); cool(b); b:Show()
+end
+
+-- ---------- what a heading can do ----------
+local function cursorItem() if not _G.GetCursorInfo then return nil end local k, id = _G.GetCursorInfo(); return k == "item" and tonumber(id) or nil end
+local function dropOn(key)      -- an item let go on a heading stays in that group from now on
+  local id = cursorItem(); if not id then return false end
+  if _G.ClearCursor then _G.ClearCursor() end
+  if key == "keep.locked" then AzerothMentor5DB.m.itemsData = AzerothMentor5DB.m.itemsData or {}; AzerothMentor5DB.m.itemsData.keep = AzerothMentor5DB.m.itemsData.keep or {}; AzerothMentor5DB.m.itemsData.keep[id] = "keep"; B.Pins()[id] = nil
+  else B.Pins()[id] = key end
+  if ns.Items then ns.Items.dirty = true end
+  B.Forget(nil, id); X.Paint(); return true
+end
+local function unpin(key) local n = 0; for id, k in pairs(B.Pins()) do if k == key then B.Pins()[id] = nil; B.Forget(nil, id); n = n + 1 end end if n > 0 then X.Paint() end return n end
+local mailing
+local function mailTo(grp)
+  local to = grp.g.name; if not to or not atMail() or mailing then return end
+  if _G.MailFrameTab_OnClick then pcall(_G.MailFrameTab_OnClick, _G.MailFrameTab2, 2) end
+  local nb = _G.SendMailNameEditBox; if nb and nb.SetText then nb:SetText(to) end
+  local C = _G.C_Container; local use = (C and C.UseContainerItem) or _G.UseContainerItem; if not use then return end
+  local todo = {}; for _, it in ipairs(grp.items) do if not (ns.Items and ns.Items.Locked(it.rec.id)) then todo[#todo + 1] = it.rec end end
+  local i = 0; mailing = true
+  local function used() local n = 0; for k = 1, (_G.ATTACHMENTS_MAX_SEND or 12) do local nm = _G.GetSendMailItem and A.Safe(_G.GetSendMailItem, k); if type(nm) == "string" and nm ~= "" then n = n + 1 end end return n end
+  local function step()
+    i = i + 1; local r = todo[i]; if not r or not atMail() then mailing = nil; return end
+    local _, _, link = slotInfo(r.bag, r.slot)
+    if link == r.link then
+      if used() < (_G.ATTACHMENTS_MAX_SEND or 12) then pcall(use, r.bag, r.slot) elseif ns.MailSend and ns.MailSend.Stage then ns.MailSend.Stage(r.bag, r.slot) end
+    end
+    ns.Sched.After(.2, step)
+  end
+  step()
+end
+-- delete: one item for each click, in a window that names it. Only quest items whose quest is done here, bound to you, that sell for nothing
+local toss
+local function tossNext()
+  local f = toss; f.at = f.at + 1; local r = f.list[f.at]
+  if not r then f:Hide(); return end
+  f.ico:SetTexture(r.icon); f.t:SetText(r.link or "?"); f.s:SetText(("%d of %d"):format(f.at, #f.list))
+end
+function X.Toss(grp)
+  if not toss then
+    local f = W.New({ key = "bagtoss", title = "Delete", w = 300, h = 124 }); toss = f
+    f.ico = f.body:CreateTexture(nil, "ARTWORK"); f.ico:SetSize(32, 32); f.ico:SetPoint("TOPLEFT", 4, -4)
+    f.t = W.text(f.body, "GameFontNormal", "text"); f.t:SetPoint("TOPLEFT", 44, -4); f.t:SetWidth(230); f.t:SetJustifyH("LEFT"); f.t:SetWordWrap(false)
+    f.s = W.text(f.body, "GameFontHighlightSmall", "dim"); f.s:SetPoint("TOPLEFT", 44, -22)
+    local d = W.Button(f.body, "Delete", function()
+      local r = f.list[f.at]; if not r then return end
+      local _, _, link = slotInfo(r.bag, r.slot)
+      if link == r.link and not (ns.Items and ns.Items.Locked(r.id)) and _G.DeleteCursorItem then
+        if _G.ClearCursor then _G.ClearCursor() end
+        pickup(r.bag, r.slot)
+        if cursorItem() == r.id then A.Safe(_G.DeleteCursorItem) else if _G.ClearCursor then _G.ClearCursor() end end
+      end
+      tossNext()
+    end, 90, 22); d:SetPoint("BOTTOMLEFT", 0, 0); d:SetColor({ .5, .15, .15 })
+    W.Tip(d, "Delete", "Deletes this one item for good. The game cannot give it back here.", "ANCHOR_TOP")
+    local k = W.Button(f.body, "Keep", function() local r = f.list[f.at]; if r then B.Pins()[r.id] = "keep.keep"; B.Forget(nil, r.id) end tossNext(); X.Paint() end, 90, 22); k:SetPoint("LEFT", d, "RIGHT", 6, 0)
+    W.Tip(k, "Keep", "Keeps it and moves it to Keep.", "ANCHOR_TOP")
+  end
+  toss.list, toss.at = {}, 0; for _, it in ipairs(grp.items) do toss.list[#toss.list + 1] = it.rec end
+  toss:Show(); toss:Raise(); tossNext()
+end
+local function actOf(grp)      -- the button beside a group, when you stand at the right place -> label, tip, fn
+  if get("smAct") == false then return nil end
+  local a = grp.g.act
+  if a == "sell" and atVendor() then return "Sell", "Sells this group. Locked items stay.", function() local l = {}; for _, it in ipairs(grp.items) do l[#l + 1] = it.rec end ns.Items.Sell(nil, l) end end
+  if a == "mail" and atMail() and grp.g.name then return "Mail", ("Writes %s on the letter and puts these on it. You press Send."):format(grp.g.name), function() mailTo(grp) end end
+  if a == "toss" and not A.InCombat() then return "Delete", "Shows them one by one and asks.", function() X.Toss(grp) end end
+end
+
+-- ---------- the headings ----------
+local function band(f, i)
+  local b = f.bands[i]; if b then return b end
+  b = CreateFrame("Button", nil, f.area); b:SetHeight(BAND); b:RegisterForClicks("LeftButtonUp", "RightButtonUp"); f.bands[i] = b
+  b.bg = W.RTex(b, "BACKGROUND", nil, "small"); b.bg:SetAllPoints()
+  b.wash = b:CreateTexture(nil, "BACKGROUND", nil, 2); b.wash:SetPoint("TOPLEFT", 2, -1); b.wash:SetPoint("BOTTOMLEFT", 2, 1)
+  b.edge = b:CreateTexture(nil, "BORDER"); b.edge:SetPoint("TOPLEFT", 0, -3); b.edge:SetPoint("BOTTOMLEFT", 0, 3); b.edge:SetWidth(3)
+  b.ic = b:CreateTexture(nil, "ARTWORK"); b.ic:SetSize(16, 16); b.ic:SetPoint("LEFT", 8, 0); b.ic:SetTexCoord(.08, .92, .08, .92)
+  b.t = W.text(b, "GameFontNormal", "text"); b.t:SetPoint("LEFT", 29, 0)
+  b.n = W.text(b, "GameFontHighlightSmall", "dim"); b.n:SetPoint("LEFT", b.t, "RIGHT", 7, 0)
+  b.r = W.text(b, "GameFontHighlightSmall", "dim"); b.r:SetPoint("RIGHT", -8, 0); b.r:SetJustifyH("RIGHT")
+  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .05)
+  b:SetScript("OnClick", function(s) if s.sec then local d = foldsDb(); d[s.sec.key] = not d[s.sec.key] or nil; X.Paint() end end)
+  b:SetScript("OnEnter", function(s) if s.sec and GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_TOPLEFT"); GameTooltip:SetText(s.sec.label, s.sec.c[1], s.sec.c[2], s.sec.c[3]); GameTooltip:AddLine(s.sec.tip, 1, 1, 1, true); GameTooltip:AddLine("Click: fold or open.", .6, .65, .75, true); GameTooltip:Show() end end)
+  b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  return b
+end
+local function label(f, i)
+  local l = f.labels[i]; if l then return l end
+  l = CreateFrame("Button", nil, f.area); l:SetHeight(LAB); l:RegisterForClicks("LeftButtonUp", "RightButtonUp"); l:RegisterForDrag("LeftButton"); f.labels[i] = l
+  l.ic = l:CreateTexture(nil, "ARTWORK"); l.ic:SetSize(13, 13); l.ic:SetPoint("LEFT", 1, 0); l.ic:SetTexCoord(.08, .92, .08, .92)
+  l.t = W.text(l, "GameFontHighlightSmall", "text"); l.t:SetJustifyH("LEFT"); l.t:SetWordWrap(false)
+  l.ln = l:CreateTexture(nil, "BACKGROUND"); l.ln:SetPoint("BOTTOMLEFT", 0, 1); l.ln:SetPoint("BOTTOMRIGHT", -2, 1); l.ln:SetHeight(1)
+  l.act = W.Button(l, "", function() if l.fn then l.fn() end end, 40, 15); l.act.noIcon = true; l.act:SetPoint("LEFT", l.t, "RIGHT", 5, 0); W.Tip(l.act, "", "", "ANCHOR_TOP")
+  l.act:HookScript("OnEnter", function(s) if l.actTip and GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:SetText(l.actName or ""); GameTooltip:AddLine(l.actTip, 1, 1, 1, true); GameTooltip:Show() end end)
+  l:SetScript("OnReceiveDrag", function(s) dropOn(s.grp.g.key) end)
+  l:SetScript("OnClick", function(s, btn) if cursorItem() then dropOn(s.grp.g.key) elseif btn == "RightButton" then unpin(s.grp.g.key) end end)
+  l:SetScript("OnEnter", function(s)
+    local g = s.grp.g; if not GameTooltip then return end
+    GameTooltip:SetOwner(s, "ANCHOR_TOPLEFT"); GameTooltip:SetText(g.label, s.c[1], s.c[2], s.c[3]); if g.tip then GameTooltip:AddLine(g.tip, 1, 1, 1, true) end
+    GameTooltip:AddLine("Drop an item here to keep it in this group. Right-click: take back what you put here.", .6, .65, .75, true); GameTooltip:Show()
+  end)
+  l:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  return l
+end
+
+-- ---------- the window ----------
+local function build()
+  if X.win then return X.win end
+  local f = W.New({ key = "smartbags", title = "Bags", w = 540, h = 400 }); X.win = f
+  f.fitW = function(s) return s.fitWidth end
+  f.bag, f.bands, f.labels, f.chips = {}, {}, {}, {}
+  local b = f.body
+  -- the top row: one picture per section (click: only that one), and the search box
+  for i, s in ipairs(B.SECS) do
+    local c = CreateFrame("Button", nil, b); c:SetSize(30, 24); f.chips[i] = c; c.sec = s
+    c.bg = W.RTex(c, "BACKGROUND", nil, "btn"); c.bg:SetAllPoints()
+    c.ic = c:CreateTexture(nil, "ARTWORK"); c.ic:SetSize(16, 16); c.ic:SetPoint("CENTER"); c.ic:SetTexCoord(.08, .92, .08, .92); c.ic:SetTexture(s.icon)
+    c.on = c:CreateTexture(nil, "OVERLAY"); c.on:SetPoint("BOTTOMLEFT", 5, 1); c.on:SetPoint("BOTTOMRIGHT", -5, 1); c.on:SetHeight(2); c.on:SetColorTexture(s.c[1], s.c[2], s.c[3], 1)
+    c:SetScript("OnClick", function(x) sel = sel ~= x.sec.key and x.sec.key or nil; X.Paint() end); W.Tip(c, s.label, s.tip .. " Click: show only this.", "ANCHOR_TOP")
+  end
+  local e = CreateFrame("EditBox", nil, b); e:SetAutoFocus(false); e:SetFontObject("GameFontHighlightSmall"); e:SetTextInsets(22, 6, 0, 0); e:SetHeight(22); e:SetMaxLetters(40); f.search = e
+  e.bg = W.fill(e, "BACKGROUND", "inset"); e.bg:SetAllPoints()
+  e.ic = e:CreateTexture(nil, "ARTWORK"); e.ic:SetSize(13, 13); e.ic:SetPoint("LEFT", 5, -1); e.ic:SetTexture("Interface\\Common\\UI-Searchbox-Icon"); e.ic:SetVertexColor(.7, .74, .85)
+  e.hint = W.text(e, "GameFontDisableSmall", "dim"); e.hint:SetPoint("LEFT", 22, 0); e.hint:SetText("Search")
+  e:SetScript("OnEscapePressed", function(x) x:SetText(""); x:ClearFocus() end); e:SetScript("OnEnterPressed", function(x) x:ClearFocus() end)
+  e:SetScript("OnTextChanged", function(x) local t = (x:GetText() or ""):lower(); x.hint:SetShown(t == ""); if t ~= query then query = t; X.Paint() end end)
+  -- asked once: should your bag key open this?
+  f.ask = CreateFrame("Frame", nil, b); f.ask:SetHeight(24); f.ask.bg = W.fill(f.ask, "BACKGROUND", "panel", 1, "card"); f.ask.bg:SetAllPoints()
+  f.ask.t = W.text(f.ask, "GameFontHighlightSmall", "text"); f.ask.t:SetPoint("LEFT", 8, 0); f.ask.t:SetText("Open with your bag key?")
+  local last = f.ask.t
+  for _, o in ipairs({ { "Yes", "instead", "Your bag key opens this window instead of the game's bags." }, { "Both", "with", "Your bag key opens this beside the bags you have now." }, { "No", "off", "Your bag key stays as it is. Open this with /am5 bags." } }) do
+    local y = W.Button(f.ask, o[1], function() S.Set("bags", "bagKey", o[2]); f.ask.done = true; X.Paint() end, 46, 18); y.noIcon = true; y:SetPoint("LEFT", last, "RIGHT", last == f.ask.t and 10 or 4, 0); W.Tip(y, o[1], o[3], "ANCHOR_TOP"); last = y
+  end
+  f.sf = CreateFrame("ScrollFrame", nil, b); f.area = CreateFrame("Frame", nil, f.sf); f.area:SetSize(10, 10); f.sf:SetScrollChild(f.area); f.sf:EnableMouseWheel(true)
+  f.sf:SetScript("OnMouseWheel", function(s, d) local mx = math.max(0, (f.areaH or 0) - (f.viewH or 0)); f.off = math.max(0, math.min(mx, (f.off or 0) - d * 60)); s:SetVerticalScroll(f.off); f.bar:SetShown(mx > 0); X.Bar() end)
+  f.bar = b:CreateTexture(nil, "OVERLAY"); f.bar:SetWidth(4); ns.Theme.Fill(f.bar, "accent", .9); f.bar:Hide()
+  f.none = W.text(b, "GameFontHighlightSmall", "dim"); f.none:SetText("Nothing here")
+  -- the foot: a free slot to drop things in, how full the bags are, your money
+  f.foot = CreateFrame("Frame", nil, b); f.foot:SetPoint("BOTTOMLEFT"); f.foot:SetPoint("BOTTOMRIGHT"); f.foot:SetHeight(26)
+  f.free = CreateFrame("Button", nil, f.foot); f.free:SetSize(26, 26); f.free:SetPoint("LEFT"); f.free:RegisterForDrag("LeftButton")
+  f.free.bg = W.RTex(f.free, "BACKGROUND", nil, "small"); f.free.bg:SetAllPoints(); f.free.n = f.free:CreateFontString(nil, "OVERLAY", "NumberFontNormal"); f.free.n:SetPoint("CENTER")
+  local function put() if not cursorItem() then return end local C = _G.C_Container; for bag = 0, 4 do for s = 1, tonumber(C and C.GetContainerNumSlots and A.Safe(C.GetContainerNumSlots, bag)) or 0 do if not slotInfo(bag, s) then pickup(bag, s); return end end end end
+  f.free:SetScript("OnReceiveDrag", put); f.free:SetScript("OnClick", put); W.Tip(f.free, "Free slots", "Drop an item here to put it in your bags.", "ANCHOR_TOP")
+  f.fbar = newBar(f.foot, 6); f.fbar:SetPoint("LEFT", f.free, "RIGHT", 8, 0)
+  f.money = W.text(f.foot, "GameFontHighlightSmall", "text"); f.money:SetJustifyH("RIGHT")
+  f.tog = W.Button(f.foot, "Tiles", function() S.Set("bags", "view", "tiles") end, 46, 20); f.tog.noIcon = true; f.tog:SetPoint("RIGHT"); W.Tip(f.tog, "Tiles", "The small view: one tile for each kind.", "ANCHOR_TOP")
+  f.game = W.Button(f.foot, "Game", function() B.GameBags() end, 46, 20); f.game.noIcon = true; f.game:SetPoint("RIGHT", f.tog, "LEFT", -4, 0); W.Tip(f.game, "Game", "Opens the game's own bags, or your bag addon's.", "ANCHOR_TOP"); f.money:SetPoint("RIGHT", f.game, "LEFT", -10, 0)
+  local EVS = { "QUEST_LOG_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "ITEM_LOCK_CHANGED", "GET_ITEM_INFO_RECEIVED" }
+  f:HookScript("OnShow", function()
+    for _, ev in ipairs(EVS) do ns.Ev.On(ev, "smartbags", function()
+      if ev == "QUEST_LOG_UPDATE" then X.questDirty = true elseif ev == "PLAYER_EQUIPMENT_CHANGED" or ev == "PLAYER_LEVEL_UP" then B.Forget() elseif ev == "GET_ITEM_INFO_RECEIVED" and not B.waiting then return end
+      X.Soon(ev == "QUEST_LOG_UPDATE" and .5 or .1)
+    end) end
+    ns.Ev.On("BAG_UPDATE_COOLDOWN", "smartbagcd", function() for _, b2 in pairs(pool) do if b2:IsShown() then cool(b2) end end end)
+  end)
+  f:HookScript("OnHide", function() for _, ev in ipairs(EVS) do ns.Ev.Off(ev, "smartbags") end ns.Ev.Off("BAG_UPDATE_COOLDOWN", "smartbagcd"); if toss then toss:Hide() end end)
+  return f
+end
+function X.Bar()
+  local f = X.win; local h, v = f.areaH or 1, f.viewH or 1; local mx = h - v; f.bar:SetShown(mx > 0); if mx <= 0 then return end
+  local bh = math.max(24, v * v / h); f.bar:SetHeight(bh); f.bar:ClearAllPoints(); f.bar:SetPoint("TOPRIGHT", f.sf, "TOPRIGHT", 7, -(v - bh) * (f.off or 0) / mx)
+end
+function X.Soon(sec) if X.win and X.win:IsShown() then ns.Ev.Coalesce("smartbags", sec or .08, function() if X.win:IsShown() then X.Paint() end end) end end
+function X.Paint()
+  local f = X.win; if not f or X.busy then return end
+  X.busy = true; local ok, err = pcall(X.Draw); X.busy = nil; if not ok then ns.Err("smart bags", err) end
+end
+function X.Draw()
+  local f = X.win
+  if X.questDirty then X.questDirty = nil; B.Forget("quest") end
+  B.waiting = nil
+  local secs, pending = B.SmartScan(14)
+  if pending then ns.Sched.After(.01, function() if f:IsShown() then X.Paint() end end) end
+  local size, cols = tonumber(get("smSize")) or 36, tonumber(get("smCols")) or 13
+  local cell = size + GAP; local wide = cols * cell - GAP; local merge = get("smStack") ~= false and not counter()
+  for _, b in pairs(pool) do b.am5live = nil end
+  local y, nb, nl, money = 0, 0, 0, 0
+  local seenN = {}; for _, s in ipairs(secs) do seenN[s.sec.key] = s.n end
+  if sel and not seenN[sel] then sel = nil end
+  for _, s in ipairs(secs) do
+    if (not sel or sel == s.sec.key) and (sel or get("sec_" .. s.sec.key) ~= false) then
+      nb = nb + 1; local c = s.sec.c; local bd = band(f, nb); bd.sec = s.sec; local fold = foldsDb()[s.sec.key] and not sel and query == ""
+      bd:ClearAllPoints(); bd:SetPoint("TOPLEFT", 0, -y); bd:SetWidth(wide); bd.bg:SetColorTexture(ns.Theme.C("panel")); bd.wash:SetWidth(wide * .7); W.Grad(bd.wash, "H", c[1], c[2], c[3], .32, c[1], c[2], c[3], 0); bd.edge:SetColorTexture(c[1], c[2], c[3], 1)
+      bd.ic:SetTexture(s.sec.icon); bd.t:SetText(s.sec.label); bd.n:SetText(tostring(s.n)); bd:Show()
+      local val = 0; if s.sec.key == "sell" then for _, g in ipairs(s.groups) do for _, it in ipairs(g.items) do local i = A.ItemInfo(it.rec.link); val = val + ((i and not it.rec.noValue and i.sell or 0) * (it.rec.count or 1)) end end end
+      bd.r:SetText(fold and "+" or val > 0 and A.Money(val, "icons") or "")
+      y = y + BAND + 3
+      if not fold then
+        local cx, rowH = 0, 0
+        for _, g in ipairs(s.groups) do
+          local list, at = {}, {}
+          for _, it in ipairs(g.items) do
+            local r = it.rec; local nm = type(r.link) == "string" and r.link:match("%[(.-)%]") or ""
+            local hit = query == "" or (nm .. " " .. g.g.label .. " " .. s.sec.label .. " " .. (it.x.quest or "")):lower():find(query, 1, true) ~= nil
+            local m = merge and at[r.link or r.id]
+            if m then m.count = m.count + (r.count or 1) else m = { rec = r, x = it.x, g = g.g, sec = s.sec, c = g.g.c or c, count = r.count or 1, hit = hit }; list[#list + 1] = m; at[r.link or r.id] = m end
+          end
+          nl = nl + 1; local l = label(f, nl); l.grp = g; l.c = g.g.c or c
+          l.ic:SetShown(g.g.icon ~= nil); if g.g.icon then l.ic:SetTexture(g.g.icon) end
+          l.t:ClearAllPoints(); l.t:SetPoint("LEFT", g.g.icon and 17 or 1, 0); l.t:SetWidth(0); l.t:SetText(g.g.label .. "  |cff8d92a0" .. #g.items .. "|r"); l.t:SetTextColor(l.c[1], l.c[2], l.c[3]); l.ln:SetColorTexture(l.c[1], l.c[2], l.c[3], .35)
+          local an, at2, fn = actOf(g); l.fn, l.actTip, l.actName = fn, at2, an; l.act:SetShown(an ~= nil); local aw = 0; if an then l.act:SetLabel(an); aw = (W.FitButton(l.act, 34, 12) or 44) + 6 end
+          local need = (tonumber(l.t:GetStringWidth()) or 40) + (g.g.icon and 17 or 1) + aw + 6
+          -- the block: as wide as its items, at least as wide as its name; it goes beside the one before it when it fits, in two or three short rows if that saves a line
+          local n = #list; local left = math.floor((wide - cx + GAP) / cell); local min = math.max(1, math.ceil((need + GAP) / cell))
+          local w = math.max(n, min)
+          if cx > 0 and w > left then if left >= min and math.ceil(n / left) * cell + LAB <= math.max(rowH, 2 * cell + LAB) then w = left else y = y + rowH + 5; cx, rowH = 0, 0; w = math.min(w, cols) end end
+          w = math.min(w, cols)
+          l:ClearAllPoints(); l:SetPoint("TOPLEFT", cx, -y); l:SetWidth(w * cell - GAP); l:Show()
+          for i, m in ipairs(list) do
+            local b = slotBtn(m.rec.bag, m.rec.slot); b.am5live = true; b:ClearAllPoints(); b:SetPoint("TOPLEFT", f.area, "TOPLEFT", cx + ((i - 1) % w) * cell, -(y + LAB + 2 + math.floor((i - 1) / w) * cell)); paintBtn(b, m, size)
+          end
+          rowH = math.max(rowH, LAB + 2 + math.ceil(n / w) * cell); cx = cx + w * cell + 8
+          if cx >= wide then y = y + rowH + 5; cx, rowH = 0, 0 end
+        end
+        if rowH > 0 then y = y + rowH + 5 end
+      end
+      y = y + 2
+    end
+  end
+  for _, b in pairs(pool) do if not b.am5live then b:Hide(); b.am5e = nil end end
+  for i = nb + 1, #f.bands do f.bands[i]:Hide() end
+  for i = nl + 1, #f.labels do f.labels[i]:Hide() end
+  -- top row
+  local tx = 0
+  for i, c in ipairs(f.chips) do local n = seenN[c.sec.key] or 0; c:ClearAllPoints(); c:SetPoint("TOPLEFT", tx, 0); tx = tx + 33; c.on:SetShown(sel == c.sec.key); c.bg:SetColorTexture(ns.Theme.C(sel == c.sec.key and "sel" or "btn")); c.ic:SetDesaturated(n == 0); c:SetAlpha(n == 0 and .4 or 1) end
+  f.search:ClearAllPoints(); f.search:SetPoint("TOPRIGHT", 0, -1); f.search:SetWidth(math.max(80, math.min(170, wide - tx - 8)))
+  local top = 31; local d = AzerothMentor5DB.m and AzerothMentor5DB.m.bags; local ask = not f.ask.done and not (type(d) == "table" and d.bagKey ~= nil)
+  f.ask:SetShown(ask); if ask then f.ask:ClearAllPoints(); f.ask:SetPoint("TOPLEFT", 0, -top); f.ask:SetWidth(wide); top = top + 29 end
+  local maxH = (tonumber(UIParent:GetHeight()) or 768) * .82 / (tonumber(f:GetScale()) or 1) - 120
+  f.areaH = math.max(20, y); f.viewH = math.min(f.areaH, math.max(160, maxH)); f.area:SetSize(wide, f.areaH)
+  f.off = math.max(0, math.min(f.off or 0, f.areaH - f.viewH))
+  f.sf:ClearAllPoints(); f.sf:SetPoint("TOPLEFT", 0, -top); f.sf:SetSize(wide, f.viewH); f.sf:SetVerticalScroll(f.off); X.Bar()
+  f.none:ClearAllPoints(); f.none:SetPoint("TOPLEFT", 4, -top - 4); f.none:SetShown(nb == 0)
+  local used, total, free = ns.State.Bags(); used, total, free = tonumber(used) or 0, tonumber(total) or 0, tonumber(free) or 0
+  f.free.n:SetText(tostring(free)); f.free.n:SetTextColor(rgb(free < 4 and P.low or P.text)); f.free.bg:SetColorTexture(ns.Theme.C("inset"))
+  f.money:SetText(A.Money(tonumber(A.Safe(_G.GetMoney)) or 0, "icons")); local mw = tonumber(f.money:GetStringWidth()) or 60
+  local bw = math.max(30, wide - 34 - 96 - 10 - mw - 14); f.fbar:SetWidth(bw); f.fbar:Set(total > 0 and used / total or 0, free < 4 and P.low or P.bags, bw)
+  f.fitWidth = wide + 16 + (f.areaH > f.viewH and 8 or 0); f.fullH = top + f.viewH + 8 + 26 + 40; f:Apply()
+end
+function X.Open()
+  for _, n in ipairs({ "items", "extras" }) do pcall(ns.Load, n) end
+  local f = build(); X.questDirty = true; f.off = 0; f:Show(); f:Raise(); X.Paint()
+end
+function X.Report()
+  local L = { "=== Smart bags ===" }
+  for _, s in ipairs((B.SmartScan())) do for _, g in ipairs(s.groups) do local t = {}; for _, it in ipairs(g.items) do t[#t + 1] = (type(it.rec.link) == "string" and it.rec.link:match("%[(.-)%]") or tostring(it.rec.id)) .. " x" .. (it.rec.count or 1) .. (it.x.quest and (" <" .. it.x.quest .. ">") or "") end L[#L + 1] = s.sec.label .. " / " .. g.g.label .. ": " .. table.concat(t, ", ") end end
+  local own, n = 0, 0; for _, b in pairs(pool) do n = n + 1; if b.am5own then own = own + 1 end end
+  L[#L + 1] = ("buttons: %d, of them without the game's template: %d"):format(n, own); return table.concat(L, "\n")
+end
 ns.Mark("Bags/Bags")

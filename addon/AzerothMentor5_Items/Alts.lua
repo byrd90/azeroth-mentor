@@ -120,7 +120,7 @@ function A.Upgrades(link)
   local PG = ns.PartyGear; if not (PG and PG.CompareRec and PG.CanUse and PG.SLOTS and ns.Gear and type(link) == "string") then return nil end
   local name, _, _, ilvl, req, _, _, _, loc, _, _, classID, sub, bind = ns.Api.Safe(ns.Api.Old.GetItemInfo, link)
   if type(name) ~= "string" or not (classID == 2 or classID == 4) or not loc or not PG.SLOTS[loc] or bind == 1 or bind == 4 then return nil end
-  local me, ups = A.Me(), {}
+  local me, ups, bg, bn = A.Me(), {}, nil, nil
   for g, r in pairs(store()) do
     if g ~= me and type(r) == "table" and type(r.worn) == "table" and r.classKey and r.name then
       local lv = tonumber(r.level) or 1
@@ -134,6 +134,7 @@ function A.Upgrades(link)
             if type(b) == "number" and (type(better) ~= "number" or b > better) then better, note, unitL = b, n, u end
           end
           local who = ns.Api.ClassText(("%s (%s %d)"):format(r.name, CLS[r.classKey] or r.classKey, lv), r.classKey)
+          do local sc = better == "empty" and 1e9 or type(better) == "number" and better or nil; if sc and (not bn or sc > bn) then bn, bg = sc, g end end      -- 5.0.843: who gains most (the smart bags sort by it)
           if better == "empty" then ups[#ups + 1] = who .. ": empty slot"
           elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. ((unitL == "%" and better > 300) and "300" or better) .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") end
         end
@@ -142,7 +143,7 @@ function A.Upgrades(link)
   end
   if #ups == 0 then return nil end
   table.sort(ups)
-  return ups
+  return ups, bg
 end
 -- 5.0.455: for the Alts overview: what each character could be given by another one (not soulbound gear in bags, you included), one list per character
 local mapCache
