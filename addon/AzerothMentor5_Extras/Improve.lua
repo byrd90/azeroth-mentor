@@ -27,6 +27,8 @@ local function life()
   local k = charKey(); if not k then return nil end
   local d = db(); if not d[k] then d[k] = { fights = 0, abil = {}, dots = {}, buffs = {}, log = {}, class = classKey() } end
   local L = d[k]
+  -- 5.0.833: fights counted while nothing was watched (the class data was never loaded) say nothing: start the count over, once
+  if not L.seen833 then L.seen833 = true; if not L.scoreN and next(L.abil or {}) == nil and next(L.dots or {}) == nil and next(L.buffs or {}) == nil then L.fights = 0 end end
   local c = classKey()
   if c and L.class ~= c then L.abil, L.dots, L.buffs, L.log, L.fights, L.scoreSum, L.scoreN, L.best, L.worst = {}, {}, {}, {}, 0, nil, nil, nil, nil; L.class = c end
   return L
@@ -80,27 +82,41 @@ local function idOf(a)
   if C and C.GetSpellInfo then local i = A.Safe(C.GetSpellInfo, a.name); if type(i) == "table" and tonumber(i.spellID) then return i.spellID end end
 end
 
+-- how long a damage-over-time spell lasts, for every class (the class texts give it only for some)
+local LAST = { ["Corruption"] = 18, ["Immolate"] = 15, ["Curse of Agony"] = 24, ["Bane of Agony"] = 24, ["Siphon Life"] = 30, ["Shadow Word: Pain"] = 18, ["Devouring Plague"] = 24, ["Serpent Sting"] = 15, ["Moonfire"] = 12, ["Insect Swarm"] = 12,
+  ["Rake"] = 9, ["Rip"] = 12, ["Flame Shock"] = 12, ["Garrote"] = 18, ["Rend"] = 15 }
 -- what to watch this fight: your learned class abilities that have a cooldown of 6 seconds or more, are in the press order, or are damage over time
+-- rank 1's number is not always "known" once you have a higher rank: the game answers a spell's NAME only when it is in your book
+local function knows(id, name)
+  if A.SpellKnown(id) then return true end
+  local C = _G.C_Spell; if C and C.GetSpellInfo and type(name) == "string" then local i = A.Safe(C.GetSpellInfo, name); return type(i) == "table" and tonumber(i.spellID) ~= nil and A.SpellKnown(i.spellID) end
+  return false
+end
+local needData
 local function setup()
   tracked, buffs = {}, {}
-  local d = def(); if not d then return end
+  local d = def(); if not d then needData = not ns.ClassData; return end      -- 5.0.833: loaded after this fight (finish), never during one
   local inOrder = {}
   for _, s in ipairs((d.castOrder and d.castOrder.steps) or {}) do for _, sp in ipairs(s.spells or {}) do inOrder[sp[1]] = true end end
   for _, a in ipairs(d.abilities or {}) do
     local sid = idOf(a)
-    if sid and A.SpellKnown(sid) then
+    if sid and knows(sid, a.name) then
       local cd = baseCD(sid) or 0
-      local dot = type(a.desc) == "string" and (a.desc:find("over %d+ sec") ~= nil)
+      local dot = LAST[a.name] ~= nil or type(a.desc) == "string" and a.group ~= "Healing" and a.desc:find("over %d+ sec") ~= nil and a.desc:lower():find("damage", 1, true) ~= nil
       if cd >= 6 or inOrder[a.name] or dot then
-        tracked[#tracked + 1] = { name = a.name, id = sid, cd = cd, dot = dot and cd < 6, dur = type(a.desc) == "string" and tonumber(a.desc:match("over (%d+) sec")), st = {} }
+        tracked[#tracked + 1] = { name = a.name, id = sid, cd = cd, dot = dot and cd < 6, dur = LAST[a.name] or type(a.desc) == "string" and tonumber(a.desc:match("over (%d+) sec")), st = {} }
         if #tracked >= 30 then break end
       end
     end
   end
-  for _, b in ipairs(d.buffs or {}) do if b.id and A.SpellKnown(b.id) then buffs[#buffs + 1] = b.name end end
+  for _, b in ipairs(d.buffs or {}) do if b.id and knows(b.id, b.name) then buffs[#buffs + 1] = b.name end end
 end
+local tgtKey
 local function find(name) for _, t in ipairs(tracked) do if t.name == name then return t end end end
 
+-- the enemy a damage-over-time spell sits on: its own id, or "t" and the number of times you changed target when the game hides the id
+local hop = 0
+function tgtKey() local g = A.Safe(_G.UnitGUID, "target"); if type(g) == "string" and not A.IsSecret(g) then return "on:" .. g end return "on:t" .. hop end
 local function tick()
   if not fight then return end
   local dt = .5
@@ -116,7 +132,12 @@ local function tick()
   local hostile = A.Yes(_G.UnitCanAttack, "player", "target") and not A.Yes(_G.UnitIsDead, "player") and not A.Yes(_G.UnitIsDead, "target")
   if hostile then
     local mine = aurasOf("target", true)
-    if mine then fight.tgt = fight.tgt + dt; for nm, m in pairs(mine) do if m then fight.dots[nm] = (fight.dots[nm] or 0) + dt end end end
+    if mine then fight.tgt = fight.tgt + dt; for nm, m in pairs(mine) do if m then fight.dots[nm] = (fight.dots[nm] or 0) + dt end end
+    else      -- 5.0.833: the game hides the enemy's effects in a fight: then it is worked out from when you cast each one and how long it lasts ("about")
+      fight.tgt = fight.tgt + dt; fight.est = true
+      local who, t2 = tgtKey(), now()
+      for _, t in ipairs(tracked) do if t.dot and t.dur and (t.st[who] or 0) > t2 then fight.dots[t.name] = (fight.dots[t.name] or 0) + dt end end
+    end
   end
   if #buffs > 0 then
     local have = aurasOf("player", false)
@@ -128,7 +149,7 @@ local function start()
   fight = { t0 = now(), tgt = 0, casts = {}, ready = {}, delay = {}, cdHidden = {}, dots = {}, up = {}, len = 0, tracked = {} }
   for _, t in ipairs(tracked) do fight.tracked[#fight.tracked + 1] = { name = t.name, cd = t.cd, dot = t.dot, dur = t.dur } end
   local t1 = now()
-  for _, c in ipairs(recent) do if t1 - c.t <= 3 and find(c.nm) then fight.casts[c.nm] = (fight.casts[c.nm] or 0) + 1 end end
+  for _, c in ipairs(recent) do local ft = t1 - c.t <= 3 and find(c.nm); if ft then fight.casts[c.nm] = (fight.casts[c.nm] or 0) + 1; if ft.dot and ft.dur then ft.st[tgtKey()] = c.t + ft.dur end end end
   recent = {}
   ns.Sched.Every("improve", .5, tick, function() return fight ~= nil end)
 end
@@ -136,6 +157,7 @@ local function onCast(id)
   local nm = A.SpellName(id); if type(nm) ~= "string" then return end
   if not fight then recent[#recent + 1] = { nm = nm, t = now() }; while #recent > 12 do table.remove(recent, 1) end return end
   local t = find(nm); if not t then return end
+  if t.dot and t.dur then t.st[tgtKey()] = now() + t.dur end
   fight.casts[nm] = (fight.casts[nm] or 0) + 1
   if t.st.since then local dl = now() - t.st.since; local e = fight.delay[nm] or { sum = 0, n = 0 }; e.sum = e.sum + dl; e.n = e.n + 1; fight.delay[nm] = e; t.st.since = nil end
 end
@@ -150,7 +172,8 @@ local function summarize(f)
       local possible = math.max(1, math.floor(f.len / t.cd) + (f.len >= t.cd and 0 or 1))
       if f.len >= 6 then local d = f.delay[t.name]; s.abil[#s.abil + 1] = { name = t.name, casts = casts, possible = possible, idle = f.ready[t.name] or 0, wait = d and d.n > 0 and d.sum / d.n or nil, cd = t.cd } end
     end
-    if t.dot and f.tgt >= 8 then s.dots[#s.dots + 1] = { name = t.name, up = f.dots[t.name] or 0, of = f.tgt, casts = casts, dur = t.dur } end
+    if t.dot and f.tgt >= 8 and casts > 0 then      -- only one you used in this fight: a cat is not told to keep Moonfire up
+      s.dots[#s.dots + 1] = { name = t.name, up = math.min(f.tgt, f.dots[t.name] or 0), of = f.tgt, casts = casts, dur = t.dur, est = f.est } end
   end
   if (f.buffSecs or 0) >= 8 then for _, nm in ipairs(buffs) do s.buffs[#s.buffs + 1] = { name = nm, up = f.up[nm] or 0, of = f.buffSecs } end end
   local tips = s.tips
@@ -187,11 +210,13 @@ end
 local function finish()
   local f = fight; if not f then return end
   fight = nil; ns.Sched.Stop("improve")
+  if needData then needData = nil; ns.Sched.After(3, function() if not ns.ClassData and not A.InCombat() then pcall(ns.Load, "cdata") elseif not ns.ClassData then needData = true end end) end
   f.len = now() - f.t0
   if f.len < 5 then last = nil; return end
   local s = summarize(f); last = s
   pcall(card, s)
   local L = life(); if not L then return end
+  if #tracked == 0 and #buffs == 0 then return end      -- nothing was watched: not a fight to count
   L.fights = L.fights + 1
   if s.score then
     L.scoreSum = (L.scoreSum or 0) + s.score; L.scoreN = (L.scoreN or 0) + 1
@@ -260,7 +285,7 @@ function Imp.Rows(tab)
       if s.score then list[#list + 1] = { a = "Score", b = tint(s.score / 100) .. s.score .. "|r out of 100" } end
       for _, t in ipairs(s.tips) do list[#list + 1] = { a = t.tag, b = t.text } end
       for _, a in ipairs(s.abil) do list[#list + 1] = { a = a.name, icon = A.SpellIcon(a.name), b = ("pressed %d of about %d%s"):format(a.casts, a.possible, a.wait and ("  waits " .. math.floor(a.wait) .. "s") or "") } end
-      for _, d in ipairs(s.dots) do list[#list + 1] = { a = d.name, icon = A.SpellIcon(d.name), b = ("on the enemy %d%% of the fight"):format(d.of > 0 and math.floor(d.up / d.of * 100) or 0) } end
+      for _, d in ipairs(s.dots) do list[#list + 1] = { a = d.name, icon = A.SpellIcon(d.name), b = (d.est and "on the enemy about %d%% of the fight" or "on the enemy %d%% of the fight"):format(d.of > 0 and math.floor(d.up / d.of * 100) or 0) } end
       for _, b in ipairs(s.buffs) do list[#list + 1] = { a = b.name, icon = A.SpellIcon(b.name), b = ("on you %d%% of the fight"):format(b.of > 0 and math.floor(b.up / b.of * 100) or 0) } end
     end
   end
@@ -285,6 +310,7 @@ function Imp.Preview() ns.Preview.Show("improve", "Improve preview", function(p)
 S.Define("improve", { { key = "card", default = true, kind = "check", label = "Fight card", tip = "Show a card after a fight with what to do better. Only when a fight of 6 seconds or more had something to improve." } })
 ns.Ev.On("PLAYER_REGEN_DISABLED", "improve", function() if ns.Modules.IsOn("improve") then start() end end)
 ns.Ev.On("PLAYER_REGEN_ENABLED", "improve", function() finish() end)
+ns.Ev.On("PLAYER_TARGET_CHANGED", "improve", function() if fight then hop = hop + 1 end end)
 ns.Ev.On("PLAYER_DEAD", "improve", function() finish() end)
 ns.Ev.On("UNIT_SPELLCAST_SUCCEEDED", "improve", function(_, unit, _, id) if unit == "player" and type(id) == "number" and ns.Modules.IsOn("improve") then onCast(id) end end)
 ns.Mark("Extras/Improve")

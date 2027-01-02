@@ -43,8 +43,9 @@ local function sample()
   local p = healthPct(); if p and (not fight.minHp or p < fight.minHp) then fight.minHp = p end
   local t = A.Safe(_G.UnitName, "target"); if type(t) == "string" and not A.IsSecret(t) and A.Yes(_G.UnitCanAttack, "player", "target") then fight.enemies[t] = true end
 end
+local bossNow
 local function startFight()
-  fight = { t0 = now(), enemies = {}, minHp = healthPct(), zone = zone(), kills = 0 }
+  fight = { boss = bossNow and now() - bossNow.t < 4 and bossNow.name or nil, t0 = now(), enemies = {}, minHp = healthPct(), zone = zone(), kills = 0 }
   if get("meter") ~= false and C.MeterSnap then fight.meter0 = C.MeterSnap() end
   remember("target"); sample()
   if ns.Modules.IsOn("stats") and ns.Stats then pcall(ns.Stats.FightStart) end
@@ -96,7 +97,13 @@ end
 local function finishFight(f, died, rec)
   local d = db()
   local n = 0; for _ in pairs(f.enemies) do n = n + 1 end
-  local keep = { t = stamp(), dur = math.floor(f.dur), n = n, minHp = f.minHp, zone = f.zone, died = died or nil, enemies = {}, done = f.done, taken = f.taken, heal = f.heal, kicks = f.kicks }
+  local keep = { t = stamp(), dur = math.floor(f.dur), n = n, minHp = f.minHp, zone = f.zone, died = died or nil, enemies = {}, done = f.done, taken = f.taken, heal = f.heal, kicks = f.kicks, name = f.boss or f.label }
+  -- 5.0.833: your spells and the group's damage were read after every fight and then thrown away: now they stay with the fight (click it in the list)
+  if f.spells and next(f.spells) then
+    local l = {}; for nm, a in pairs(f.spells) do l[#l + 1] = { nm, math.floor(a) } end table.sort(l, function(x, y) return x[2] > y[2] end)
+    for i = #l, 13, -1 do l[i] = nil end keep.spells = l
+  end
+  if f.group then keep.group = { total = f.group.total, list = {} }; for i, e in ipairs(f.group.list) do if i <= 6 or e.me then keep.group.list[#keep.group.list + 1] = { name = e.name, cls = e.cls, me = e.me, done = e.done, ps = e.ps } end end end
   C.lastGroup = f.group or C.lastGroup
   for nm in pairs(f.enemies) do if #keep.enemies < 4 then keep.enemies[#keep.enemies + 1] = nm end end
   if died or f.dur >= 3 then table.insert(d.fights, 1, keep); while #d.fights > 30 do table.remove(d.fights) end end
@@ -198,6 +205,8 @@ end
 local active = false
 local EV = {
   PLAYER_REGEN_DISABLED = function() if not fight then startFight() end end,
+  ENCOUNTER_START = function(_, _, nm) if type(nm) == "string" and not A.IsSecret(nm) and nm ~= "" then bossNow = { name = nm, t = now() }; if fight then fight.boss = nm end end end,
+  BOSS_KILL = function(_, _, nm) if type(nm) == "string" and not A.IsSecret(nm) and nm ~= "" and fight then fight.boss = nm end end,
   PLAYER_REGEN_ENABLED = function() if fight and not A.Yes(_G.UnitIsDeadOrGhost, "player") then endFight(false) end end,
   PLAYER_DEAD = function()
     if C.lastDead and now() - C.lastDead < 5 then return end      -- the game can send this event twice for one death: it counts once
@@ -222,29 +231,35 @@ function C.OnLogin()
 -- ---------- the window ----------
 local win
 local ROWS, RH = 14, 23
-local TABS = { { "fights", "Fights" }, { "deaths", "Deaths" }, { "pvp", "Killed you" }, { "seen", "Seen" }, { "group", "Compare" } }
+local TABS = { { "fights", "Fights" }, { "deaths", "Deaths" }, { "pvp", "Killed you" }, { "seen", "Seen" }, { "group", "Compare" }, { "spells", "Spells" } }
 local view, off = "fights", 0
+local one      -- the fight that is open (click a line of Fights)
 local function ago(t) local s = stamp() - (t or 0); if s < 90 then return "just now" elseif s < 5400 then return math.floor(s / 60) .. " min ago" elseif s < 172800 then return math.floor(s / 3600) .. " h ago" end return math.floor(s / 86400) .. " d ago" end
 -- Compare: you next to the others in your group, from the game's own damage meter
-local span, versus = "all", nil
+local span, versus, what = "all", nil, "done"
+local WHAT = { { "done", "Damage", "damage" }, { "heal", "Healing", "healing" }, { "taken", "Taken", "taken" }, { "kicks", "Interrupts", "interrupts" } }
+local function whatWord(i) for _, w in ipairs(WHAT) do if w[1] == what then return w[i] end end return "" end
 local function classHex(c) local k = c and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c]; if not k then return "ffffff" end return ("%02x%02x%02x"):format((k.r or 1) * 255, (k.g or 1) * 255, (k.b or 1) * 255) end
 local function groupNow()
   local ST = _G.Enum and _G.Enum.DamageMeterSessionType
-  if span == "last" then return C.lastGroup end
-  return ST and C.GroupRead and C.GroupRead(ST.Overall, 10)
+  if span == "last" and what == "done" and C.lastGroup then return C.lastGroup end
+  if not (ST and C.GroupRead) then return nil end
+  if span == "last" then return C.GroupRead(ST.Current, 10, what) or C.GroupRead(ST.Expired, 10, what) end
+  return C.GroupRead(ST.Overall, 10, what)
 end
 local function groupLines(out)
   local n = C.Num or tostring
   out[1] = { "|cffffd100" .. (span == "last" and "Last fight" or "This session") .. "|r", "click to change", go = function() span = span == "last" and "all" or "last" end }
-  if A.InCombat() and span ~= "last" then out[2] = { "In a fight", "The game shows these numbers when the fight ends." } return end
+  out[2] = { "|cffffd100" .. whatWord(2) .. "|r", "click for the next one", go = function() for i, w in ipairs(WHAT) do if w[1] == what then what = WHAT[i % #WHAT + 1][1]; break end end end }
+  if A.InCombat() and span ~= "last" then out[3] = { "In a fight", "The game shows these numbers when the fight ends." } return end
   local g = groupNow()
-  if not g then out[2] = { "Nothing yet", (C.MeterAvailable and C.MeterAvailable()) and "Fight something with your group. The game's damage meter must be on." or "The game's damage meter is not there." } return end
+  if not g then out[3] = { "Nothing yet", (C.MeterAvailable and C.MeterAvailable()) and "Fight something with your group. The game's damage meter must be on." or "The game's damage meter is not there." } return end
   local mine; for _, e in ipairs(g.list) do if e.me then mine = e end end
   local pick; for _, e in ipairs(g.list) do if e.name == versus and not e.me then pick = e end end
   if not pick then for _, e in ipairs(g.list) do if not e.me and mine and e.cls == mine.cls then pick = e; break end end end
   if not pick then for _, e in ipairs(g.list) do if not e.me then pick = e; break end end end
   for _, e in ipairs(g.list) do
-    out[#out + 1] = { ("|cff%s%s|r%s"):format(classHex(e.cls), e.name, e == pick and "  |cffffd100<|r" or ""), ("%s damage   %d%%%s"):format(n(e.done), g.total > 0 and e.done / g.total * 100 + .5 or 0, e.ps and ("   %.0f a second"):format(e.ps) or ""), go = not e.me and function() versus = e.name end or nil, icon = W.ClassIcon(e.cls), edge = W.ClassRGB(e.cls), meter = g.total > 0 and g.list[1] and e.done / math.max(1, g.list[1].done) or nil }
+    out[#out + 1] = { ("|cff%s%s|r%s"):format(classHex(e.cls), e.name, e == pick and "  |cffffd100<|r" or ""), ("%s %s   %d%%%s"):format(n(e.done), whatWord(3), g.total > 0 and e.done / g.total * 100 + .5 or 0, e.ps and ("   %.0f a second"):format(e.ps) or ""), go = not e.me and function() versus = e.name end or nil, icon = W.ClassIcon(e.cls), edge = W.ClassRGB(e.cls), meter = g.total > 0 and g.list[1] and e.done / math.max(1, g.list[1].done) or nil }
   end
   if not (pick and mine) then return end
   local rows, say = C.Versus(g, pick.name); if not rows then return end
@@ -263,13 +278,34 @@ function C.CompareText()
 end
 function C.Lines()
   local d, out = db(), {}
-  if view == "fights" then
+  local num = C.Num or tostring
+  if view == "fights" and one then
+    local f = one
+    out[1] = { "|cffffd100< Fights|r", "back to the list", go = function() one = nil end }
+    if f.group and #f.group.list > 0 then
+      out[#out + 1] = { "Group", "", head = true }
+      local top = 1; for _, e in ipairs(f.group.list) do top = math.max(top, e.done or 0) end
+      for _, e in ipairs(f.group.list) do out[#out + 1] = { ("|cff%s%s|r%s"):format(classHex(e.cls), e.name or "?", e.me and "  |cff9aa0aeyou|r" or ""), ("%s   %d%%   %.0f a second"):format(num(e.done or 0), (f.group.total or 0) > 0 and (e.done or 0) / f.group.total * 100 + .5 or 0, e.ps or (e.done or 0) / math.max(1, f.dur or 1)), icon = W.ClassIcon(e.cls), edge = W.ClassRGB(e.cls), meter = (e.done or 0) / top } end
+    end
+    out[#out + 1] = { "Your spells", "", head = true, rgb = { 1, .78, .3 } }
+    if f.spells and #f.spells > 0 then
+      local all, top = math.max(1, f.done or 0), math.max(1, f.spells[1][2])
+      local sum = 0; for _, x in ipairs(f.spells) do sum = sum + x[2] end all = math.max(all, sum)
+      for _, x in ipairs(f.spells) do out[#out + 1] = { x[1], ("%s   %d%%   %.0f a second"):format(num(x[2]), x[2] / all * 100 + .5, x[2] / math.max(1, f.dur or 1)), icon = A.SpellIcon and A.SpellIcon(x[1]) or nil, edge = { 1, .78, .3 }, meter = x[2] / top } end
+    else out[#out + 1] = { "Not kept", "Spells are kept for fights from version 5.0.833 on." } end
+    if #(f.enemies or {}) > 0 then out[#out + 1] = { "Enemies", table.concat(f.enemies, ", ") } end
+  elseif view == "spells" then      -- every spell in the kept fights, added up
+    local by, l, all, top = {}, {}, 0, 1
+    for _, f in ipairs(d.fights) do for _, x in ipairs(f.spells or {}) do local e = by[x[1]]; if not e then e = { x[1], 0, 0, 0 }; by[x[1]] = e; l[#l + 1] = e end e[2] = e[2] + x[2]; e[3] = e[3] + 1; e[4] = math.max(e[4], x[2]); all = all + x[2] end end
+    table.sort(l, function(x, y) return x[2] > y[2] end); if l[1] then top = l[1][2] end
+    for _, x in ipairs(l) do out[#out + 1] = { x[1], ("%s   %d%%   in %d fight%s   best %s"):format(num(x[2]), x[2] / math.max(1, all) * 100 + .5, x[3], x[3] == 1 and "" or "s", num(x[4])), icon = A.SpellIcon and A.SpellIcon(x[1]) or nil, edge = { 1, .78, .3 }, meter = x[2] / math.max(1, top) } end
+  elseif view == "fights" then
     local top = 1; for _, f in ipairs(d.fights) do top = math.max(top, f.done or 0) end
     for _, f in ipairs(d.fights) do
       local t = { dur(f.dur) }; if (f.n or 0) > 0 then t[#t + 1] = f.n .. (f.n == 1 and " enemy" or " enemies") end
       if f.minHp then local p = math.floor(f.minHp * 100 + .5); t[#t + 1] = (p < 25 and "|cffff6060low " or p < 50 and "|cffffb84dlow " or "|cff8fd99clow ") .. p .. "%|r" end
-      if f.done then t[#t + 1] = "|cffffd27adealt " .. math.floor(f.done) .. "|r" end; if f.taken then t[#t + 1] = "taken " .. math.floor(f.taken) end; t[#t + 1] = "|cff8a8d98" .. ago(f.t) .. "|r"
-      out[#out + 1] = { (f.died and "|cffff6060" or "|cffffffff") .. (f.zone or "?") .. "|r", table.concat(t, "   "), icon = f.died and "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" or "Interface\\Icons\\Ability_DualWield", edge = f.died and { 1, .38, .36 } or { 1, .72, .3 }, meter = (f.done or 0) / top }
+      if f.done then t[#t + 1] = "|cffffd27a" .. num(f.done) .. "|r  |cff9aa0ae" .. math.floor(f.done / math.max(1, f.dur or 1) + .5) .. " a second|r" end; if f.taken then t[#t + 1] = "taken " .. num(f.taken) end; t[#t + 1] = "|cff8a8d98" .. ago(f.t) .. "|r"
+      out[#out + 1] = { (f.died and "|cffff6060" or "|cffffffff") .. ((f.name or (#(f.enemies or {}) == 1 and f.enemies[1])) and ((f.name or f.enemies[1]) .. "|r  |cff8a8d98" .. (f.zone or ""):gsub("^.- %- ", "")) or (f.zone or "?")) .. "|r", table.concat(t, "   "), go = function() one = f end, icon = f.died and "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" or "Interface\\Icons\\Ability_DualWield", edge = f.died and { 1, .38, .36 } or { 1, .72, .3 }, meter = (f.done or 0) / top }
     end
   elseif view == "group" then groupLines(out)
   elseif view == "deaths" then
@@ -313,7 +349,13 @@ function C.Top(f, lines)
   local function chip(l, v, c, a, b) s[#s + 1] = { l, tostring(v), c, { a, b } } end
   local G, R, O = { .4, .9, .5 }, { 1, .42, .4 }, { 1, .78, .3 }
   local spec = { icon = "Interface\\Icons\\Ability_DualWield", tint = { 1, .55, .35 }, chips = s }
-  if view == "fights" then
+  if view == "fights" and one then
+    local f1 = one; spec.icon = f1.died and "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" or spec.icon; spec.a = f1.name or (f1.enemies and f1.enemies[1]) or (f1.zone or "Fight"):gsub("^.- %- ", ""); spec.b = dur(f1.dur) .. "  " .. ago(f1.t)
+    if f1.done then chip("Damage", (C.Num or tostring)(f1.done), O, "Damage", "Your damage in this fight."); chip("A second", ("%.0f"):format(f1.done / math.max(1, f1.dur or 1)), O, "Damage a second", "Your damage for each second of this fight.") end
+    if f1.taken then chip("Taken", (C.Num or tostring)(f1.taken), R, "Taken", "Damage you took.") end
+  elseif view == "spells" then
+    spec.icon = "Interface\\Icons\\Spell_Fire_SelfDestruct"; spec.a = t .. (t == 1 and " spell" or " spells"); local k = 0; for _, x in ipairs(d.fights) do if x.spells then k = k + 1 end end; spec.b = k > 0 and ("From your last " .. k .. " fights") or "Kept from your next fight on"
+  elseif view == "fights" then
     local died, dmg, sec = 0, 0, 0; for _, x in ipairs(d.fights) do if x.died then died = died + 1 end if x.done and (x.dur or 0) > 0 then dmg = dmg + x.done; sec = sec + x.dur end end
     spec.a = t .. (t == 1 and " fight" or " fights"); spec.b = t > 0 and "Newest first" or "None yet"
     if t > 0 then chip("Won", t - died, G, "Won", "Fights you walked away from."); chip("Died", died, R, "Died", "Fights that killed you."); if sec > 0 then chip("A second", ("%.0f"):format(dmg / sec), O, "Damage a second", "Your damage in these fights, for each second of fighting.") end end
@@ -339,22 +381,22 @@ function C.Paint()
   end
   local pad = 6; for _, e in ipairs(lines) do if e.icon then pad = 32 end end
   local colA = math.max(110, math.ceil(ma) + 10)
-  f.fitWidth = math.max(420, math.min(900, colA + math.ceil(mb) + 52 + pad))
+  f.fitWidth = math.max(590, math.min(900, colA + math.ceil(mb) + 52 + pad))
   for i = 1, ROWS do local r = f.rows[i]; r.a:SetWidth(colA); r.a:ClearAllPoints(); r.a:SetPoint("LEFT", pad, 0); r.b:ClearAllPoints(); r.b:SetPoint("LEFT", colA + 8 + pad, 0); r.b:SetPoint("RIGHT", -4, 0) end
   f:Apply()
-  for i = 1, ROWS do local r, e = f.rows[i], lines[off + i]; r.go = e and e.go; r:EnableMouse(r.go ~= nil); if e then r:Show(); r.a:SetText(e[1]); r.b:SetText(e[2]); r.ic:SetShown(e.icon ~= nil); if e.icon then r.ic:SetTexture(e.icon) end; W.Dress(r, { i = off + i, edge = e.edge, meter = e.meter }) else r:Hide() end end
+  for i = 1, ROWS do local r, e = f.rows[i], lines[off + i]; r.go = e and e.go; r:EnableMouse(r.go ~= nil); if e then r:Show(); r.a:SetText(e[1]); r.b:SetText(e[2]); r.ic:SetShown(e.icon ~= nil); if e.icon then r.ic:SetTexture(e.icon) end; W.Dress(r, { i = off + i, edge = e.edge, meter = e.meter, head = e.head, rgb = e.rgb }) else r:Hide() end end
   f.copy:SetShown(view == "group"); f.empty:SetShown(#lines == 0); f.empty:SetText(view == "pvp" and "No player has killed you yet." or view == "seen" and "No enemy player seen yet. Switch on History in Enemy alerts." or "Nothing recorded yet.")
   f.count:SetText(("%d-%d of %d"):format(#lines > 0 and off + 1 or 0, math.min(#lines, off + ROWS), #lines))
 end
 function C.Dirty_() if win and win:IsShown() then C.Paint() end end
 local oldDirty = C.Dirty; function C.Dirty() oldDirty(); C.Dirty_() end
 function C.Open(tab)
-  if tab then view = tab; off = 0 end
+  if tab then view = tab; off = 0; one = nil end
   if not win then
     local f = W.New({ key = "combat", title = "Combat", w = 620, h = 200 + ROWS * RH + 30 }); win = f; f.headTop = 26; f.rows, f.tabs = {}, {}
     f.fitW = function(self) return self.fitWidth end
     for i, t in ipairs(TABS) do
-      local b = W.Button(f.body, t[2], function() view = t[1]; off = 0; C.Paint() end, 90, 20); b.key = t[1]; b:SetPoint("TOPLEFT", (i - 1) * 94, 0); f.tabs[i] = b
+      local b = W.Button(f.body, t[2], function() view = t[1]; off = 0; one = nil; C.Paint() end, 90, 20); b.key = t[1]; b:SetPoint("TOPLEFT", (i - 1) * 94, 0); f.tabs[i] = b
     end
     for i = 1, ROWS do
       local r = CreateFrame("Frame", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -128 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
@@ -402,4 +444,4 @@ S.Define("combat", {
   { key = "every", default = 90, kind = "choice", label = "Repeat", tip = "Warn again for the same player after (seconds). How long before the same player can set off another card.", choices = { { 30, "30" }, { 90, "90" }, { 300, "300" } }, tab = "Killed you" },
 })
 ns.Mark("Combat/Combat")
-AzerothMentor5NS.disk = "5.0.832"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.833"      -- the version of these files (Core/Lazy.lua: Disk)

@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\AzerothMentor5\Core\icon.tga
 ## Notes: Fight recap, deaths and who killed you. Loads at login only when the Combat module is on. Part of Azeroth Mentor 5.
 ## Author: byrd90
-## Version: 5.0.832
+## Version: 5.0.833
 ## Dependencies: AzerothMentor5
 ## LoadOnDemand: 1
 

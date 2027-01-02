@@ -61,6 +61,14 @@ function C.MeterSnap()
   return snap
 end
 
+-- the name the meter gave its newest fight (often the boss or the creature); nil when there is none or the game hides it
+function C.MeterName()
+  local M = _G.C_DamageMeter; if not (M and M.GetAvailableCombatSessions) then return nil end
+  local ok, l = pcall(M.GetAvailableCombatSessions); if not ok or type(l) ~= "table" then return nil end
+  local e = l[#l]; local nm = type(e) == "table" and clean(e.name) or nil
+  return type(nm) == "string" and nm ~= "" and nm or nil
+end
+
 -- what the meter says for this fight: { from, done, taken, heal, kicks, dur, spells } or nil
 function C.MeterRead(f)
   if not C.MeterAvailable() then return nil end
@@ -95,8 +103,9 @@ end
 
 -- everyone in one session: { dur, total, list = { { name, cls, me, done, ps, spells = { { name, amount } } } } }, most damage first. The game hides these numbers
 -- during a fight and gives them when it ends, so in a fight this returns nil.
-function C.GroupRead(sess, max)
-  local M = _G.C_DamageMeter; local kind = types().done
+-- what: done (damage, as before), heal, taken or kicks
+function C.GroupRead(sess, max, what)
+  local M = _G.C_DamageMeter; local kind = types()[what or "done"]
   if not C.MeterAvailable() or sess == nil or kind == nil or A.InCombat() then return nil end
   local okS, s = pcall(M.GetCombatSessionFromType, sess, kind); if not okS or type(s) ~= "table" or type(s.combatSources) ~= "table" then return nil end
   local out = { dur = A.Num(s.durationSeconds), total = 0, list = {} }
@@ -152,6 +161,7 @@ function C.Meter(f)
   if not ok or type(got) ~= "table" then return end
   if got.from ~= "delta" then local okG, g = pcall(C.GroupRead, got.from == "current" and _G.Enum.DamageMeterSessionType.Current or _G.Enum.DamageMeterSessionType.Expired); if okG and g and #g.list > 1 then f.group = g end end
   f.meterFrom = got.from
+  if got.from ~= "delta" then local okN, nm = pcall(C.MeterName); if okN then f.label = nm end end
   if type(got.done) == "number" then f.done = got.done end
   if type(got.taken) == "number" then f.taken = got.taken end
   if type(got.heal) == "number" then f.heal = got.heal end

@@ -116,6 +116,9 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "addons", 833, {}, "Addon manager: a new look with pictures, switches, sorting by column, Undo and one Measure button" },
+    { "combat", 833, {}, "Combat: click a fight to see your spells and the group; a Spells tab; Compare also does healing, taken and interrupts" },
+    { "improve", 833, {}, "Improve: works again. It was watching none of your spells" },
     { "autoask", 828, {}, "Automatic: a card with a picture and a switch for each thing Mentor does by itself" },
     { "history", 828, {}, "History: cards in class colours and shorter tab names" },
     { "combat", 828, {}, "Combat: a new look with a banner, damage bars and class pictures" },
@@ -300,4 +303,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.832"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.833"      -- the version of these files (Core/Lazy.lua: Disk)

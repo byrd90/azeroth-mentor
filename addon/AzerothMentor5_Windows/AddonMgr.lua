@@ -85,7 +85,7 @@ function M.Read()
       local dok, dv = call("IsAddOnLoadOnDemand", "IsAddOnLoadOnDemand", name)
       local ex = ca() and ca().GetAddOnMetadata or _G.GetAddOnMetadata
       local function md(k) if type(ex) ~= "function" then return nil end local okm, v = pcall(ex, name, k); if okm and type(v) == "string" and v ~= "" then return strip(v) end end
-      local en = { name = name, author = md("Author"), version = md("Version"), notes = md("Notes"), outdated = (reason == "INTERFACE_VERSION"), title = strip(title ~= "" and title or name), reason = reason, loaded = lok and (lv == true or lv == 1) or false, lod = dok and (dv == true or dv == 1) or false,
+      local en = { name = name, author = md("Author"), version = md("Version"), notes = md("Notes"), icon = md("IconTexture"), atlas = md("IconAtlas"), outdated = (reason == "INTERFACE_VERSION"), title = strip(title ~= "" and title or name), reason = reason, loaded = lok and (lv == true or lv == 1) or false, lod = dok and (dv == true or dv == 1) or false,
         blizz = name:find("^Blizzard_") ~= nil, deps = depsOf(i), usedBy = {} }
       list[#list + 1] = en; by[name] = en
     end
@@ -155,6 +155,24 @@ function M.Toggle(by, name)
     arm = nil; turnOff(by, name, changed)
   else arm = nil; turnOn(by, name, changed) end
   M.Msg(#changed > 0 and ("%d addon%s changed. They take effect after a reload."):format(#changed, #changed == 1 and "" or "s") or "Nothing changed.")
+end
+-- put every switch back to what is running now
+function M.Undo(l)
+  if blocked("change addons") then return end
+  local n = 0; for _, e in ipairs(l) do if not e.blizz and not e.lod and e.on ~= e.loaded and setEnabled(e.name, e.loaded) then e.on, e.state = e.loaded, e.loaded and 2 or 0; n = n + 1 end end
+  arm = nil; M.Msg(n > 0 and ("%d addon%s put back. No reload needed."):format(n, n == 1 and "" or "s") or "Nothing to undo.")
+end
+-- a whole section: any on -> all off (asks first), none on -> all on. Mentor's own section is left alone.
+function M.ToggleSuite(l, by, key)
+  if blocked("change addons") then return end
+  if key == MINE or key == "~blizz" then M.Msg("This section is not switched as a whole."); return end
+  for _, g in ipairs(M.Suites(l, by)) do if g.key == key then
+    local on = 0; for _, e in ipairs(g.items) do if e.on then on = on + 1 end end
+    if on > 0 and arm ~= "suite:" .. key then arm = "suite:" .. key; M.Msg(("Click again to turn off all %d in %s."):format(on, g.label)); return end
+    arm = nil; local changed = {}
+    for _, e in ipairs(g.items) do if on > 0 then turnOff(by, e.name, changed) else turnOn(by, e.name, changed) end end
+    M.Msg(("%d addon%s changed. They take effect after a reload."):format(#changed, #changed == 1 and "" or "s")); return
+  end end
 end
 function M.Reload() if blocked("reload") then return end if _G.C_UI and C_UI.Reload then C_UI.Reload() elseif _G.ReloadUI then _G.ReloadUI() end end
 -- addons whose state will change at the next reload
@@ -314,7 +332,8 @@ local function metric(n, key)
   if ok and type(v) == "number" then return v end
 end
 local FRAME_MS = 1000 / 60   -- one frame at 60 fps: "% of a frame" is measured against this so every addon is on one scale
-function M.ReadCPU(l)
+function M.ReadCPU(l, quiet)
+  if quiet and (A.InCombat() or not M.HasProfiler()) then return end
   if blocked("read CPU") then return end
   if not M.HasProfiler() then M.Msg("This game has no addon profiler, so there are no CPU numbers."); return end
   M.cpu = {}
@@ -324,6 +343,7 @@ function M.ReadCPU(l)
     if c or a then M.cpu[e.name] = { cur = c, avg = a, peak = pk }; total = total + (c or 0) end
   end
   M.cpuTotal = total
+  if quiet then return end
   M.Msg(("CPU read: all addons together %.2f ms per frame (%.1f%% of a frame at 60 fps)."):format(total, total / FRAME_MS * 100))
 end
 local vstore
@@ -429,7 +449,7 @@ end
 -- ---------- the window ----------
 vstore = function() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.addonView or {}; AzerothMentor5DB.m.addonView = d; d.fold = d.fold or {}; return d end
 local win, view = nil, { filter = "all", query = "", off = 0 }
-local ROWS, RH = 15, 22
+local ROWS, RH, TOP = 15, 22, 170      -- TOP: where the list starts (the banner, the filters, the view row and the column names are above it)
 local function rowH() return vstore().rows == "big" and 30 or 22 end
 local FILTERS = { { "all", "All" }, { "on", "On" }, { "off", "Off" }, { "pending", "Changed" }, { "lod", "On demand" }, { "outdate", "Out of date" }, { "errors", "Problems" } }
 local list, by = {}, {}
@@ -455,10 +475,12 @@ local function matches(e, q, f)
   if f == "errors" then return (M.errSet and M.errSet[e.name]) or (e.on and not e.loaded and not e.lod and e.reason ~= nil and e.reason ~= "") or false end
   return true
 end
+function M.Rank(e) if M.errSet and M.errSet[e.name] then return 1 elseif not e.lod and e.on ~= e.loaded then return 2 elseif e.outdated then return 3 elseif e.on then return 4 end return 5 end
 local function sorter(a, b)
   local sk = view.sort
   if sk == "cpu" and M.cpu then local x, y = M.cpu[a.name] and M.cpu[a.name].cur or -1, M.cpu[b.name] and M.cpu[b.name].cur or -1; if x ~= y then return x > y end
   elseif sk == "mem" and M.memo then local x, y = M.memo[a.name] or -1, M.memo[b.name] or -1; if x ~= y then return x > y end
+  elseif sk == "state" then local x, y = M.Rank(a), M.Rank(b); if x ~= y then return x < y end
   elseif a.on ~= b.on then return a.on end
   return a.title:lower() < b.title:lower()
 end
@@ -483,35 +505,57 @@ function M.View()
   end
   return out
 end
+local GREEN, GOLD, RED, GREY = { .4, .9, .5 }, { 1, .8, .25 }, { 1, .42, .4 }, { .42, .44, .5 }
+local function paintSwitch(r, on, part)      -- the switch at the right of a line: on, off, or (a section) partly on
+  local c = on and (part and GOLD or GREEN) or GREY
+  r.trk:SetColorTexture(c[1] * .55, c[2] * .55, c[3] * .55, 1); r.knob:SetColorTexture(on and 1 or .7, on and 1 or .71, on and 1 or .74, 1)
+  r.knob:ClearAllPoints(); r.knob:SetPoint("CENTER", r.trk, "CENTER", part and 0 or on and 7 or -7, 0)
+end
 function M.Paint()
   local f = win; if not (f and f:IsShown()) then return end
-  local v = M.View(); local n = #v
+  local v = M.View(); local n = #v; local st = vstore()
   view.off = math.max(0, math.min(view.off, math.max(0, n - ROWS)))
-  for _, b in ipairs(f.filterBtns) do b:SetSelected(b.key == view.filter) end
+  -- how many each filter holds
+  local cnt = {}; for _, fl in ipairs(FILTERS) do cnt[fl[1]] = 0; for _, e in ipairs(list) do if matches(e, "", fl[1]) then cnt[fl[1]] = cnt[fl[1]] + 1 end end end
+  for _, b in ipairs(f.filterBtns) do b:SetLabel(b.word .. " |cff9aa0ae" .. cnt[b.key] .. "|r"); b:SetSelected(b.key == view.filter); b:SetAlpha((cnt[b.key] > 0 or b.key == view.filter) and 1 or .5) end
+  local pend, mem = M.Pending(list), 0; local anyMem; local topM, topC = 1, .0001
+  for _, e in ipairs(list) do local m = M.memo and M.memo[e.name]; if m then mem = mem + m; anyMem = true; topM = math.max(topM, m) end local c = M.cpu and M.cpu[e.name]; if c and c.cur then topC = math.max(topC, c.cur) end end
+  local function go(k) return function() view.filter = view.filter == k and "all" or k; view.off = 0; M.Paint() end end
+  W.Banner(f, { icon = "Interface\\Icons\\INV_Misc_Gear_01", tint = pend > 0 and GOLD or { .45, .75, 1 }, a = cnt.on .. " on", b = pend > 0 and "Reload to finish" or "of " .. cnt.all .. " addons", bar = cnt.all > 0 and cnt.on / cnt.all or 0,
+    barl = scopeAll() and "All characters" or "This character", barr = (M.cpuTotal and ("CPU " .. cpuFmt(M.cpuTotal)) or "") .. (anyMem and ("   " .. memFmt(mem)) or ""),
+    chips = { { "Changed", pend, GOLD, { "Changed", "Switched, and waiting for a reload. Click to see them." }, go("pending") }, { "Problems", cnt.errors, cnt.errors > 0 and RED or GREEN, { "Problems", "Addons that raised errors or could not load. Click to see them." }, go("errors") },
+      { "Old", cnt.outdate, cnt.outdate > 0 and GOLD or GREEN, { "Out of date", "Made for another game version. They may still work. Click to see them." }, go("outdate") } } })
   for i = 1, ROWS do
     local r, e = f.rows[i], v[view.off + i]
     if e and e.hdr then
-      r.e = nil; r.h = e; r:Show(); r.chk:Hide(); r.box:Hide(); r.st:SetText(""); r.mem:SetText(memFmt(e.mem)); r.cpu:SetText(e.cpu and cpuFmt(e.cpu) or "")
-      r.name:SetText(("|cffffd100%s %s|r  |cff9a9a9a%d of %d on|r"):format(e.folded and "+" or "-", e.label, e.on, e.n)); W.Dress(r, { head = true, rgb = { 1, .82, .3 } })
+      r.e = nil; r.h = e; r:Show(); r.ico:Hide(); r.st:SetText(("|cff9aa0ae%d of %d on|r"):format(e.on, e.n)); r.mem:SetText(memFmt(e.mem)); r.cpu:SetText(e.cpu and cpuFmt(e.cpu) or "")
+      r.name:ClearAllPoints(); r.name:SetPoint("LEFT", 9, 0); r.name:SetText(("|cffffd100%s  %s|r"):format(e.folded and "+" or "-", e.label)); W.Dress(r, { head = true, rgb = { 1, .82, .3 } })
+      local sw = e.key ~= MINE and e.key ~= "~blizz"; r.sw:SetShown(sw); if sw then paintSwitch(r, e.on > 0, e.on > 0 and e.on < e.n) end
     elseif e then
-      r.h = nil; r.box:Show(); r.e = e; r:Show(); r.chk:SetShown(e.on)
-      local err = M.errSet and M.errSet[e.name]
-      r.name:SetText((e.name == MINE and "|cffff9ad0" or "") .. (vstore().group == false and "" or "  ") .. e.title .. (e.name == MINE and "|r" or "") .. (err and ("  |cffff5050" .. err .. " err|r") or ""))
-      r.st:SetText(statusText(e)); local m = M.memo and M.memo[e.name]
-      r.mem:SetText(memFmt(m)); r.cpu:SetText(cpuText(e.name))
-      W.Dress(r, { i = view.off + i })
+      r.h = nil; r.e = e; r:Show()
+      local err = M.errSet and M.errSet[e.name]; local wait = not e.lod and e.on ~= e.loaded
+      r.ico:Show(); r.ico:SetTexCoord(0, 1, 0, 1)
+      if e.atlas and r.ico.SetAtlas and not e.icon then r.ico:SetAtlas(e.atlas) else r.ico:SetTexture(tonumber(e.icon) or e.icon or "Interface\\Icons\\INV_Misc_Gear_02"); if not e.icon then r.ico:SetTexCoord(.08, .92, .08, .92) end end
+      r.ico:SetDesaturated(not e.on); r.ico:SetAlpha(e.on and 1 or .55)
+      local dx = st.group == false and 0 or 8; r.ico:ClearAllPoints(); r.ico:SetPoint("LEFT", 8 + dx, 0); r.name:ClearAllPoints(); r.name:SetPoint("LEFT", 32 + dx, 0)
+      r.name:SetText((e.name == MINE and "|cffff9ad0" or e.on and "" or "|cff8a90a0") .. e.title .. ((e.name == MINE or not e.on) and "|r" or "") .. (err and ("  |cffff5050" .. err .. " err|r") or ""))
+      r.st:SetText(statusText(e)); local m, c = M.memo and M.memo[e.name], M.cpu and M.cpu[e.name]
+      r.mem:SetText(memFmt(m)); r.cpu:SetText(cpuText(e.name)); r.sw:SetShown(e.name ~= MINE and not e.blizz); paintSwitch(r, e.on)
+      W.Dress(r, { i = view.off + i, edge = err and RED or wait and GOLD or e.on and GREEN or GREY, glow = wait and GOLD or nil, meter = view.sort == "mem" and m and m / topM or view.sort == "cpu" and c and c.cur and c.cur / topC or nil })
     else r.e, r.h = nil, nil; r:Hide() end
   end
-  f.cpuU:SetLabel(vstore().cpuMs and "CPU: ms" or "CPU: %")
-  f.scopeB:SetLabel(scopeAll() and "All chars" or "This char")
-  f.grpB:SetLabel(vstore().group == false and "Sections: off" or "Sections: on"); f.blzB:SetLabel(vstore().blizz and "Blizzard: shown" or "Blizzard: hidden")
-  f.count:SetText(("%d-%d of %d rows  |  %d need a reload"):format(n > 0 and view.off + 1 or 0, math.min(n, view.off + ROWS), n, M.Pending(list)))
+  f.cpuU:SetSelected(st.cpuMs and true or false); f.grpB:SetSelected(st.group ~= false); f.blzB:SetSelected(st.blizz and true or false); f.rowB:SetSelected(st.rows == "big")
+  f.scopeB:SetLabel(scopeAll() and "All chars" or "This char"); f.scopeB:SetSelected(scopeAll()); f.foldB:SetShown(st.group ~= false)
+  local sk = view.sort or "name"; for _, h in ipairs(f.cols) do h.t:SetText(h.word .. (h.key == sk and " |cffffd100v|r" or "")); h.t:SetTextColor(h.key == sk and 1 or .62, h.key == sk and .9 or .65, h.key == sk and .6 or .72) end
+  f.count:SetText(n == 0 and "Nothing here." or ("%d-%d of %d"):format(view.off + 1, math.min(n, view.off + ROWS), n))
+  local th = ROWS * RH; f.thumb:SetShown(n > ROWS)
+  if n > ROWS then local h = math.max(18, th * ROWS / n); f.thumb:SetHeight(h); f.thumb:ClearAllPoints(); f.thumb:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", 3, -TOP - (th - h) * view.off / math.max(1, n - ROWS)) end
   local names = M.SetNames()
   for i = 1, 6 do
     local b = f.setb[i]
-    if names[i] then b:SetLabel(names[i]:sub(1, 12)); b.setName = names[i]; b:Show() else b:Hide() end
+    if names[i] then b:SetLabel(view.del == names[i] and "|cffff6060Delete?|r" or names[i]:sub(1, 12)); b.setName = names[i]; b:Show() else b:Hide() end
   end
-  f.reload:SetColor(M.Pending(list) > 0 and { .55, .4, .1 } or nil)
+  f.undo:SetShown(pend > 0); f.reload:SetLabel(pend > 0 and ("Reload (" .. pend .. ")") or "Reload"); f.reload:SetColor(pend > 0 and { .55, .4, .1 } or nil)
 end
 -- FPS and latency history: one sample every 5 s, only while the Addon manager window is open (nothing runs when it is closed); the last 120 samples (10 minutes)
 M.hist = M.hist or {}
@@ -533,103 +577,104 @@ function M.ClearErrors() for i = #ns.errors, 1, -1 do ns.errors[i] = nil end ns.
 local function layoutRows()
   local f = win; if not f then return end
   RH = rowH()
-  for i = 1, ROWS do local r = f.rows[i]; r:SetHeight(RH); r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -50 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0) end
-  local by0 = -50 - ROWS * RH - 6
-  f.count:ClearAllPoints(); f.count:SetPoint("TOPLEFT", 2, by0)
-  f.status:ClearAllPoints(); f.status:SetPoint("TOPLEFT", 2, by0 - 16)
-  local h = 126 + ROWS * RH + 96; f.fullH = h; f:SetHeight(h)
-  f.rowB:SetLabel(RH > 22 and "Rows: big" or "Rows: small")
+  for i = 1, ROWS do local r = f.rows[i]; r:SetHeight(RH); r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -TOP - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -6, 0); r.ico:SetSize(RH > 22 and 24 or 17, RH > 22 and 24 or 17) end
+  f.fullH = TOP + ROWS * RH + 130; f:SetHeight(f.fullH)
 end
 function M.Refresh() list, by = M.Read(); M.errSet = M.ErrorSet(list); M.Paint() end
 function M.Open()
   if not win then
-    local f = W.New({ key = "addons", title = "Addon manager", w = 620, h = 126 + ROWS * RH + 96 })
+    local f = W.New({ key = "addons", title = "Addon manager", w = 650, h = TOP + ROWS * RH + 130 })
     win = f
-    f.filterBtns, f.rows, f.setb = {}, {}, {}
-    local fx = 0
+    f.headTop, f.filterBtns, f.rows, f.setb, f.cols = 0, {}, {}, {}, {}
+    do local need = 650; if (tonumber(f:GetWidth()) or 0) < need then f:SetWidth(need) end end      -- a window saved narrower grows to fit the rows of buttons
+    local b0 = f.body
+    local function btn(label, fn, w, tipT, tip, sel) local b = W.Button(b0, label, fn, w, 20); W.Tip(b, tipT, tip, "ANCHOR_TOP"); return b end
+    -- the filters, each with how many it holds
+    local TIPS = { all = "Every addon.", on = "Addons that are on.", off = "Addons that are off.", pending = "Addons whose on/off will change at the next reload.", lod = "Addons that load only when something asks for them.", outdate = "Made for a different game version. They may still work.", errors = "Addons that raised Lua errors, or that were on but could not load." }
+    local WORD = { lod = "Demand", outdate = "Old" }; local fx = 0
     for i, fl in ipairs(FILTERS) do
-      local w = #fl[2] * 6 + 18
-      local b = W.Button(f.body, fl[2], function() view.filter = fl[1]; view.off = 0; M.Paint() end, w, 20); b.key = fl[1]; f.filterBtns[i] = b; if W.FitButton then W.FitButton(b, w, 30); w = tonumber(b:GetWidth()) or w end; b:SetPoint("TOPLEFT", fx, 0); fx = fx + w + 4
-      W.Tip(b, fl[2], ({ pending = "Addons whose on/off will change at the next reload.", lod = "Addons that load only when something asks for them.", outdate = "Made for a different game version. They may still work.", errors = "Addons that raised Lua errors, or that were on but could not start." })[fl[1]] or "Shows these addons.", "ANCHOR_BOTTOM")
+      local word = WORD[fl[1]] or fl[2]; local w = #word * 6 + 34
+      local b = W.Button(b0, word, function() view.filter = fl[1]; view.off = 0; M.Paint() end, w, 20); b.key, b.word = fl[1], word; b.noIcon = true; b:SetPoint("TOPLEFT", fx, -102); fx = fx + w + 4; f.filterBtns[i] = b
+      W.Tip(b, fl[2], TIPS[fl[1]], "ANCHOR_TOP")
     end
-    do local need = fx + 100 + 20; if (tonumber(f:GetWidth()) or 0) < need then f:SetWidth(need) end end      -- the filter row needs room beside the Sort button (a window saved narrower grows to fit)
-    f.search = CreateFrame("EditBox", nil, f.body, "InputBoxTemplate"); f.search:SetSize(130, 20); f.search:SetAutoFocus(false); f.search:SetPoint("TOPLEFT", 8, -24)
-    f.search:SetScript("OnTextChanged", function(s) view.query = s:GetText() or ""; view.off = 0; M.Paint() end)
-    f.search:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
-    W.Tip(f.search, "Search", "Find an addon by name, title or author.", "ANCHOR_BOTTOM")
-    f.grpB = W.Button(f.body, "Sections: on", function() local v = vstore(); v.group = (v.group == false); view.off = 0; M.Paint() end, 90, 20); f.grpB:SetPoint("LEFT", f.search, "RIGHT", 8, 0)
-    W.Tip(f.grpB, "Sections", "Groups an addon with the others from the same suite (EllesmereUIBags under EllesmereUI). Click a section title to fold it.", "ANCHOR_BOTTOM")
-    f.scopeB = W.Button(f.body, "This char", function() local v = vstore(); v.scope = (v.scope == "all") and "char" or "all"; M.Refresh() end, 92, 20); f.scopeB:SetPoint("TOPRIGHT", 0, -24)
-    W.Tip(f.scopeB, "Scope", "This character: on/off changes apply to the character you are playing. All characters: they apply to every character on the account.", "ANCHOR_BOTTOM")
-    f.rowB = W.Button(f.body, "Rows: small", function() local v = vstore(); v.rows = (v.rows == "big") and "small" or "big"; layoutRows(); M.Paint() end, 84, 20); f.rowB:SetPoint("BOTTOMRIGHT", -342, 56)
-    W.Tip(f.rowB, "Row size", "Small rows fit more addons on the page; big rows are easier to read and click.", "ANCHOR_BOTTOM")
-    f.cpuU = W.Button(f.body, "CPU: %", function() local v = vstore(); v.cpuMs = not v.cpuMs; M.Paint() end, 70, 22); f.cpuU:SetPoint("BOTTOMRIGHT", -428, 56)
-    W.Tip(f.cpuU, "CPU unit", "Show CPU as a share of one frame (%) or in milliseconds per frame. Red: 1 ms or more per frame. Yellow: 0.3 ms or more.", "ANCHOR_TOP")
-    f.foldB = W.Button(f.body, "Fold all", function() local v = vstore(); local any = false; for _, g in ipairs(M.Suites(list, by)) do if not v.fold[g.key] then any = true end end
-      for _, g in ipairs(M.Suites(list, by)) do v.fold[g.key] = any or nil end view.off = 0; M.Paint(); f.foldB:SetLabel(any and "Open all" or "Fold all") end, 70, 20); f.foldB:SetPoint("LEFT", f.grpB, "RIGHT", 4, 0)
-    W.Tip(f.foldB, "Fold all", "Folds every section, or opens them all again.", "ANCHOR_BOTTOM")
-    f.blzB = W.Button(f.body, "Blizzard: hidden", function() local v = vstore(); v.blizz = not v.blizz; view.off = 0; M.Paint() end, 122, 20); f.blzB:SetPoint("LEFT", f.foldB, "RIGHT", 4, 0)
-    W.Tip(f.blzB, "Blizzard addons", "Shows the game's own Blizzard_ addons in the list. Mentor never turns those off.", "ANCHOR_BOTTOM")
+    f.search = CreateFrame("EditBox", nil, b0, "InputBoxTemplate"); f.search:SetSize(116, 20); f.search:SetAutoFocus(false); f.search:SetPoint("TOPRIGHT", -6, -102)
+    f.hint = W.text(f.search, "GameFontDisableSmall", "dim"); f.hint:SetPoint("LEFT", 2, 0); f.hint:SetText("Search")
+    f.search:SetScript("OnTextChanged", function(s2) view.query = s2:GetText() or ""; f.hint:SetShown(view.query == ""); view.off = 0; M.Paint() end)
+    f.search:SetScript("OnEscapePressed", function(s2) s2:ClearFocus() end)
+    W.Tip(f.search, "Search", "Find an addon by name, title or author.", "ANCHOR_TOP")
+    -- how the list looks
+    f.grpB = btn("Sections", function() local v = vstore(); v.group = (v.group == false); view.off = 0; M.Paint() end, 84, "Sections", "Groups an addon with the others from the same suite (EllesmereUIBags under EllesmereUI). Click a section to fold it."); f.grpB:SetPoint("TOPLEFT", 0, -126)
+    f.foldB = btn("Fold", function() local v = vstore(); local any = false; for _, g in ipairs(M.Suites(list, by)) do if not v.fold[g.key] then any = true end end
+      for _, g in ipairs(M.Suites(list, by)) do v.fold[g.key] = any or nil end view.off = 0; M.Paint(); f.foldB:SetLabel(any and "Unfold" or "Fold") end, 64, "Fold", "Folds every section, or opens them all again.")
+    f.blzB = btn("Blizzard", function() local v = vstore(); v.blizz = not v.blizz; view.off = 0; M.Paint() end, 80, "Blizzard addons", "Shows the game's own Blizzard_ addons in the list. Mentor never turns those off."); f.blzB:SetPoint("LEFT", f.grpB, "RIGHT", 4, 0)
+    f.rowB = btn("Big rows", function() local v = vstore(); v.rows = (v.rows == "big") and "small" or "big"; layoutRows(); M.Paint() end, 80, "Big rows", "Small rows fit more addons; big rows are easier to read and click."); f.rowB:SetPoint("LEFT", f.blzB, "RIGHT", 4, 0)
+    f.cpuU = btn("CPU in ms", function() local v = vstore(); v.cpuMs = not v.cpuMs; M.Paint() end, 86, "CPU in ms", "Off: CPU as a share of one frame. On: milliseconds per frame. Red from 1 ms, yellow from 0.3 ms."); f.cpuU:SetPoint("LEFT", f.rowB, "RIGHT", 4, 0)
+    f.scopeB = btn("This char", function() local v = vstore(); v.scope = (v.scope == "all") and "char" or "all"; M.Refresh() end, 88, "Scope", "This character: switches count for the character you are playing. All characters: for every character on the account."); f.scopeB:SetPoint("LEFT", f.cpuU, "RIGHT", 4, 0)
+    f.foldB:SetPoint("LEFT", f.scopeB, "RIGHT", 4, 0)
+    -- the column names sort the list
+    for _, c in ipairs({ { "name", "Addon", 32, 190, "LEFT", "By name, the ones that are on first." }, { "state", "State", 288, 110, "LEFT", "Problems first, then changed, out of date, on and off." }, { "cpu", "CPU", -106, 56, "RIGHT", "The most work per frame first." }, { "mem", "Memory", -42, 62, "RIGHT", "The most memory first. Press Measure to read it." } }) do
+      local h = CreateFrame("Button", nil, b0); h:SetSize(c[4], 18); h:SetPoint(c[5] == "LEFT" and "TOPLEFT" or "TOPRIGHT", c[3], -TOP + 20); h.key, h.word = c[1], c[2]
+      h.t = W.text(h, "GameFontDisableSmall", "dim"); h.t:SetPoint(c[5], 0, 0); h.t:SetJustifyH(c[5]); W.Tip(h, "Sort: " .. c[2], c[6], "ANCHOR_TOP")
+      h:SetScript("OnClick", function() view.sort = c[1]; view.off = 0; if c[1] == "mem" and not M.memo then M.Measure(list) end if c[1] == "cpu" and not M.cpu then M.ReadCPU(list, true) end M.Paint() end)
+      f.cols[#f.cols + 1] = h
+    end
     for i = 1, ROWS do
-      local r = CreateFrame("Button", nil, f.body); r:SetHeight(RH); r:SetPoint("TOPLEFT", 0, -50 - (i - 1) * RH); r:SetPoint("RIGHT", f.body, "RIGHT", -2, 0)
-      r.bg = W.fill(r, "BACKGROUND", { 1, 1, 1 }, 0); r.bg:SetAllPoints()
-      r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, .07)
-      r.box = W.fill(r, "ARTWORK", { 1, 1, 1 }, .18); r.box:SetSize(14, 14); r.box:SetPoint("LEFT", 4, 0)
-      r.chk = r:CreateTexture(nil, "OVERLAY"); r.chk:SetTexture("Interface\\Buttons\\UI-CheckBox-Check"); r.chk:SetSize(20, 20); r.chk:SetPoint("CENTER", r.box, "CENTER", 0, 0)
-      r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.name:SetPoint("LEFT", 26, 0); r.name:SetWidth(210); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
-      r.st = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.st:SetPoint("LEFT", r.name, "RIGHT", 6, 0); r.st:SetWidth(100); r.st:SetJustifyH("LEFT")
-      r.mem = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.mem:SetPoint("RIGHT", -4, 0); r.mem:SetWidth(60); r.mem:SetJustifyH("RIGHT")
-      r.cpu = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.cpu:SetPoint("RIGHT", r.mem, "LEFT", -6, 0); r.cpu:SetWidth(52); r.cpu:SetJustifyH("RIGHT")
-      r:SetScript("OnClick", function(s)
-        if s.h then local v = vstore(); v.fold[s.h.key] = (not v.fold[s.h.key]) or nil; M.Paint()
-        elseif s.e then M.Toggle(by, s.e.name) end
-      end)
-      r:SetScript("OnEnter", function(s)
-        local e = s.e; if not (GameTooltip and e) then return end
-        GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(e.title, 1, .82, 0); GameTooltip:AddLine(e.name .. (e.version and ("   v" .. e.version) or "") .. (e.author and ("   by " .. e.author) or ""), .6, .6, .65)
+      local r = CreateFrame("Button", nil, b0); r:SetHeight(RH); r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+      r.ico = r:CreateTexture(nil, "ARTWORK"); r.ico:SetSize(17, 17)
+      r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.name:SetPoint("LEFT", 32, 0); r.name:SetWidth(238); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+      r.st = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.st:SetPoint("LEFT", 288, 0); r.st:SetWidth(120); r.st:SetJustifyH("LEFT"); r.st:SetWordWrap(false)
+      r.sw = CreateFrame("Button", nil, r); r.sw:SetSize(30, 18); r.sw:SetPoint("RIGHT", -2, 0)
+      r.trk = W.RTex(r.sw, "ARTWORK", nil, "track"); r.trk:SetSize(26, 12); r.trk:SetPoint("CENTER"); r.knob = W.RTex(r.sw, "OVERLAY", nil, "knob"); r.knob:SetSize(9, 9)
+      r.mem = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.mem:SetPoint("RIGHT", -38, 0); r.mem:SetWidth(60); r.mem:SetJustifyH("RIGHT")
+      r.cpu = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); r.cpu:SetPoint("RIGHT", r.mem, "LEFT", -6, 0); r.cpu:SetWidth(56); r.cpu:SetJustifyH("RIGHT")
+      local function click(_, mb)
+        if r.h then if mb == "switch" or mb == "RightButton" then M.ToggleSuite(list, by, r.h.key) else local v = vstore(); v.fold[r.h.key] = (not v.fold[r.h.key]) or nil; M.Paint() end
+        elseif r.e then M.Toggle(by, r.e.name) end
+      end
+      r:SetScript("OnClick", click); r.sw:SetScript("OnClick", function() click(r, "switch") end)
+      local function tip(s2)
+        if not GameTooltip then return end
+        if r.h then GameTooltip:SetOwner(r, "ANCHOR_RIGHT"); GameTooltip:SetText(r.h.label, 1, .82, 0); GameTooltip:AddLine("Click: fold or open.", .4, 1, .4); if r.sw:IsShown() then GameTooltip:AddLine("The switch or right-click: the whole section on or off.", .4, 1, .4, true) end GameTooltip:Show(); return end
+        local e = r.e; if not e then return end
+        GameTooltip:SetOwner(r, "ANCHOR_RIGHT"); GameTooltip:SetText(e.title, 1, .82, 0); GameTooltip:AddLine(e.name .. (e.version and ("   v" .. e.version) or "") .. (e.author and ("   by " .. e.author) or ""), .6, .6, .65)
         if e.notes then GameTooltip:AddLine(e.notes, .85, .85, .85, true) end
         local kn = M.KindNote(e); if kn then GameTooltip:AddLine(kn, 1, .65, .25, true) end
         local ec = M.errSet and M.errSet[e.name]; if ec then GameTooltip:AddLine(("%d Lua error%s from this addon this session."):format(ec, ec == 1 and "" or "s"), 1, .35, .35, true) end
+        local c = M.cpu and M.cpu[e.name]; if c and c.cur then GameTooltip:AddLine(("CPU: now %.2f ms, average %.2f ms, worst frame %.1f ms"):format(c.cur, c.avg or 0, c.peak or 0), .7, .85, 1, true) end
         if #e.deps > 0 then GameTooltip:AddLine("Needs: " .. table.concat(e.deps, ", "), .8, .8, .85, true) end
         if #e.usedBy > 0 then GameTooltip:AddLine("Needed by: " .. table.concat(e.usedBy, ", "), .8, .8, .85, true) end
         GameTooltip:AddLine(e.name == MINE and "This is Mentor itself: it stays on." or "Click: turn on or off (after a reload).", .4, 1, .4); GameTooltip:Show()
-      end)
-      r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+      end
+      local function untip() if GameTooltip then GameTooltip:Hide() end end
+      r:SetScript("OnEnter", tip); r:SetScript("OnLeave", untip); r.sw:SetScript("OnEnter", tip); r.sw:SetScript("OnLeave", untip)
       f.rows[i] = r
     end
-    local by0 = -50 - ROWS * RH - 6
-    f.count = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.count:SetPoint("TOPLEFT", 2, by0)
-    f.status = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.status:SetPoint("TOPLEFT", 2, by0 - 16); f.status:SetWidth(496); f.status:SetJustifyH("LEFT")
-    f.reload = W.Button(f.body, "Reload", function() M.Reload() end, 70, 22); f.reload:SetPoint("BOTTOMRIGHT", 0, 2)
-    W.Tip(f.reload, "Reload", "Reloads the interface so the changes take effect. Never done for you, and not in combat.", "ANCHOR_TOP")
-    f.measure = W.Button(f.body, "Measure memory", function() M.Measure(list); M.Paint() end, 126, 22); f.measure:SetPoint("RIGHT", f.reload, "LEFT", -6, 0)
-    f.cpuB = W.Button(f.body, "Read CPU", function() M.ReadCPU(list); M.Paint() end, 80, 22); f.cpuB:SetPoint("RIGHT", f.measure, "LEFT", -6, 0)
-    W.Tip(f.cpuB, "Read CPU", "Reads each addon's CPU from the game's profiler: the share of one frame, averaged over the last few seconds. Only when you press this, never in combat.", "ANCHOR_TOP")
-    f.sortB = W.Button(f.body, "Sort: name", function(s) local o = { name = "cpu", cpu = "mem", mem = "name" }; view.sort = o[view.sort or "name"]; s:SetLabel("Sort: " .. view.sort); view.off = 0; M.Paint() end, 90, 20); f.sortB:SetPoint("TOPRIGHT", 0, 0)
-    W.Tip(f.sortB, "Sort", "Steps through name (on first), most CPU, most memory. CPU and memory sorts need Read CPU or Measure memory first.", "ANCHOR_BOTTOM")
-    f.repB = W.Button(f.body, "Report", function() M.Report() end, 60, 22); f.repB:SetPoint("BOTTOMRIGHT", -106, 56)
-    W.Tip(f.repB, "Report", "Opens a copyable report: every loaded addon's frame time and memory, what is off or out of date, Lua errors by addon, and how the last switches went.", "ANCHOR_TOP")
-    f.clrB = W.Button(f.body, "Clear errors", function() M.ClearErrors() end, 84, 22); f.clrB:SetPoint("BOTTOMRIGHT", -170, 56)
-    W.Tip(f.clrB, "Clear errors", "Empties the list of Lua errors Mentor has caught this session (the per-addon error counts and the Dev report list start again from zero).", "ANCHOR_TOP")
-    f.fpsB = W.Button(f.body, "FPS history", function() ns.TestWin.Copy(M.HistoryText()) end, 84, 22); f.fpsB:SetPoint("BOTTOMRIGHT", -256, 56)
-    W.Tip(f.fpsB, "FPS history", "Frames per second and latency, sampled every 5 seconds while this window is open.", "ANCHOR_TOP")
-    f.profB = W.Button(f.body, "Sets per spec", function() M.OpenProfiles() end, 100, 22); f.profB:SetPoint("BOTTOMRIGHT", 0, 56)
-    W.Tip(f.profB, "Sets per spec", "Tie a saved set to each spec or to this character, so the right addons come on for the spec you play.", "ANCHOR_TOP")
-    W.Tip(f.measure, "Measure memory", "Reads how much memory each addon uses right now. Only when you press this, never in combat.", "ANCHOR_TOP")
-    f.name = CreateFrame("EditBox", nil, f.body, "InputBoxTemplate"); f.name:SetSize(90, 20); f.name:SetAutoFocus(false); f.name:SetPoint("BOTTOMLEFT", 8, 4)
-    f.name:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
-    f.save = W.Button(f.body, "Save set", function() if M.SaveSet(f.name:GetText(), list) then f.name:SetText(""); M.Paint() end end, 70, 22); f.save:SetPoint("LEFT", f.name, "RIGHT", 8, 0)
-    W.Tip(f.save, "Save set", "Saves the addons that are on right now under the name you typed. Click a set below to apply it; right-click a set to delete it.", "ANCHOR_TOP")
+    f.thumb = W.fill(b0, "OVERLAY", "dim", .8); f.thumb:SetWidth(4); f.thumb:Hide()
+    -- under the list: what just happened, the sets, the tools
+    f.count = b0:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.count:SetPoint("BOTTOMRIGHT", -6, 62)
+    f.status = b0:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.status:SetPoint("BOTTOMLEFT", 2, 62); f.status:SetWidth(540); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(false); f.status:SetText("Click a line to switch it. It takes effect after a reload.")
+    f.name = CreateFrame("EditBox", nil, b0, "InputBoxTemplate"); f.name:SetSize(92, 20); f.name:SetAutoFocus(false); f.name:SetPoint("BOTTOMLEFT", 8, 31)
+    f.nhint = W.text(f.name, "GameFontDisableSmall", "dim"); f.nhint:SetPoint("LEFT", 2, 0); f.nhint:SetText("New set"); f.name:SetScript("OnTextChanged", function(s2) f.nhint:SetShown((s2:GetText() or "") == "") end)
+    f.name:SetScript("OnEscapePressed", function(s2) s2:ClearFocus() end)
+    f.save = btn("Save", function() if M.SaveSet(f.name:GetText(), list) then f.name:SetText(""); M.Paint() end end, 60, "Save set", "Saves the addons that are on right now under the name you typed."); f.save:SetPoint("LEFT", f.name, "RIGHT", 6, 0)
     for i = 1, 6 do
-      local b = W.Button(f.body, "", function(s) M.ApplySet(s.setName, list, by) end, 70, 20); b:SetPoint("BOTTOMLEFT", (i - 1) * 74, 30)
-      b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      b:SetScript("OnClick", function(s, mb) if not s.setName then return end if mb == "RightButton" then M.DeleteSet(s.setName); M.Paint() elseif IsShiftKeyDown and IsShiftKeyDown() then M.SaveSet(s.setName, list); M.Paint() else M.ApplySet(s.setName, list, by) end end)
-      W.Tip(b, "Set", "Click: apply this set (turns those addons on and the rest off). Shift-click: replace it with what is on now. Right-click: delete it.", "ANCHOR_TOP")
+      local b = W.Button(b0, "", nil, 74, 20); b:SetPoint("BOTTOMLEFT", 174 + (i - 1) * 78, 31); b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+      b:SetScript("OnClick", function(s2, mb) if not s2.setName then return end
+        if mb == "RightButton" then if view.del == s2.setName then view.del = nil; M.DeleteSet(s2.setName) else view.del = s2.setName end M.Paint(); return end
+        view.del = nil; if IsShiftKeyDown and IsShiftKeyDown() then M.SaveSet(s2.setName, list); M.Paint() else M.ApplySet(s2.setName, list, by) end end)
+      W.Tip(b, "Set", "Click: apply this set (those addons on, the rest off). Shift-click: replace it with what is on now. Right-click twice: delete it.", "ANCHOR_TOP")
       f.setb[i] = b
     end
+    f.measure = btn("Measure", function() M.Measure(list); M.ReadCPU(list); M.Paint() end, 86, "Measure", "Reads each addon's memory and CPU right now. Only when you press this, never in combat."); f.measure:SetPoint("BOTTOMLEFT", 0, 4)
+    f.profB = btn("Per spec", function() M.OpenProfiles() end, 80, "Sets per spec", "Tie a saved set to each spec or to this character, so the right addons come on for what you play."); f.profB:SetPoint("LEFT", f.measure, "RIGHT", 4, 0)
+    f.fpsB = btn("FPS", function() ns.TestWin.Copy(M.HistoryText()) end, 60, "FPS history", "Frames per second and latency, sampled every 5 seconds while this window is open."); f.fpsB:SetPoint("LEFT", f.profB, "RIGHT", 4, 0)
+    f.repB = btn("Report", function() M.Report() end, 74, "Report", "A copyable report: every loaded addon's frame time and memory, what is off or out of date, Lua errors by addon, and how the last switches went."); f.repB:SetPoint("LEFT", f.fpsB, "RIGHT", 4, 0)
+    f.clrB = btn("Clear errors", function() M.ClearErrors() end, 96, "Clear errors", "Empties the list of Lua errors Mentor has caught this session."); f.clrB:SetPoint("LEFT", f.repB, "RIGHT", 4, 0)
+    f.reload = btn("Reload", function() M.Reload() end, 96, "Reload", "Reloads the interface so the changes take effect. Never done for you, and not in combat."); f.reload:SetPoint("BOTTOMRIGHT", -6, 4)
+    f.undo = btn("Undo", function() M.Undo(list) end, 64, "Undo", "Puts every switch back to what is running now."); f.undo:SetPoint("RIGHT", f.reload, "LEFT", -4, 0); f.undo:Hide()
     f:EnableMouseWheel(true); f:SetScript("OnMouseWheel", function(_, d) view.off = math.max(0, view.off - d * 3); M.Paint() end)
   end
-  layoutRows(); win:Show(); M.Refresh()
+  layoutRows(); win:Show(); M.Refresh(); M.ReadCPU(list, true); M.Paint()      -- CPU is a cheap read, so it is there at once (not in a fight); memory waits for Measure
   sample()
   if not M.sampling then   -- a chain of one-shot timers that ends by itself when the window is closed
     M.sampling = true
@@ -646,4 +691,4 @@ function M.Status() return ("addons %d, enable-state call %s, on %d, need a relo
 S.Define("addons", {
   { key = "autoApply", default = false, kind = "check", label = "Match set", tip = "Apply the matching set at login and on spec change. Off by default. On: Mentor switches your addons to the set tied to your spec (Sets per spec) at login and when you change spec. You still press Reload, and nothing happens in a fight. Takes effect from the next login.", tab = "Sets" }, { key = "warn", default = true, kind = "check", label = "Addon warning", tip = "Warn before turning off an addon others need. Asks for a second click and names the addons that need it, because turning it off turns them off too.", tab = "Addons" } })
 ns.Mark("Helpers/AddonMgr")
-AzerothMentor5NS.disk = "5.0.832"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.833"      -- the version of these files (Core/Lazy.lua: Disk)

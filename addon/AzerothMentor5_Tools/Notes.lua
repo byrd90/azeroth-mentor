@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.833", lines = { { "f", "Addon manager rebuilt: banner, a picture and a switch for each addon, sort by clicking a column, whole sections on or off, Undo, and one Measure button. Combat: click a fight to see your spells and the group's damage. Combat: new Spells tab. Compare also does healing, damage taken and interrupts. Fights are named after the boss when the game tells. Fixed: Improve watched none of your spells, so no fight was ever scored. Improve works out how long your damage-over-time spells were up when the game hides them." } } },
   { v = "5.0.832", lines = { { "f", "Fixed: every letter you opened left a window of its own in the saved settings, so the letter window forgot its place and the Windows list filled up with mail. Leftovers are cleared the next time you open your mail. Fishing key window: text no longer cut off. Addon sets per spec: new look." } } },
   { v = "5.0.831", lines = { { "f", "New looks: Mail (each letter in the colour of what it is, gold shines), Bank, What's training, Mail usual, Pet feed macro. Fixed: the pet feed window is as tall as your foods." } } },
   { v = "5.0.830", lines = { { "f", "New looks: My reminders, Profiles, Bag review, Make room, Saved list, Key picture, Fishing guide, Reminders, Saved reports. Fixed: the Bag review list was empty. Fixed: the mail Saved list only reached the first nine items; it now scrolls and is grouped by character. My reminders shows how many you have." } } },
@@ -3552,4 +3553,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.832"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.833"      -- the version of these files (Core/Lazy.lua: Disk)
