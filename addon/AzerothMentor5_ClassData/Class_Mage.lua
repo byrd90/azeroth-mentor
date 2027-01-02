@@ -79,15 +79,16 @@ Core.RegisterClass("MAGE", {
   },
   statsCare = { Intellect = true, Spirit = true, Stamina = true },
   statNotes = {
-    Intellect = "Your biggest stat: more mana and spell crit.",
+    Intellect = "Mana and a little spell crit (60 points for 1%). Arcane wants it as much as Spell power; Fire and Frost want Spell power first.",
     Spirit = "Mana back faster between fights (less drinking). Good while leveling.",
     Stamina = "Still matters: more health means one more Frostbolt before you're in danger.",
   },
   statPriority = {
-    "Leveling: Intellect, Stamina, Spirit - and a better wand.",
-    "Dungeons/raids: Spell Power (+spell damage), Hit (so spells stop missing bosses), Crit, Intellect.",
-    "Hit = your spells stop missing. Crit = sometimes double damage (Fire loves crit).",
-    "Cloth only. Ignore Strength and Agility gear.",
+    "Spell power first, for every tree. While leveling also a better wand, Intellect and Stamina.",
+    "At 60: Hit, Crit, Haste.",
+    "Arcane only: Intellect is worth as much as Spell power, and Spirit helps.",
+    "Fire: Crit most. Frost: Hit and Spell power.",
+    "Cloth only. Strength and Agility do nothing for you.",
   },
   talents = {
     { name = "Arcane", talents = {

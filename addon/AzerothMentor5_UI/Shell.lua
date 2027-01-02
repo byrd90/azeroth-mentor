@@ -1157,7 +1157,7 @@ end
 -- A stat your class gets no use from (Gear's stat weights say so) is shown in red with "wrong stat".
 local doll_tip
 local STATWORD = { { "strength", "STR" }, { "agility", "AGI" }, { "stamina", "STA" }, { "intellect", "INT" }, { "spirit", "SPI" }, { "ranged attack power", "RAP" }, { "attack power", "AP" },
-  { "healing", "HEAL" }, { "spell power", "SP" }, { "spell damage", "SP" }, { "spell crit", "SCRIT" }, { "critical", "CRIT" }, { "defense", "DEF" }, { "dodge", "DODGE" }, { "parry", "PARRY" },
+  { "healing", "HEAL" }, { "spell power", "SP" }, { "spell damage", "SP" }, { "spell crit", "SCRIT" }, { "critical", "CRIT" }, { "haste", "HASTE" }, { "expertise", "EXP" }, { " hit", "HIT" }, { "defense", "DEF" }, { "dodge", "DODGE" }, { "parry", "PARRY" },
   { "mana per", "MP5" }, { "mana regen", "MP5" }, { "armor", "ARMOR" }, { "health", "HP" } }
 local function wrongStat(text, w)
   if type(text) ~= "string" or type(w) ~= "table" then return false end

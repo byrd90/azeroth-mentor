@@ -75,13 +75,14 @@ Core.RegisterClass("HUNTER", {
   statNotes = {
     Agility = "Your biggest stat: more damage with your bow or gun, more crits and more dodge.",
     Stamina = "More health. Good while leveling alone.",
-    Intellect = "More mana for your shots and Mend Pet.",
+    Intellect = "Mana for your shots and Mend Pet, and with Careful Aim also attack power.",
   },
   statPriority = {
-    "Leveling: Agility, Stamina, a little Intellect - and the best bow or gun you can get.",
-    "Dungeons/raids: Agility, Hit (so shots stop missing bosses), Crit, Attack Power.",
-    "Your ranged weapon matters most. Melee weapons only give stats.",
-    "You can wear leather, and mail from level 40.",
+    "A better bow or gun first, then Agility.",
+    "Intellect is worth more than in Classic: a talent turns it into attack power.",
+    "At 60: Hit, Crit, Agility, Haste.",
+    "Melee weapons only give stats, unless you play Survival in melee.",
+    "Armor: leather, and mail from level 40.",
   },
   talents = {
     { name = "Beast Mastery", talents = {

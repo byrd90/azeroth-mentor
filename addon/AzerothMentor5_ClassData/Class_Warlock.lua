@@ -87,13 +87,14 @@ Core.RegisterClass("WARLOCK", {
   statsCare = { Stamina = true, Intellect = true },
   statNotes = {
     Stamina = "Warlocks love Stamina: more health means more Life Taps and a safer drain-tank.",
-    Intellect = "Bigger mana pool and a little spell crit.",
+    Intellect = "A bigger mana pool and a little spell crit. About a third of Spell power.",
     Spirit = "Weak for Warlocks. Life Tap gets stronger with Spirit.",
   },
   statPriority = {
-    "Leveling: Stamina, Intellect, +Shadow damage - and a better wand.",
-    "Dungeons: +Spell damage/+Shadow damage, Stamina, Intellect, hit.",
-    "Cloth only. Ignore Strength and Agility gear.",
+    "Spell power or Shadow damage first. Fire damage too for Destruction and Demonology.",
+    "Then Stamina (Life Tap turns it into mana), Intellect, and a better wand while leveling.",
+    "At 60: Crit, Hit, Haste.",
+    "Cloth only. Strength and Agility do nothing for you.",
   },
   talents = {
     { name = "Affliction", talents = {

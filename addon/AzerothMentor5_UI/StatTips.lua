@@ -1,5 +1,5 @@
 -- UI/StatTips: the tooltip of each number on Me > Equipment (Health, Mana, Strength ... Armor, Item level): what you have and where it comes from, what the stat does,
--- what it is worth to your class, and which worn items give it. Numbers per point are the Classic values; Forever may change some of them.
+-- what it is worth to your class, and which worn items give it. Checked for Forever in 5.0.834.
 local ns = AzerothMentor5NS
 local A = ns.Api
 local T = {}
@@ -15,16 +15,20 @@ local function hasMana() local pt = tonumber((A.Safe(_G.UnitPowerType, "player")
 
 local DESC = {
   Strength = function(k)
-    local ap = (k == "WARRIOR" or k == "PALADIN" or k == "SHAMAN") and 2 or 1
-    return ("Melee attack power: %d per point%s. Also raises how much a shield blocks (1 per 20 points)."):format(ap, k == "DRUID" and " (in Bear or Cat form)" or "")
+    local ap = (k == "WARRIOR" or k == "PALADIN" or k == "SHAMAN" or k == "DRUID") and 2 or 1
+    return ("Melee attack power: %d per point%s. Also raises how much a shield blocks (1 per 20 points)."):format(ap, k == "DRUID" and " (Bear and Cat)" or "")
   end,
   Agility = function(k)
-    local ap = (k == "ROGUE" or k == "HUNTER") and "Attack power: 1 per point (ranged too for Hunters). " or "No attack power for your class. "
-    return ap .. "For every class: 2 armor per point, plus crit chance and dodge chance."
+    local per = k == "HUNTER" and 53 or k == "ROGUE" and 29 or 20
+    local ap = k == "HUNTER" and "Attack power: 1 per point, ranged 2. " or k == "ROGUE" and "Attack power: 1 per point. " or k == "DRUID" and "Attack power: 1 per point in Cat Form. " or "No melee attack power for your class. "
+    return ap .. ("About %d points give 1%% crit. Also 2 armor per point, and dodge."):format(per)
   end,
   Stamina = function() return "Health: 10 per point (the first 20 points of your base stamina count 1 each)." end,
   Intellect = function(k)
-    if hasMana() then return "Mana: 15 per point (the first 20 count 1), plus spell crit chance. Casters and healers want this most." end
+    if hasMana() then
+      local more = k == "SHAMAN" and " Enhancement: a talent turns it into attack power." or k == "PALADIN" and " Retribution: a talent turns part of it into spell damage." or k == "HUNTER" and " Marksmanship: a talent turns it into attack power." or k == "MAGE" and " Arcane wants it most: it feeds Arcane Blast." or ""
+      return "Mana: 15 per point (the first 20 count 1). About 60 points give 1% spell crit. Healers want it most." .. more
+    end
     return "Your class uses no mana, so intellect does almost nothing for you."
   end,
   Spirit = function() return "Health and mana regeneration while out of combat and during the five-second rule. Casters and healers value it most; melee classes barely." end,
@@ -117,7 +121,6 @@ function T.Lines(name)
       for i = 1, math.min(#src, 5) do add(("  %s: %s +%d"):format(src[i][1], src[i][2], src[i][3]), .85, .9, .85) end
     elseif not pending then add("No worn item gives it directly.", .6, .6, .65) end
   end
-  add("Per-point values are the Classic ones. Forever may change some.", .55, .55, .6)
   return L
 end
 function T.Show(owner, name)

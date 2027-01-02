@@ -64,10 +64,10 @@ Core.RegisterClass("ROGUE", {
     Stamina = "More health. Always welcome.",
   },
   statPriority = {
-    "Leveling: Agility, Stamina, Strength. Use fast weapons in your off hand and slower in your main hand for Ambush and Backstab (dagger).",
-    "Dungeons: Agility, then hit rating, then Strength.",
-    "Armor: leather. Ignore Intellect and Spirit.",
-    "Poisons use a weapon charge, so carry a stack in your bags.",
+    "Weapon damage first, then Agility, attack power and Strength.",
+    "Slow weapon in the main hand, fast one in the off hand. Daggers for Backstab and Ambush.",
+    "At 60: Crit, Hit and Expertise, then Agility.",
+    "Armor: leather. Intellect and Spirit do nothing for you.",
   },
   talents = {
     { name = "Assassination", talents = {

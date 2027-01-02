@@ -8,8 +8,14 @@ local D = ns.Data
 -- ---------- reading an item's stats from its tooltip ----------
 local STATNAME = { strength = "STR", agility = "AGI", stamina = "STA", intellect = "INT", spirit = "SPI" }
 local SCHOOL = { fire = "SPF", frost = "SPFR", shadow = "SPS", arcane = "SPA", nature = "SPN", holy = "SPH", magical = "SP" }
--- rating based clients (Burning Crusade style) say "rating"; Classic Era and Forever say percent. Rough level 60 conversions to percent:
-local RATING = { crit = 14, hit = 10, spellcrit = 14, spellhit = 12.6, dodge = 12, parry = 15, block = 5, defense = 1.5 }
+-- Forever gives ratings, the same at every level: this many for 1 percent (defense: for 1 skill point)
+local RATING = { crit = 14, hit = 10, spellcrit = 14, spellhit = 10, haste = 10, exp = 10, dodge = 12, parry = 15, block = 5, defense = 1.5 }
+-- 5.0.834: "+14 Critical Strike", "+5 Hit", "+20 Haste", "+10 Expertise", "+12 Dodge": how Forever writes them on an item. None of these lines were read before, so the stats counted for nothing.
+local SEC = { ["critical strike"] = { "CRIT", "crit" }, ["crit"] = { "CRIT", "crit" }, ["critical hit"] = { "CRIT", "crit" }, ["hit"] = { "HIT", "hit" }, ["haste"] = { "HASTE", "haste" }, ["expertise"] = { "EXP", "exp" },
+  ["dodge"] = { "DODGE", "dodge" }, ["parry"] = { "PARRY", "parry" }, ["block"] = { "BLOCK", "block" }, ["shield block"] = { "BLOCK", "block" }, ["defense"] = { "DEF", "defense" },
+  ["spell critical strike"] = { "SCRIT", "spellcrit" }, ["spell hit"] = { "SHIT", "spellhit" }, ["spell haste"] = { "HASTE", "haste" } }
+-- the same stats as the game's own item data names them, for a wording no pattern knows
+local MODKEY = { CRIT = { "ITEM_MOD_CRIT_RATING", "crit" }, HIT = { "ITEM_MOD_HIT_RATING", "hit" }, HASTE = { "ITEM_MOD_HASTE_RATING", "haste" }, EXP = { "ITEM_MOD_EXPERTISE_RATING", "exp" }, DODGE = { "ITEM_MOD_DODGE_RATING", "dodge" }, PARRY = { "ITEM_MOD_PARRY_RATING", "parry" } }
 local function isRed(r, g, b) return r and g and b and r > .85 and g < .3 and b < .3 end
 
 local function add(t, k, n) n = tonumber(n); if n and n ~= 0 then t[k] = (t[k] or 0) + n end end
@@ -56,6 +62,13 @@ function G.ParseLines(lines, equipLoc)
         n = t:match("^%+(%d+) all resistances$"); if n then add(st, "RES", n * 5); handled = true end
         if not handled then n = t:match("^%+(%d+) %a+ resistance$"); if n then add(st, "RES", n); handled = true end end
         if not handled then n = t:match("^%+(%d+) attack power$"); if n then add(st, "AP", n); handled = true end end
+        if not handled then      -- a stat by its name, with or without the word rating, as points or as percent
+          local v3, pc, nm = t:match("^%+(%d+%.?%d*)(%%?) (%a[%a ]*)$"); nm = nm and nm:gsub(" rating$", ""):gsub(" chance$", ""); local e3 = nm and SEC[nm]
+          if e3 and not (nm == "defense" and not t:find("rating", 1, true)) then add(st, e3[1], pc == "%" and v3 or v3 / RATING[e3[2]]); handled = true
+          elseif nm == "spell power" and pc == "" then add(st, "SP", v3); add(st, "HEAL", v3); handled = true
+          elseif nm == "ranged attack power" and pc == "" then add(st, "RAP", v3); handled = true
+          elseif nm == "block value" and pc == "" then add(st, "BLOCKVAL", v3); handled = true end
+        end
         if not handled then n = t:match("^%+(%d+) spell damage$"); if n then add(st, "SP", n); handled = true end end
         if not handled then n = t:match("^%+(%d+) healing spells$") or t:match("^%+(%d+) healing$"); if n then add(st, "HEAL", n); handled = true end end
         if not handled then n = t:match("^%+(%d+) mana per 5 sec"); if n then add(st, "MP5", n); handled = true end end
@@ -77,6 +90,10 @@ function G.ParseLines(lines, equipLoc)
               local sc; sc, m = e:match("increases damage done by (%a+) spells and effects by up to (%d+)")
               if sc and SCHOOL[sc] then add(st, SCHOOL[sc], m); handled = true end
             end
+            if not handled then local kd, pv = e:match("chance to get a (critical strike) with all spells and attacks by (%d+%.?%d*)%%"); if not kd then kd, pv = e:match("chance to (hit) with all spells and attacks by (%d+%.?%d*)%%") end
+              if kd then add(st, SEC[kd][1], pv); handled = true end end
+            if not handled then local nm, v4 = e:match("^%a+ y?o?u?r? ?(%a[%a ]-) rating by (%d+)"); local e4 = nm and SEC[nm]; if e4 then add(st, e4[1], v4 / RATING[e4[2]]); handled = true end end
+            if not handled then m = e:match("increases your attack speed by (%d+)%%") or e:match("increases your casting speed by (%d+)%%") or e:match("attack and casting speed by (%d+)%%"); if m then add(st, "HASTE", m); handled = true end end
             if not handled then m = e:match("restores (%d+) mana per 5 sec"); if m then add(st, "MP5", m); handled = true end end
             if not handled then m = e:match("restores (%d+) health per 5 sec"); if m then add(st, "HP", m); handled = true end end
             if not handled then m = e:match("critical strike with spells by (%d+%.?%d*)%%"); if m then add(st, "SCRIT", m); handled = true end end
@@ -160,6 +177,14 @@ function G.Read(link)
     return nil, "pending"
   end
   local st, info = G.ParseLines(lines, loc)
+  do      -- what no line gave: ask the item's own data
+    local f = (_G.C_Item and _G.C_Item.GetItemStats) or _G.GetItemStats; local d = f and ns.Api.Safe(f, h)
+    if type(d) == "table" then
+      for k, e in pairs(MODKEY) do
+        if st[k] == nil and not (k == "CRIT" and st.SCRIT) and not (k == "HIT" and st.SHIT) then local v = tonumber(d[e[1] .. "_SHORT"]) or tonumber(d[e[1]]); if v and v > 0 then st[k] = v / RATING[e[2]] end end
+      end
+    end
+  end
   -- weapons: damage per second can also be missing for ranged/caster items; that is fine, it just scores 0
   cache[h] = { stats = st, info = info }
   return st, info
@@ -191,8 +216,13 @@ function G.MyTrees()
   if total < 1 then return nil end
   return pts, bi
 end
-function G.TalentGoal(class, bi)
+-- 5.0.834: trees whose damage wants other stats than the class default. A Balance druid was given a cat's values, an Elemental shaman Enhancement's, a Fire or Arcane mage Frost's
+local TREE_SET = { DRUID = { "DPS", "SOLO" }, SHAMAN = { "DPS", "SOLO" }, MAGE = { "ARCANE", "DPS", "SOLO" }, WARRIOR = { "SOLO", "DPS" }, WARLOCK = { "SOLO", "DPS", "DPS" }, PRIEST = { [3] = "DPS" } }
+local FROM = { WARRIOR = 40, PRIEST = 50, WARLOCK = 40 }      -- and from which level it is worth the difference
+function G.TalentGoal(class, bi, level)
   local t = G.TREE_ROLE[class or ""]; local r = t and bi and t[bi]
+  local own = r == "DPS" and TREE_SET[class] and TREE_SET[class][bi]
+  if own then return (tonumber(level) or tonumber(ns.State.Player().level) or 60) >= (FROM[class] or 10) and own or nil end
   if r == "DPS" then return nil end   -- damage trees keep the class default (Solo while levelling); only Tank and Heal trees change the job
   return r
 end
@@ -209,6 +239,7 @@ function G.Goal(class)
   local g = db()
   local def = D and rawget(D, "classes") and D.classes[class]
   local pick = ns.Settings.Get("gear", "goal")
+  if pick == "DPS" and (class == "DRUID" or class == "SHAMAN") and ns.State.Player().classKey == class and myTalentGoal(class) == "SOLO" then return "SOLO" end      -- "Damage" for a cat or an Enhancement shaman: their own set, not the caster's
   if pick and pick ~= "auto" then return pick end
   if g and g.goal[class] then return g.goal[class] end
   if ns.State.Player().classKey == class then local t = myTalentGoal(class); if t then return t end end   -- your own talents pick your job
@@ -217,15 +248,15 @@ end
 -- play styles: multipliers on the stat values. Balanced changes nothing.
 G.STYLES = {
   safe = { STA = 1.6, ARMOR = 1.6, DEF = 1.4, DODGE = 1.3, PARRY = 1.3, BLOCK = 1.3, HP = 1.6 },
-  burst = { CRIT = 1.4, SCRIT = 1.4, HIT = 1.1, SHIT = 1.1, AP = 1.15, RAP = 1.15, FAP = 1.15, SP = 1.15, SPF = 1.15, SPFR = 1.15, SPS = 1.15, SPA = 1.15, SPN = 1.15, SPH = 1.15, DPS = 1.15, RDPS = 1.15, STA = .7, ARMOR = .7 },
+  burst = { CRIT = 1.4, SCRIT = 1.4, HASTE = 1.2, HIT = 1.1, SHIT = 1.1, AP = 1.15, RAP = 1.15, FAP = 1.15, SP = 1.15, SPF = 1.15, SPFR = 1.15, SPS = 1.15, SPA = 1.15, SPN = 1.15, SPH = 1.15, DPS = 1.15, RDPS = 1.15, STA = .7, ARMOR = .7 },
   endure = { MP5 = 2.0, SPI = 1.6, INT = 1.2, MANA = 1.5, STA = 1.1 },
 }
 -- the active weights: { stat = value }, plus the class and goal they belong to
-function G.Weights(class, goalArg)
+function G.Weights(class, goalArg, level)      -- level: whose gear it is (yours when left out)
   local P = ns.State.Player()
   class = class or P.classKey
   local goal = goalArg or G.Goal(class)
-  local base = D and D.WeightsFor and D.WeightsFor(class, goal)
+  local base = D and D.WeightsFor and D.WeightsFor(class, goal, level or P.level)
   if type(base) ~= "table" then return nil, class, goal end
   local w = {}; for k, v in pairs(base) do w[k] = v end
   -- Armor is a real (small) gain for every class. Without this a cloak with only armor scored 0 for casters and was never an upgrade,
@@ -246,11 +277,12 @@ function G.Score(stats, w)
 end
 
 -- 5.0.829 is this item made for this class at all? Every class gives armor a tiny value, so a cloth belt with only spell power and intellect "beat" a Rogue's belt by its armor ("+26% better stats").
--- REF: what a point of a stat is worth to the class it is made for. An item fits when this class gets at least a fifth of that out of it. Stamina, armor and weapon damage fit everybody and do not count either way.
-local REF = { STR = 1, AGI = 1, AP = .5, RAP = .5, FAP = .5, CRIT = 2.2, HIT = 2.5, INT = .5, SPI = .4, SP = 1, SPF = 1, SPFR = 1, SPS = 1, SPA = 1, SPN = 1, SPH = 1, HEAL = .6, MP5 = 1, SCRIT = 1.2, SHIT = 2.2, MANA = .02,
+-- REF: what a point of a stat is worth to the class it is made for. An item fits when this class gets at least a fifth of that out of it. Stamina, armor, weapon damage and (5.0.834) Crit, Hit and Haste, which serve weapons and spells alike, fit everybody and do not count either way.
+local REF = { STR = 1, AGI = 1, AP = .5, RAP = .5, FAP = .5, EXP = 2, INT = .5, SPI = .4, SP = 1, SPF = 1, SPFR = 1, SPS = 1, SPA = 1, SPN = 1, SPH = 1, HEAL = .6, MP5 = 1, SCRIT = 1.2, SHIT = 2.2, MANA = .02,
   DEF = 1.5, DODGE = 2, PARRY = 2, BLOCK = 1.5, BLOCKVAL = .25 }
 function G.Fits(stats, w)
   if not stats or not w then return true end
+  if (stats.DPS and (w.DPS or 0) >= 1.5) or (stats.RDPS and (w.RDPS or 0) >= 1.5) then return true end      -- 5.0.834: a weapon is for whoever hits with it, whatever else is on it
   local all, mine = 0, 0
   for k, v in pairs(stats) do local r = REF[k]; if r and type(v) == "number" and v > 0 then all = all + v * r; mine = mine + v * math.min(w[k] or 0, r * 2) end end
   return all <= 0 or mine >= all * .2
@@ -506,7 +538,20 @@ end
 
 -- ---------- 5.0 additions: reason line, colour, tooltip provider, the upgrades window ----------
 local STATNAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "armor", AP = "attack power", RAP = "ranged attack power", SP = "spell power", HEAL = "healing",
-  CRIT = "crit", HIT = "hit", SCRIT = "spell crit", SHIT = "spell hit", MP5 = "mana per 5", DEF = "defense", DODGE = "dodge", PARRY = "parry", BLOCK = "block", DPS = "weapon damage", RDPS = "ranged damage", HP = "health" }
+  CRIT = "crit", HIT = "hit", SCRIT = "spell crit", SHIT = "spell hit", HASTE = "haste", EXP = "expertise", FAP = "feral attack power", MP5 = "mana per 5", DEF = "defense", DODGE = "dodge", PARRY = "parry", BLOCK = "block", DPS = "weapon damage", RDPS = "ranged damage", HP = "health" }
+-- what each stat is worth to you right now, for the Stats page: { name, value, per } biggest first. Ratings are shown for the points that make 1 percent.
+function G.Worth()
+  local w, class, goal = G.Weights(); if not w then return nil end
+  local RP = { CRIT = "crit", HIT = "hit", HASTE = "haste", EXP = "exp", DODGE = "dodge", PARRY = "parry" }
+  local out = {}
+  for _, k in ipairs({ "STR", "AGI", "INT", "SPI", "STA", "AP", "RAP", "SP", "HEAL", "MP5", "CRIT", "HIT", "HASTE", "EXP", "DEF", "DODGE", "PARRY", "DPS", "RDPS" }) do
+    local v = tonumber(w[k]) or 0
+    if RP[k] then v = v / RATING[RP[k]] * 10 elseif k == "DPS" or k == "RDPS" then v = v else v = v * 10 end      -- ten points of everything, one of weapon damage
+    if v >= .6 and not (k == "AP" and class == "HUNTER") then out[#out + 1] = { STATNAMES[k]:gsub("^%l", string.upper), v, (k == "DPS" or k == "RDPS") and 1 or 10 } end
+  end
+  table.sort(out, function(a, b) return a[2] > b[2] end)
+  return out, class, goal
+end
 -- the three stats that moved the score most, as text: "+6 Agility, +2 crit, -4 Stamina"
 function G.Why(link, c)
   local st = G.Read(link); local w = G.Weights(); if type(st) ~= "table" or not w then return nil end

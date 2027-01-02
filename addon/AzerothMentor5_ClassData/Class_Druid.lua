@@ -65,17 +65,18 @@ Core.RegisterClass("DRUID", {
   },
   statsCare = { Strength = true, Agility = true, Intellect = true, Stamina = true, Spirit = true },
   statNotes = {
-    Strength = "Attack Power in Cat and Bear Form.",
-    Agility = "Crit and dodge. Good in Cat and Bear Form.",
-    Intellect = "More mana and spell crit. Good for casters and healers.",
+    Strength = "2 Attack Power a point in Cat and Bear Form.",
+    Agility = "Crit and dodge, and Attack Power in Cat Form. About as good as Strength.",
+    Intellect = "Mana and spell crit. Strong for healing, small for Balance.",
     Stamina = "More health. Always welcome, best for Bear Form.",
     Spirit = "Faster mana return and a good stat for healers.",
   },
   statPriority = {
-    "Leveling: Stamina, Strength and Agility for Cat/Bear, Intellect for caster form.",
-    "Tanking: Stamina, Armor, Agility (dodge), Strength.",
-    "Healing: +Healing, Intellect, Spirit, Mana per 5 seconds.",
-    "Armor: leather. Ignore plate and mail.",
+    "Cat: Strength and Agility, and the weapon counts: its damage per second adds to your form.",
+    "Bear: Stamina, Armor, Dodge, Agility, Strength, and the weapon too.",
+    "Balance: Spell power, Hit, Crit, Haste. Intellect is small.",
+    "Healing: Mana per 5, Spirit, Intellect, +Healing.",
+    "Armor: leather. A polearm, staff or big mace with the highest damage per second is best for Cat and Bear.",
   },
   talents = {
     { name = "Balance", talents = {

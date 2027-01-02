@@ -61,17 +61,17 @@ Core.RegisterClass("SHAMAN", {
   },
   statsCare = { Intellect = true, Stamina = true, Strength = true, Agility = true, Spirit = true },
   statNotes = {
-    Intellect = "More mana and spell crit. Main stat for Elemental and Restoration.",
+    Intellect = "Mana and spell crit: a top stat for healing. Enhancement: Mental Dexterity turns it into attack power. Small for Elemental.",
     Stamina = "More health. Always welcome.",
-    Strength = "Attack Power with weapons. Good for Enhancement.",
+    Strength = "2 Attack Power a point. The best stat for Enhancement.",
     Agility = "Crit and dodge. Helps Enhancement.",
     Spirit = "Faster mana return. Good for healers.",
   },
   statPriority = {
-    "Leveling (Enhancement): Strength, Stamina, Agility.",
-    "Healing: +Healing, Intellect, Mana per 5 seconds.",
-    "Damage (Elemental): +Spell damage, Intellect, Stamina.",
-    "Armor: leather until 40, then mail.",
+    "Enhancement: a slow weapon, Strength, then Spell power and Intellect (a talent turns it into attack power).",
+    "Elemental: Spell power, Hit, Crit, Haste. Intellect is small.",
+    "Healing: Mana per 5, Intellect, Crit, +Healing.",
+    "Armor: leather, and mail from level 40.",
   },
   talents = {
     { name = "Elemental", talents = {

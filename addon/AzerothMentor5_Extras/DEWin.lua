@@ -35,7 +35,7 @@ function DW.List()
 end
 
 -- one word for what the item is good for (its strongest stat for your class), and the upgrade % when it beats what you wear
-local WORD = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor", AP = "Power", RAP = "Power", SP = "Spellpower", HEAL = "Healing", CRIT = "Crit", HIT = "Hit", SCRIT = "Crit", SHIT = "Hit", MP5 = "Mana", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block", DPS = "Damage", RDPS = "Damage", HP = "Health" }
+local WORD = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor", AP = "Power", RAP = "Power", SP = "Spellpower", HEAL = "Healing", CRIT = "Crit", HIT = "Hit", SCRIT = "Crit", SHIT = "Hit", HASTE = "Haste", EXP = "Expertise", MP5 = "Mana", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block", DPS = "Damage", RDPS = "Damage", HP = "Health" }
 local function extras(it)
   local G = ns.Gear; if not (G and G.Read and G.Weights and G.Compare) then return end
   local ok, st = pcall(G.Read, it.link); if not ok or type(st) ~= "table" then return end

@@ -85,10 +85,10 @@ Core.RegisterClass("PRIEST", {
     Stamina = "Health. Very valuable while leveling and soloing; Power Word: Fortitude adds lots of it.",
   },
   statPriority = {
-    "Leveling: Spirit, Stamina, Intellect - and a better wand (ranged slot) is the biggest upgrade of all.",
-    "Healing in dungeons: +Healing, Intellect, Spirit, Stamina. 'Mana per 5 sec' (mp5) is great because it works while casting.",
-    "Shadow: +Shadow/Spell Damage, Intellect, Stamina, Spirit.",
-    "Cloth only. Ignore Strength and Agility gear.",
+    "Leveling: a better wand, then Spell power, Spirit, Intellect and Stamina.",
+    "Healing: Mana per 5, Intellect and Spirit keep you casting; then +Healing and Crit.",
+    "Shadow at 60: Hit, Crit, Spell power, Haste. Intellect is small.",
+    "Cloth only. Strength and Agility do nothing for you.",
   },
   talents = {
     { name = "Discipline", talents = {

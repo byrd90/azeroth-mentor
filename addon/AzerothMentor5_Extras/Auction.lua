@@ -65,7 +65,7 @@ local function effectOf(link)
   effects[id] = res
   return res
 end
-local STATNAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor", AP = "Attack power", RAP = "Ranged attack power", SP = "Spell power", HEAL = "Healing", CRIT = "Crit", HIT = "Hit", SCRIT = "Spell crit", SHIT = "Spell hit", MP5 = "Mana per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block", DPS = "Weapon damage", RDPS = "Ranged damage", HP = "Health" }
+local STATNAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor", AP = "Attack power", RAP = "Ranged attack power", SP = "Spell power", HEAL = "Healing", CRIT = "Crit", HIT = "Hit", SCRIT = "Spell crit", SHIT = "Spell hit", HASTE = "Haste", EXP = "Expertise", MP5 = "Mana per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block", DPS = "Weapon damage", RDPS = "Ranged damage", HP = "Health" }
 -- every stat that changes against what you wear: tip lines, green for more and red for less
 local function statLines(link, c)
   local G = ns.Gear; if not (G and G.Read) then return {} end

@@ -34,7 +34,7 @@ function A.Record()
   local trees, topGoal
   do local pts, bi
     if ns.Gear and ns.Gear.MyTrees then pts, bi = ns.Gear.MyTrees() end
-    if pts then trees = pts; topGoal = ns.Gear.TalentGoal(p.classKey, bi) end end
+    if pts then trees = pts; topGoal = ns.Gear.TalentGoal(p.classKey, bi, p.level) end end
   store()[me] = { roles = old and old.roles, trees = trees or (old and old.trees), autoGoal = topGoal or (old and old.autoGoal), worn = worn, trades = trades, bagSize = bagSize, name = p.name, classKey = p.classKey, class = p.class, level = p.level, gear = gear, seen = (_G.time and _G.time()) or 0 }
 end
 ns.State.OnChange("bags", "alts", function() ns.Ev.Coalesce("altsrec", 4, A.Record) end)
@@ -110,7 +110,7 @@ local GOALS = { DPS = "Damage", TANK = "Tank", HEAL = "Heal", SOLO = "Solo" }
 A.GOALS = GOALS
 function A.Goals(r)
   local out = {}
-  if type(r.roles) == "table" then for _, k in ipairs({ "DPS", "TANK", "HEAL", "SOLO" }) do if r.roles[k] then out[#out + 1] = k end end end
+  if type(r.roles) == "table" then for _, k in ipairs({ "DPS", "TANK", "HEAL", "SOLO" }) do if r.roles[k] then out[#out + 1] = (k == "DPS" and r.autoGoal == "SOLO") and "SOLO" or k end end end
   if #out == 0 and r.autoGoal then out[1] = r.autoGoal end
   if #out == 0 then out[1] = false end   -- false = the class default
   return out
@@ -125,7 +125,7 @@ function A.Upgrades(link)
     if g ~= me and type(r) == "table" and type(r.worn) == "table" and r.classKey and r.name then
       local lv = tonumber(r.level) or 1
       if PG.CanUse(r.classKey, classID, sub, lv) == true and (tonumber(req) or 0) <= lv then
-        local rec = recOf(g, r)
+        local rec = recOf(g, r); rec.level = lv
         if provenSkill(rec, classID, sub) then
           local better, note, unitL
           for _, goal in ipairs(A.Goals(r)) do
@@ -135,7 +135,7 @@ function A.Upgrades(link)
           end
           local who = ns.Api.ClassText(("%s (%s %d)"):format(r.name, CLS[r.classKey] or r.classKey, lv), r.classKey)
           if better == "empty" then ups[#ups + 1] = who .. ": empty slot"
-          elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. better .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") end
+          elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. ((unitL == "%" and better > 300) and "300" or better) .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") end
         end
       end
     end
@@ -170,7 +170,7 @@ function A.UpgradeMap()
             if tg ~= hg and tg ~= me and type(r) == "table" and type(r.worn) == "table" and r.classKey and r.name then
               local lv = tonumber(r.level) or 1
               if PG.CanUse(r.classKey, classID, sub, lv) == true and (tonumber(req) or 0) <= lv then
-                local rec = recOf(tg, r)
+                local rec = recOf(tg, r); rec.level = lv
                 if provenSkill(rec, classID, sub) then
                   local better, note, unitL
                   for _, goal in ipairs(A.Goals(r)) do

@@ -84,16 +84,22 @@ end
 -- better ("empty" | a number | nil), known, note, unit ("%" = better stats, nil = item levels)
 -- what a member does in the group: a healer's and a tank's gear is not a damage dealer's. A druid with a rage bar is a bear (remembered: between pulls he may be in another shape). nil = not known
 local bears = {}
-function PG.GoalOf(unit, cls)
+function PG.GoalOf(unit, cls, rec)
   local role = clean(A.Safe(_G.UnitGroupRolesAssigned, unit)); local goal = role == "TANK" and "TANK" or role == "HEALER" and "HEAL" or nil
   if cls == "DRUID" then local g = guidOf(unit); if g and A.Num(A.Safe(_G.UnitPowerType, unit)) == 1 then bears[g] = true end if g and bears[g] and goal ~= "HEAL" then goal = "TANK" end end
   local W = ns.Data and ns.Data.WEIGHTS and ns.Data.WEIGHTS[cls or ""]
+  -- 5.0.834: no role set: a druid, shaman or priest in caster or healer gear is judged as one, by what they wear
+  if not goal and rec and rec.links and (cls == "DRUID" or cls == "SHAMAN" or cls == "PALADIN" or cls == "PRIEST") and ns.Gear and ns.Gear.Read then
+    local hit, cast, heal = 0, 0, 0
+    for _, l in pairs(rec.links) do local st = l and ns.Gear.Read(l); if type(st) == "table" then hit = hit + (st.STR or 0) + (st.AGI or 0) + (st.AP or 0) * .5; cast = cast + (st.INT or 0) + (st.SP or 0); heal = heal + math.max(0, (st.HEAL or 0) - (st.SP or 0)) end end
+    if cls == "PRIEST" or cast + heal > hit * 1.4 then goal = heal > cast * .5 and "HEAL" or (cls == "DRUID" or cls == "SHAMAN") and "DPS" or nil end
+  end
   return goal and W and W[goal] and goal or "SOLO"
 end
 function PG.Compare(unit, equipLoc, ilvl, link)
   local guid = guidOf(unit); local rec = guid and PG.cache[guid]
   local _, cls = A.Safe(_G.UnitClass, unit)
-  cls = clean(cls); return PG.CompareRec(rec, cls, equipLoc, ilvl, link, type(cls) == "string" and PG.GoalOf(unit, cls) or nil)      -- 5.0.829: their own job, not the one you picked for yourself
+  cls = clean(cls); rec.level = A.Num(A.Safe(_G.UnitLevel, unit)) or rec.level; return PG.CompareRec(rec, cls, equipLoc, ilvl, link, type(cls) == "string" and PG.GoalOf(unit, cls, rec) or nil)      -- 5.0.829: their own job, not the one you picked for yourself
 end
 PG.CanUse, PG.SLOTS = classCanUse, SLOTS
 -- the same comparison for a saved record (a group member's inspect, or another of your characters' worn gear): rec = { slots = { [slot] = item level or 0 }, links, twoHand }
@@ -109,7 +115,7 @@ function PG.CompareRec(rec, cls, equipLoc, ilvl, link, goal)
   local w, nscore
   if link and ns.Gear and ns.Gear.Weights and ns.Gear.Read and ns.Gear.Score then
     if type(cls) == "string" then
-      w = ns.Gear.Weights(cls, goal)
+      w = ns.Gear.Weights(cls, goal, rec.level)
       local st = w and ns.Gear.Read(link)
       if st and ns.Gear.Fits and not ns.Gear.Fits(st, w) then return nil, true end      -- 5.0.829: made for another class
       if st then nscore = ns.Gear.Score(st, w) end
@@ -179,7 +185,7 @@ function PG.Upgrades(link)
         local who = nm .. " (" .. cls:sub(1, 1) .. cls:sub(2):lower() .. ")"
         local skillNote = proven and "" or " (if they learned the weapon)"
         if better == "empty" then ups[#ups + 1] = who .. ": empty slot" .. skillNote; keys[#ups] = proven and 1000 or 500
-        elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. better .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") .. skillNote; keys[#ups] = ((unitL == "%") and better or (better * 0.5)) * (proven and 1 or .5) end
+        elseif type(better) == "number" then ups[#ups + 1] = who .. ": +" .. ((unitL == "%" and better > 300) and "300" or better) .. (unitL == "%" and "% better stats" or " item levels") .. (note and (" (" .. note .. ")") or "") .. skillNote; keys[#ups] = ((unitL == "%") and better or (better * 0.5)) * (proven and 1 or .5) end
       end
     end
   end

@@ -270,6 +270,14 @@ end
 local function statText()
   local d = def(); if not d then return "No class guide for your class." end
   local L = {}; put(L, "Priority", d.statPriority)
+  do      -- 5.0.834: the values Mentor scores your gear with, for your job and level
+    ns.Load("items"); local okW, list, _, goal = pcall(function() if ns.Gear and ns.Gear.Worth then return ns.Gear.Worth() end end)
+    if okW and type(list) == "table" and #list > 0 then
+      local o = {}; for i, e in ipairs(list) do if i <= 12 then o[#o + 1] = ("|cffffe9a0%d %s|r: %.1f"):format(e[3], e[1], e[2]) end end
+      o[#o + 1] = "|cff9aa0aePoints each gives an item, for you at your level. Crit, hit and haste grow in worth up to 60.|r"
+      put(L, "Worth now (" .. (({ SOLO = "solo", DPS = "damage", TANK = "tank", HEAL = "healing", SURV = "survival", ARCANE = "arcane" })[goal or ""] or "you") .. ")", o)
+    end
+  end
   local ks, o = {}, {}; for k in pairs(d.statNotes or {}) do ks[#ks + 1] = k end table.sort(ks); for _, k in ipairs(ks) do o[#o + 1] = "|cffffe9a0" .. k .. "|r: " .. tostring(d.statNotes[k]) end
   put(L, "Stats", o); return table.concat(L, "\n")
 end

@@ -66,14 +66,15 @@ Core.RegisterClass("WARRIOR", {
   statsCare = { Strength = true, Agility = true, Stamina = true },
   statNotes = {
     Strength = "More Strength means more Attack Power and more block value. The main stat for most warriors.",
-    Agility = "Critical strikes and dodge. Good for Fury.",
+    Agility = "Critical strikes (20 points for 1%) and dodge. Close to Strength at 60, much less while you level.",
     Stamina = "Health. The most valuable stat for a tank.",
   },
   statPriority = {
-    "Leveling: a big weapon, then Strength, Stamina, Agility. Armor from mail later (level 40) and plate (level 40 with training).",
-    "Tanking: Stamina, Armor, Defense, Dodge, Parry, Block value.",
-    "Damage: Hit (so you stop missing), Strength, Agility (crit), Attack Power.",
-    "Armor: cloth, leather, mail, then plate at 40. Ignore Intellect and Spirit.",
+    "A big, slow weapon first: its damage per second beats any other stat.",
+    "Then Strength, Agility, Stamina. Crit and hit are worth more the closer you get to 60.",
+    "At 60: Hit until your attacks stop missing, Crit, Strength, Expertise, Haste.",
+    "Tank: Stamina, Armor, Dodge, Parry, Defense, then Strength and Hit for threat.",
+    "Armor: mail, and plate from level 40. Intellect and Spirit do nothing for you.",
   },
   talents = {
     { name = "Arms", talents = {

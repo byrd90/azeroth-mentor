@@ -67,14 +67,15 @@ Core.RegisterClass("PALADIN", {
   statsCare = { Strength = true, Intellect = true, Stamina = true },
   statNotes = {
     Strength = "Attack Power for Retribution, and block value for Protection.",
-    Intellect = "More mana and spell crit. Needed for healing and for Seal of Command.",
+    Intellect = "Mana and spell crit: the best stat for healing. Retribution: a talent turns part of it into spell damage.",
     Stamina = "Health. A tank's best stat.",
   },
   statPriority = {
-    "Leveling: a slow two-handed weapon, Strength, Stamina, Intellect.",
-    "Healing: +Healing, Intellect, Mana per 5 seconds, Spirit.",
-    "Tanking: Stamina, Armor, Defense, Block value, Strength.",
-    "Armor: plate from level 40 (mail before). Ignore Agility on plate pieces.",
+    "Retribution: a slow two-hander, Strength, then Spell power (it lifts every Holy hit) and Intellect.",
+    "At 60 add Hit, Crit and Haste.",
+    "Healing: Intellect, Mana per 5, Crit (it gives mana back), +Healing. Spirit last.",
+    "Tank: Stamina, Armor, Dodge, Parry, Defense, and Spell power for threat.",
+    "Armor: mail, and plate from level 40. A cloth or leather piece with spell power can still be right.",
   },
   talents = {
     { name = "Holy", talents = {
