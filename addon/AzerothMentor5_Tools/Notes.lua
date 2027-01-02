@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.853", lines = { { "f", "Maps: quests that are ready to turn in and quest goals now show on the flight map and on the main map. Flight map: a filter button in the corner picks what it shows, also trainers, inns, banks, repair and more" } } },
   { v = "5.0.852", lines = { { "f", "Flight path card: stays away when you already have the path, also when the flight master stands just outside its zone (Chillwind Camp)" } } },
   { v = "5.0.851", lines = { { "f", "Flight map: your turn-ins, quest goals and new quests as icons on the flight master's map, and a list beside it of where to fly for them. Click a line to fly there" } } },
   { v = "5.0.850", lines = { { "f", "Nameplates: a search over every setting, and fonts, sizes and colors for every text, pets, totems, single creatures, mana, threat, focus, reach and the game's own options. Quest items: hold Shift to see who takes the quest and where. Mail: letters to your other characters use first and last name, and a click on an Alts item puts it in the letter" } } },
@@ -3572,4 +3573,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.852"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.853"      -- the version of these files (Core/Lazy.lua: Disk)

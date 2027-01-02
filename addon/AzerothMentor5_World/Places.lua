@@ -649,7 +649,19 @@ local function bitOn(mask, n) return math.floor(mask / 2 ^ (n - 1)) % 2 == 1 end
 function QM.Done(id) local C = _G.C_QuestLog; if C and C.IsQuestFlaggedCompleted then return A.Yes(C.IsQuestFlaggedCompleted, id) end return A.Yes(_G.IsQuestFlaggedCompleted, id) end
 -- your quest log: { [questID] = { name =, done = } }
 function QM.Log()
-  local o = {}; if not _G.GetQuestLogTitle then return o end
+  local o = {}; local QL = _G.C_QuestLog
+  if QL and QL.GetInfo and QL.GetNumQuestLogEntries then      -- 5.0.853: Forever's own way. Only the old one was asked, which this game does not have: the log always looked empty, so no turn-in and no goal ever showed
+    for i = 1, num(A.Safe(QL.GetNumQuestLogEntries)) or 0 do
+      local e = A.Safe(QL.GetInfo, i); local id = type(e) == "table" and not e.isHeader and num(e.questID)
+      if id and id > 0 then
+        local done = QL.IsComplete and A.Yes(QL.IsComplete, id) or QL.ReadyForTurnIn and A.Yes(QL.ReadyForTurnIn, id) or false; local failed = QL.IsFailed and A.Yes(QL.IsFailed, id)
+        if not done and QL.GetQuestObjectives then local l = A.Safe(QL.GetQuestObjectives, id); done = type(l) == "table" and #l == 0 end      -- nothing to do but to bring the news
+        o[id] = { name = A.Str(e.title), lvl = num(e.level), done = done and not failed or false, idx = i }
+      end
+    end
+    return o
+  end
+  if not _G.GetQuestLogTitle then return o end
   for i = 1, num(A.Safe(_G.GetNumQuestLogEntries)) or 0 do
     local ok, title, level, _, hdr, _, done, _, qid = pcall(_G.GetQuestLogTitle, i)
     if ok and not hdr and num(qid) and qid > 0 then
@@ -801,6 +813,7 @@ function QM.Lines(p, L)      -- the tooltip: the quests behind one icon
   end end end
   if n > lim then L[#L + 1] = { ("and %d more (hold Shift)"):format(n - lim), .6, .6, .65 } end
 end
+QM.GoalLeft = goalLeft
 -- Mentor writes down where a quest ends when the lists do not know it (many of Forever's own quests)
 function QM.Learn()
   local id = num(A.Safe(_G.GetQuestID)); if not id or id <= 0 then return end
@@ -1392,9 +1405,16 @@ function FM.Collect()
       local l = L[id]; local i, a, b, who
       for k in (q and q.to or ""):gmatch("[co]%d+") do local i2, a2, b2 = world(k); if i2 and not i then i, a, b, who = i2, a2, b2, nameOf(k) elseif not i2 and not who then who = nameOf(k) end end
       if not i and l and l.m then i, a, b = worldOf(l.m, l.x, l.y); who = l.n end
+      if not i then      -- nobody knows: the game's own pointer for it
+        local C = _G.C_QuestLog; local m, x, y; if C and C.GetNextWaypoint then m, x, y = A.Safe(C.GetNextWaypoint, id) end
+        if num(m) and num(x) and num(y) and x > 0 and y > 0 then i, a, b = worldOf(m, x * 100, y * 100) end
+      end
       out[#out + 1] = { kind = "qdone", id = id, name = nm, who = who, inst = i, n = a, w = b, lvl = e.lvl or q and q.lvl }
     elseif q then
-      for k in q.goals:gmatch("[co]%d+") do local i, a, b = world(k); if i then out[#out + 1] = { kind = "qgoal", id = id, name = nm, who = nameOf(k), inst = i, n = a, w = b, lvl = e.lvl or q.lvl }; break end end
+      for g1 in q.goals:gmatch("[^;]+") do      -- one mark for each goal that is still open
+        local item, l = g1:match("^i(%d+)=(.+)$"); local inf = item and A.ItemInfo(tonumber(item)); local what; if item then what = inf and inf.name else what = nameOf(g1) end
+        if QM.GoalLeft(id, what) then for k in (l or g1):gmatch("[co]%d+") do local i, a, b = world(k); if i then out[#out + 1] = { kind = "qgoal", id = id, name = nm, who = (item and what and what .. ", " or "") .. (nameOf(k) or ""), inst = i, n = a, w = b, lvl = e.lvl or q.lvl }; break end end end
+      end
     end
   end
   return out, log
@@ -1427,7 +1447,7 @@ local function pin(i)
   f.t = f:CreateTexture(nil, "ARTWORK"); f.t:SetPoint("CENTER"); f.n = f:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); f.n:SetPoint("BOTTOMRIGHT", 5, -3)
   f:SetScript("OnEnter", function(s)
     local GT = _G.GameTooltip; if not GT then return end
-    local k = KIND[s.kind]; GT:SetOwner(s, "ANCHOR_RIGHT"); GT:SetText(s.kind == "qdone" and "Turn in here" or s.kind == "qgoal" and "Quest goal" or "New quests", k[3][1], k[3][2], k[3][3])
+    local k = KIND[s.kind]; GT:SetOwner(s, "ANCHOR_RIGHT"); GT:SetText(s.kind == "qdone" and "Turn in here" or s.kind == "qgoal" and "Quest goal" or s.kind == "qnew" and "New quests" or k[2], k[3][1], k[3][2], k[3][3])
     for j, p in ipairs(s.list) do if j > 9 then GT:AddLine("and " .. (#s.list - 9) .. " more", .6, .6, .65); break end GT:AddLine(levelText(p.lvl) .. p.name .. (p.who and "  |cff9aa0b0" .. p.who .. "|r" or ""), 1, 1, 1) end
     if s.node then GT:AddLine(s.node.kind == "CURRENT" and ("You are at the closest flight point, about %d yards away."):format(s.yards) or ("Closest: %s, then about %d yards. Click to fly."):format(town(s.node), s.yards), .5, .9, .55, true) end
     GT:Show()
@@ -1437,7 +1457,21 @@ local function pin(i)
   return f
 end
 function FM.Fly(n) if not n or n.kind ~= "REACHABLE" or not n.i or A.InCombat() then return end if _G.GameTooltip then _G.GameTooltip:Hide() end if _G.TakeTaxiNode then pcall(_G.TakeTaxiNode, n.i) end end
-local function wanted(k) return fg(k == "qdone" and "fm_done" or k == "qgoal" and "fm_goal" or "fm_new") ~= false end
+local KEY = { qdone = "fm_done", qgoal = "fm_goal", qnew = "fm_new" }
+local function wanted(k) return fg(KEY[k] or "fm_k_" .. k) ~= false end
+-- the places the filter can add, as on the main map: { key, name }
+FM.PLACES = { "trainer", "prof", "inn", "bank", "auction", "repair", "supply", "stable", "battle" }
+for _, k in ipairs(FM.PLACES) do local b = byKind[k]; KIND[k] = { b[3], b[2], b[4] } end
+local function places(kind, st)      -- the people of one kind on this continent, your side and what you can use
+  local out, side, cls = {}, mySide(), myClass(); local need = kind == "prof" and P.NeededProfs() or nil
+  for _, r in ipairs(PD.WORLD_SPOTS and PD.WORLD_SPOTS[kind] or {}) do
+    local s = r[6] == "A" and "A" or r[6] == "H" and "H" or (PD.WORLD_SIDE or {})[r[6]]
+    if r[1] == st.fit.inst and not (s and side and s ~= side) and not (kind == "trainer" and r[7] ~= cls) and not (need and not need[r[7]]) then
+      local x, y = st.fit.ax * r[3] + st.fit.bx, st.fit.ay * r[2] + st.fit.by; if x > 0 and x < 1 and y > 0 and y < 1 then out[#out + 1] = { kind = kind, name = r[4], who = r[5] ~= "" and r[5] or nil, x = x, y = y, extra = r[7] ~= "" and r[7] or nil } end
+    end
+  end
+  return out
+end
 local state
 function FM.Draw()
   local st = state; local b, f, k = board(); if not (st and b) then return end
@@ -1451,9 +1485,13 @@ function FM.Draw()
       if g2 then g2.list[#g2.list + 1] = p else groups[#groups + 1] = { kind = kind, x = p.x, y = p.y, list = { p } } end
     end end end end
   end
+  if fg("fm_pins") ~= false and st.fit then for _, kind in ipairs(FM.PLACES) do if fg("fm_k_" .. kind) == true and not (kind == "stable" and myClass() ~= "HUNTER") then
+    local reach = size * 1.3; for _, p in ipairs(places(kind, st)) do local g2; for _, q in ipairs(groups) do if q.kind == kind and math.abs(q.x - p.x) * w < reach and math.abs(q.y - p.y) * h < reach then g2 = q break end end
+      if g2 then g2.list[#g2.list + 1] = p else groups[#groups + 1] = { kind = kind, x = p.x, y = p.y, list = { p } } end end
+  end end end
   local put = {}; for _, n in ipairs(st.nodes) do put[#put + 1] = { n.x * w, n.y * h, 9 * k } end      -- never on top of a flight point, nor of each other
   for i, q in ipairs(groups) do
-    local s = pin(i); local sz = q.kind == "qnew" and size * .82 or size; local x, y = q.x * w, q.y * h
+    local s = pin(i); local sz = q.kind == "qdone" and size * 1.3 or KEY[q.kind] and q.kind ~= "qnew" and size or size * .82; local x, y = q.x * w, q.y * h
     for turn = 0, 11 do
       local a, r = turn * 2.4, turn == 0 and 0 or sz * (.75 + turn * .09); local px, py = x + math.cos(a) * r, y + math.sin(a) * r; local free = true
       for _, o in ipairs(put) do if (o[1] - px) ^ 2 + (o[2] - py) ^ 2 < (o[3] + sz * .48) ^ 2 then free = false break end end
@@ -1461,10 +1499,49 @@ function FM.Draw()
     end
     put[#put + 1] = { x, y, sz * .48 }
     s.kind, s.list = q.kind, q.list; s.node, s.yards = near(st, q); s.yards = math.floor((s.yards or 0) / 10 + .5) * 10
-    s:SetSize(sz, sz); s:ClearAllPoints(); s:SetPoint("CENTER", host, "BOTTOMLEFT", x, y); local c = KIND[q.kind]; s.ring:SetVertexColor(c[3][1], c[3][2], c[3][3], 1); s.t:SetTexture(c[1]); s.t:SetSize(sz * .72, sz * .72); s.n:SetText(#q.list > 1 and #q.list or ""); s.n:SetTextColor(1, 1, 1); s:SetAlpha(q.kind == "qnew" and .9 or 1); s:SetFrameLevel((num(host:GetFrameLevel()) or 1) + (q.kind == "qdone" and 3 or q.kind == "qgoal" and 2 or 1)); s:Show()
+    s:SetSize(sz, sz); s:ClearAllPoints(); s:SetPoint("CENTER", host, "BOTTOMLEFT", x, y); local c = KIND[q.kind]; s.ring:SetVertexColor(c[3][1], c[3][2], c[3][3], 1); if KEY[q.kind] then s.t:SetTexture(c[1]); s.t:SetTexCoord(0, 1, 0, 1) else local tx, tc = MI.Picture(q.kind, #q.list == 1 and q.list[1].extra or nil); s.t:SetTexture(tx); s.t:SetTexCoord(tc[1], tc[2], tc[3], tc[4]) end s.t:SetSize(sz * .72, sz * .72); s.n:SetText(#q.list > 1 and #q.list or ""); s.n:SetTextColor(1, 1, 1); s:SetAlpha(q.kind == "qnew" and .9 or 1); s:SetFrameLevel((num(host:GetFrameLevel()) or 1) + (q.kind == "qdone" and 3 or q.kind == "qgoal" and 2 or 1)); s:Show()
   end
   for i = #groups + 1, #pins do pins[i]:Hide() end
-  FM.List()
+  FM.Filter(k); FM.List()
+end
+-- ---------- the filter: a round button in the corner, like the one on the main map ----------
+local btn, menu
+function FM.Filter(k)
+  if not btn then
+    btn = newPin(host, false); btn.disc:SetPoint("TOPLEFT", 2, -2); btn.disc:SetPoint("BOTTOMRIGHT", -2, 2); btn.ring:SetVertexColor(ns.Theme.C("accent")); btn.t:SetTexture(I .. "INV_Misc_Map_01"); btn.t:SetTexCoord(.08, .92, .08, .92); btn.t:SetSize(21, 21); if btn.mask then btn.t:AddMaskTexture(btn.mask) end
+    if btn.SetMouseClickEnabled then pcall(btn.SetMouseClickEnabled, btn, true) end btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    btn:SetScript("OnEnter", function(s) local t = _G.GameTooltip; if not t then return end t:SetOwner(s, "ANCHOR_RIGHT"); t:SetText("Filter"); t:AddLine("Pick what the flight map shows.", 1, 1, 1, true); t:AddLine("Right-click: settings", .7, .7, .75); t:Show() end); btn:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+    btn:SetScript("OnClick", function(_, b) if b == "RightButton" then ns.Shell.OpenSetting("mapicons", "fm_on") else FM.Menu() end end)
+  end
+  btn:SetParent(host); btn:SetSize(28, 28); btn:SetScale(k or 1); btn:ClearAllPoints(); btn:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 10, 10); btn:SetFrameLevel((num(host:GetFrameLevel()) or 1) + 20); btn:Show()
+  if menu and menu:IsShown() then FM.Menu(true) end
+end
+local function counts(kind) if not state then return 0 end if KEY[kind] then local n, seen = 0, {}; for _, p in ipairs(state.all) do if p.kind == kind and p.x and not seen[p.id] then seen[p.id] = true; n = n + 1 end end return n end return state.fit and #places(kind, state) or 0 end
+function FM.Menu(keep)
+  if not btn then return end
+  if not menu then
+    menu = CreateFrame("Frame", nil, host); menu:EnableMouse(true); menu:Hide(); menu.rows = {}; menu.bg = W.RTex(menu, "BACKGROUND", nil, "card"); menu.bg:SetAllPoints(); menu.bg:SetColorTexture(.07, .07, .10, 1)
+    menu.title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal"); menu.title:SetPoint("TOPLEFT", 10, -8); menu.title:SetText("Filter")
+    menu.set = W.Button(menu, "Settings", function() ns.Shell.OpenSetting("mapicons", "fm_on") end, 70, 18); menu.set:SetPoint("TOPRIGHT", -8, -6)
+  elseif menu:IsShown() and not keep then menu:Hide(); return end
+  menu:SetParent(host); menu:SetScale(btn:GetScale() or 1); menu:ClearAllPoints(); menu:SetPoint("BOTTOMLEFT", btn, "TOPLEFT", 0, 6); menu:SetFrameLevel((num(btn:GetFrameLevel()) or 1) + 4)
+  local l = { { "qdone", "Turn-ins" }, { "qgoal", "Goals" }, { "qnew", "New quests" }, { "low", "Low quests" } }; for _, k in ipairs(FM.PLACES) do if k ~= "stable" or myClass() == "HUNTER" then l[#l + 1] = { k, KIND[k][2] } end end l[#l + 1] = { "list", "Flights list" }
+  for i, e in ipairs(l) do
+    local b = menu.rows[i]
+    if not b then
+      b = CreateFrame("Button", nil, menu); b:SetSize(146, 24); menu.rows[i] = b; b.ring = b:CreateTexture(nil, "BACKGROUND"); b.ring:SetTexture(DISC); b.ring:SetSize(20, 20); b.ring:SetPoint("LEFT"); b.disc = b:CreateTexture(nil, "BORDER"); b.disc:SetTexture(DISC); b.disc:SetVertexColor(.07, .07, .10); b.disc:SetSize(17, 17); b.disc:SetPoint("CENTER", b.ring)
+      b.t = b:CreateTexture(nil, "ARTWORK"); b.t:SetSize(14, 14); b.t:SetPoint("CENTER", b.ring); b.fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.fs:SetPoint("LEFT", 26, 0); b.fs:SetPoint("RIGHT"); b.fs:SetJustifyH("LEFT")
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, .07)
+      b:SetScript("OnClick", function(s) S.Set("mapicons", s.key, fg(s.key) ~= true); FM.Menu(true) end)
+      b:SetScript("OnEnter", function(s) local t = _G.GameTooltip; if not t then return end t:SetOwner(s, "ANCHOR_RIGHT"); t:SetText(s.nm); t:AddLine(s.key == "qlow" and "New quests far below your level, here and on the main map." or fg(s.key) == true and "On. Click to hide." or "Off. Click to show.", 1, 1, 1, true); t:Show() end); b:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+    end
+    b.nm, b.key = e[2], KEY[e[1]] or e[1] == "low" and "qlow" or e[1] == "list" and "fm_list" or "fm_k_" .. e[1]; local on = fg(b.key) == true; local kd = KIND[e[1]]; local c = kd and kd[3] or { .6, .62, .7 }
+    if kd and not KEY[e[1]] then local tx, tc = MI.Picture(e[1]); b.t:SetTexture(tx); b.t:SetTexCoord(tc[1], tc[2], tc[3], tc[4]) else b.t:SetTexture(kd and kd[1] or e[1] == "low" and KIND.qnew[1] or I .. "Ability_Mount_Gryphon_01"); if e[1] == "list" then b.t:SetTexCoord(.08, .92, .08, .92) else b.t:SetTexCoord(0, 1, 0, 1) end end
+    b.t:SetDesaturated(e[1] == "low"); b.ring:SetVertexColor(c[1], c[2], c[3]); for _, x in ipairs({ b.ring, b.disc, b.t }) do x:SetAlpha(on and 1 or .35) end
+    local n = on and (kd and counts(e[1]) or nil); b.fs:SetText(e[2] .. (n and "  |cff8d92a0" .. n .. "|r" or "")); b.fs:SetTextColor(ns.Theme.C(on and "text" or "dim")); b:ClearAllPoints(); b:SetPoint("TOPLEFT", 10 + ((i - 1) % 2) * 150, -32 - math.floor((i - 1) / 2) * 26); b:Show()
+  end
+  for i = #l + 1, #menu.rows do menu.rows[i]:Hide() end
+  menu:SetSize(316, 40 + math.ceil(#l / 2) * 26); menu:Show()
 end
 -- ---------- where to fly ----------
 local tab = "all"
@@ -1523,7 +1600,7 @@ function FM.Open()
     end)
   end
 end
-function FM.Close() job = job + 1; state = nil; if host then host:Hide() end if win then win:Hide() end end
+function FM.Close() job = job + 1; state = nil; if menu then menu:Hide() end if host then host:Hide() end if win then win:Hide() end end
 function FM.State() return state end
 function FM.Report()
   local L = { "Flight map check" }; local b, f = board(); L[#L + 1] = ("map open: %s (%s) | data in memory %s"):format(tostring(b ~= nil), b and f == _G.FlightMapFrame and "FlightMapFrame" or b and "TaxiFrame" or "-", tostring(ns.FDB.Have("qx", "qpos", "npc")))
@@ -1542,9 +1619,18 @@ S.Define("mapicons", {
   { key = "fm_done", default = true, kind = "check", label = "Turn-ins", tip = "Finished quests, where they are handed in.", tab = "Flight" },
   { key = "fm_goal", default = true, kind = "check", label = "Goals", tip = "Where the quests in your log are done.", tab = "Flight" },
   { key = "fm_new", default = true, kind = "check", label = "New quests", tip = "Quests you can take now.", tab = "Flight" },
+  { key = "fm_k_trainer", default = false, kind = "check", label = "Class trainer", tip = "Your class trainers on the flight map.", tab = "Flight" },
+  { key = "fm_k_prof", default = false, kind = "check", label = "Professions", tip = "Trainers of the professions you have on the flight map.", tab = "Flight" },
+  { key = "fm_k_inn", default = false, kind = "check", label = "Inn", tip = "Inns on the flight map.", tab = "Flight" },
+  { key = "fm_k_bank", default = false, kind = "check", label = "Bank", tip = "Banks on the flight map.", tab = "Flight" },
+  { key = "fm_k_auction", default = false, kind = "check", label = "Auction House", tip = "Auctioneers on the flight map.", tab = "Flight" },
+  { key = "fm_k_repair", default = false, kind = "check", label = "Repair", tip = "Who repairs, on the flight map.", tab = "Flight" },
+  { key = "fm_k_supply", default = false, kind = "check", label = "Supplies", tip = "Who sells supplies, on the flight map.", tab = "Flight" },
+  { key = "fm_k_stable", default = false, kind = "check", class = "HUNTER", label = "Stable master", tip = "Stable masters on the flight map.", tab = "Flight" },
+  { key = "fm_k_battle", default = false, kind = "check", label = "Battlemaster", tip = "Battlemasters on the flight map.", tab = "Flight" },
   { key = "fm_size", default = 18, kind = "slider", min = 10, max = 34, step = 1, label = "Flight icon size", tip = "How big the icons are on the flight map.", tab = "Flight" },
 })
-S.OnChange("mapicons", "flightmap", function(k) if k == nil or tostring(k):find("^fm_") then if fg("fm_on") == false then FM.Close() elseif board() then FM.Open() end end end)
+S.OnChange("mapicons", "flightmap", function(k) if k == nil or tostring(k):find("^fm_") or k == "qlow" then if fg("fm_on") == false then FM.Close() elseif board() then FM.Open() end end end)
 ns.Ev.Login("flightmap", function()
   ns.Ev.On("TAXIMAP_OPENED", "flightmap", function() ns.Sched.After(.05, FM.Open) end); ns.Ev.On("TAXIMAP_CLOSED", "flightmap", FM.Close)
 end)
