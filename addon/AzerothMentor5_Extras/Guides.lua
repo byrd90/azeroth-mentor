@@ -55,7 +55,6 @@ function G.Items()
         for _, m in ipairs(D.PATH_MILES or {}) do if m[1] >= st[1] and m[1] <= st[2] then ls[#ls + 1] = "Level " .. m[1] .. ": " .. m[2] end end
         out[#out + 1] = { title = "Levels " .. st[1] .. " to " .. st[2], tag = here and "You are here" or (P.level > st[2] and "Done" or nil), body = ls, here = here }
       end
-      out[#out + 1] = { note = "Forever milestones use community guide notes. Check the details in your game." }
     elseif sub == "quests" then
       local nd = ns.NextData
       local list = nd and nd.CLASS_QUESTS and P.tok and nd.CLASS_QUESTS[P.tok]

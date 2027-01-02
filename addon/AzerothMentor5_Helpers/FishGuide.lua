@@ -132,7 +132,7 @@ local function lines()
   text(G.TRAINERS[faction()] or (G.TRAINERS.Alliance .. "\n" .. G.TRAINERS.Horde))
   head("Good to know")
   for _, t in ipairs(G.FACTS) do text("- " .. t) end
-  text("Sources: warcraft.wiki.gg (Forever fishing techniques) and wow-professions.com (Forever fishing guide). Written before launch; not every number is checked in the live game.", true)
+  text("Sources: warcraft.wiki.gg (Forever fishing techniques) and wow-professions.com (Forever fishing guide).", true)
   return out
 end
 function G.Open()

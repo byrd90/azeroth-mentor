@@ -1,7 +1,7 @@
 -- DemonPick (Warlock): which demon to have out, from your group and the dungeon you are in. Every demon starts with a base score for what it does; the group (is there a tank, a healer,
 -- crowd control, a Priest's Stamina buff, another Warlock's Imp) and the dungeon (casters, undead, humanoids, fire) add or take away points, each with a reason in plain words.
 -- The best one you know is the pick; the others get their strongest reason. Advice only: nothing is summoned for you. Read from the group when the card is built, nothing runs between events.
--- The dungeon notes are Mentor's own advice for the Classic dungeons (not verified in game); a dungeon not listed just uses the group.
+-- The dungeon notes are Mentor's own advice per dungeon; a dungeon not listed just uses the group.
 local ns = AzerothMentor5NS
 local DP = {}
 ns.DemonPick = DP
@@ -11,16 +11,16 @@ local function known(name) return name and A.SpellName(name) ~= nil end
 
 -- what each demon brings, in a few words (shown for the ones that lose)
 DP.BASE = {
-  Felguard = { 3.5, "hits hard and holds enemies (Demonology)" },
   Voidwalker = { 3, "holds enemies for you (Torment, Suffering) and shields you (Sacrifice)" },
   Imp = { 2, "Blood Pact: Stamina for the whole group, and it stays out of melee" },
   Succubus = { 2, "Lash of Pain for damage, and Seduction puts a humanoid to sleep" },
   Felhunter = { 1.5, "Spell Lock interrupts a caster, Devour Magic strips a buff" },
 }
-DP.ORDER = { "Felguard", "Voidwalker", "Succubus", "Felhunter", "Imp" }
+DP.ORDER = { "Voidwalker", "Succubus", "Felhunter", "Imp" }
 
 -- dungeon notes: flags per dungeon (matched by name, first match wins). caster = casters and healers, undead, humanoid, fire = enemies that shrug off fire, note = one plain line
 local TRAITS = {
+  { "krol'dok", { humanoid = true, note = "ogres and their helpers" } },
   { "ragefire", { caster = true, humanoid = true, note = "Searing Blade cultists cast at you" } },
   { "wailing caverns", { caster = true, note = "druids and beasts: heals and roots to interrupt" } },
   { "deadmines", { humanoid = true, note = "mostly Defias humans" } },
@@ -164,7 +164,7 @@ function DP.Preview()
   end)
 end
 S.Define("pet", {
-  { key = "dungeonTraits", default = true, class = "WARLOCK", kind = "check", label = "Use the dungeon", tip = "Take the dungeon into account when picking a demon (casters, undead, humanoids, fire-proof enemies). Mentor's own advice for the Classic dungeons.", tab = "Cards" },
+  { key = "dungeonTraits", default = true, class = "WARLOCK", kind = "check", label = "Use the dungeon", tip = "Take the dungeon into account when picking a demon (casters, undead, humanoids, fire-proof enemies). Mentor's own advice.", tab = "Cards" },
   { key = "dungeonSwitch", default = true, class = "WARLOCK", kind = "check", label = "Remind", tip = "Remind on group change. In a dungeon, when someone joins or leaves and another demon would suit the new group better, the demon card comes back once with the reason (and a summon button).", tab = "Cards" },
 })
 ns.Mark("Helpers/DemonPick")

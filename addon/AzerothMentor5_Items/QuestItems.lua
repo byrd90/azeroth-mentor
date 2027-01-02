@@ -108,7 +108,7 @@ function Q.Advice(id, bound)
   for _, x in ipairs(list) do local e = req[x]; if e then if e[8]:find("x", 1, true) then dead = dead or e else live = live or e; if me.done(x) then did = did or e end end end end
   if not live then
     if not dead then return nil end
-    return { group = "vendor", text = ("Sell it. In Classic it is for \"%s\"%s, but that quest is not in WoW Forever right now. Keep it only if you hope it comes back."):format(dead[1], dead[8]:find("d", 1, true) and " at the Darkmoon Faire" or ""), conf = 2, source = "quest data" }
+    return { group = "vendor", text = ("Sell it. Its quest, \"%s\"%s, is not in WoW Forever right now."):format(dead[1], dead[8]:find("d", 1, true) and " at the Darkmoon Faire" or ""), conf = 2, source = "quest data" }
   end
   local why = did and ("You finished \"" .. did[1] .. "\".") or ("\"" .. live[1] .. "\" is not for your class, race or side.")
   if bound ~= false then

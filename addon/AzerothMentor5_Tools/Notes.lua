@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.837", lines = { { "f", "Everything Forever: Learn and Next steps use WoW Forever's zone and dungeon levels with all the new zones and dungeons. Alchemy has a cheaper route, Tailoring's Red Woolen Bag and the Cooking, First Aid and Fishing ranks are corrected, and the stat, XP and quest item texts are cleaned up." } } },
   { v = "5.0.836", lines = { { "f", "Me > Character suggests an enchant for every piece you wear, for your job, stats and level. Hover it for the materials, the skill it needs and what you can do yourself; click it for the full list. The enchant list is WoW Forever now: values, materials and skills were Classic before. Professions: ranks, trainer prices and skinning levels are Forever." } } },
   { v = "5.0.835", lines = { { "f", "Class data gone over for the live game: spells, levels, rotations and class texts are all WoW Forever now. NextPress lists updated for every class (Shank, Reckless Swings, Hammer of the Righteous, Amplify Curse, Conflagrate timing). Level-up card lists the right new spells." } } },
   { v = "5.0.834", lines = { { "f", "Gear advice gone over for every class on Forever. Critical Strike, Hit, Haste, Expertise and Dodge on items are read now: before, they counted for nothing. Casters get full value from Crit and Hit. Healers want Intellect, Spirit and mana per 5 more. Retribution and Enhancement want spell power too. Cats and bears want weapon damage. Balance druids, Elemental shamans and Fire and Arcane mages are scored by their own stats. Values follow your level. My class, Stats: new priorities and what each stat is worth to you now." } } },
@@ -3556,4 +3557,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.836"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.837"      -- the version of these files (Core/Lazy.lua: Disk)

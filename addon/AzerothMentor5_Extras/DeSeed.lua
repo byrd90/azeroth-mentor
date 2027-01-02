@@ -1,6 +1,6 @@
 -- GENERATED from the 4.6 Data/DeSeed.lua (datasrc) | starting estimate, your own disenchants take over
--- Disenchant starting table (4.6.128): what disenchanting gives, by quality and item level, for Classic-era items (item level 5 to 65).
--- Source: the Warcraft Wiki "Disenchanting tables" (item level, Classic) checked against the wow-professions Forever guide (same shape; Forever lists required level).
+-- Disenchant starting table (4.6.128): what disenchanting gives, by quality and item level, by item level (5 to 65).
+-- Source: checked in January 2027 against several WoW Forever tables (they agree), with the Forever change for green weapons of item level 21-30.
 -- These are a STARTING estimate. Mentor blends them with what you (and the data you share) actually see: your own disenchants take over bit by bit.
 -- DS.src holds observations merged from shared data by tools/gen_deseed.lua; DS.obs is their sum: obs["q:bracket:kind"] = { n = disenchants seen, m = { [matId] = total } }.
 local ns = AzerothMentor5NS
