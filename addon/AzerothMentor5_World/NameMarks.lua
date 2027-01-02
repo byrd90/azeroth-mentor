@@ -141,6 +141,7 @@ local function isFS(o)
   return ok and t == "FontString"
 end
 local function ownName(plate)
+  local mine = ns.PlateStyle and ns.PlateStyle.NameOf(plate); if mine then return mine end      -- 5.0.844: Mentor's own plate
   local ok, fs = pcall(function()
     for _, k in ipairs({ "unitFrame", "UnitFrame" }) do
       local uf = plate[k]

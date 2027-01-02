@@ -147,7 +147,7 @@ local function style(m, glyph, plate, rows)
   m.baseA = math.max(.2, math.min(1, tonumber(get("q_alpha")) or 1)); m.t:SetAlpha(m.baseA)
   local ox, oy = tonumber(get("q_x")) or 0, tonumber(get("q_y")) or 0
   m:ClearAllPoints()
-  local uf = plate.unitFrame; local nm = type(uf) == "table" and uf.unitName or nil
+  local uf = plate.unitFrame; local nm = ns.PlateStyle and ns.PlateStyle.NameOf(plate) or type(uf) == "table" and uf.unitName or nil
   if get("q_cover") == true then m:SetPoint("BOTTOM", plate, "TOP", ox, (tonumber(get("q_coverY")) or 10) + oy)   -- over the spot where the game draws its own mark
   elseif nm and nm.GetTop then m:SetPoint("BOTTOM", nm, "TOP", ox, 2 + rows + oy) else m:SetPoint("BOTTOM", plate, "TOP", ox, 2 + rows + oy) end
   local rcol = (get("q_follow") == true and gcol) or nil

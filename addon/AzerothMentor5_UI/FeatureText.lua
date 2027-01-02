@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "nameplates", 844, { "ps_on", "ps_look" }, "Mentor's own nameplates: full plates with looks, so you need no other nameplate addon. Open Plates" },
     { "bags", 843, { "view" }, "Smart bags: every item grouped by what to do with it next" },
     { "gearfind", 841, {}, "Finder: a new look with a banner, item levels on your gear and quality colours" },
     { "journal", 841, {}, "Dungeons: raid bosses have portraits, and the winged dungeons have their quests" },
@@ -314,4 +315,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.843"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.844"      -- the version of these files (Core/Lazy.lua: Disk)

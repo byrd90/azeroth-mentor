@@ -269,7 +269,7 @@ function I.Place(f, plate, i, n, s)
   elseif pos == "left" then f:SetPoint("RIGHT", plate, "LEFT", x - 2, y - 4)
   elseif pos == "right" then f:SetPoint("LEFT", plate, "RIGHT", x + 2, y - 4)
   else
-    local uf = plate.unitFrame; local nm = type(uf) == "table" and uf.unitName or nil
+    local uf = plate.unitFrame; local nm = ns.PlateStyle and ns.PlateStyle.NameOf(plate) or type(uf) == "table" and uf.unitName or nil
     if nm and nm.GetTop and nm:IsShown() then f:SetPoint("BOTTOM", nm, "TOP", x, y + 2) else f:SetPoint("BOTTOM", plate, "TOP", x, y) end
   end
 end

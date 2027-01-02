@@ -110,7 +110,8 @@ local function paint(host, unit, left, isFrame)
   if pct < 1 then m:Hide(); return end
   pct = math.min(pct, 100)
   local size = tonumber(get("dieSize")) or 22; m:SetSize(size, size); m:ClearAllPoints()
-  local now = A.Now(); if not m.barAt or now - m.barAt > 4 then m.barAt = now; m.bar = barIn(host, 1) end
+  local now = A.Now(); if not m.barAt or now - m.barAt > 4 then m.barAt = now; m.bar = nil end
+  m.bar = not isFrame and ns.Loaded.world and ns.PlateStyle and ns.PlateStyle.BarOf(host) or m.bar or barIn(host, 1)
   local at = m.bar or host; local side = get("dieSide")
   if side == "right" then m:SetPoint("LEFT", at, "RIGHT", 3, 0) elseif side == "top" then m:SetPoint("BOTTOM", at, "TOP", 0, isFrame and 2 or 12) else m:SetPoint("RIGHT", at, "LEFT", -3, 0) end
   m.t:SetTexture(get("dieIcon") == "cross" and CROSS or get("dieIcon") == "coin" and "Interface\\Icons\\INV_Misc_Coin_01" or DONE)
