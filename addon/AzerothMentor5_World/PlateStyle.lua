@@ -652,12 +652,107 @@ local SAMPLES = {
   { name = "Murloc Oracle", lv = 42, hp = 16, c = { .95, .25, .22 }, deb = { "Spell_Shadow_AbominationExplosion" }, badge = "+", quest = "3/8" },
   { name = "Young Goretusk", lv = 40, hp = 100, c = { 1, .85, .25 }, calm = true },
 }
-function P.Samples(host, x, y, only)      -- -> width, height used
+function P.Samples(host, x, y, only, colW)      -- -> width, height used. colW: your target at the left, the others in a second column
   local w, h = tonumber(g("ps_w")) or 128, tonumber(g("ps_h")) or 13; local sc = tonumber(g("ps_scale")) or 1
   local step = h + (tonumber(g("ps_nsize")) or 11) + (tonumber(g("ps_ch")) or 10) + math.floor((tonumber(g("ps_debsize")) or 22) * .72) + 24
-  for i, o in ipairs(SAMPLES) do if not only or i <= only then local f = sample(host, i, o); f:ClearAllPoints(); local k = (tonumber(f:GetScale()) or 1); f:SetPoint("TOP", host, "TOPLEFT", (x + 30 + w * sc / 2) / k, -(y + 44 + (i - 1) * step * sc) / k) end end
+  for i, o in ipairs(SAMPLES) do if not only or i <= only then local f = sample(host, i, o); f:ClearAllPoints(); local k = (tonumber(f:GetScale()) or 1); local cx, row = 0, i - 1; if colW and i > 1 then cx, row = colW, i - 2 end f:SetPoint("TOP", host, "TOPLEFT", (x + cx + 30 + w * sc / 2) / k, -(y + 44 + row * step * sc) / k) end end
+  if colW then return colW + w * sc + 80, 2 * step * sc + 4 end
   return w * sc + 80, (only or #SAMPLES) * step * sc + 4
 end
+-- ---------- the settings window: what stands where (drawn by SettingsUI.PlanWindow) ----------
+local function fake(host, i, name, c, bar)
+  host.am5fake = host.am5fake or {}; local f = host.am5fake[i]
+  if not f then f = CreateFrame("Frame", nil, host); f:SetSize(128, 12); f.bd = f:CreateTexture(nil, "BACKGROUND"); f.bd:SetPoint("TOPLEFT", -1, 1); f.bd:SetPoint("BOTTOMRIGHT", 1, -1); f.bd:SetColorTexture(0, 0, 0, .9)
+    f.bar = f:CreateTexture(nil, "BORDER"); f.bar:SetAllPoints(); f.nm = f:CreateFontString(nil, "OVERLAY"); f.nm:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE"); f.nm:SetPoint("BOTTOM", f, "TOP", 0, 2); f.unitFrame = { unitName = f.nm }; host.am5fake[i] = f end
+  f:SetFrameLevel((tonumber(host:GetFrameLevel()) or 1) + 4); f.nm:SetAlpha(1); f.nm:Show(); f.nm:SetText(name); f.nm:SetTextColor(c[1], c[2], c[3]); f.bd:SetShown(bar); f.bar:SetShown(bar); f.bar:SetColorTexture(c[1] * .85, c[2] * .85, c[3] * .85, 1); f:Show(); return f
+end
+local PLATEPAGE = { style = true, health = true, name = true, casts = true, debuffs = true, target = true }
+function P.Stage(host, page, w, h)      -- draws the live preview of one page; the clickable parts come back as { page, name, first, last }
+  for _, x in ipairs(host.am5plates or {}) do x:Hide() end for _, x in ipairs(host.am5fake or {}) do x:Hide(); if x.am5nm then x.am5nm:Hide() end end
+  if PLATEPAGE[page] then
+    local pw = (tonumber(g("ps_w")) or 128) * (tonumber(g("ps_scale")) or 1); local col = pw + 96; local uw, uh = P.Samples(host, 0, 0, nil, col)
+    local k = math.min(1, w / uw, h / uh); host:SetScale(k); host:SetSize(w / k, h / k)
+    local ox, oy = math.max(0, (w / k - uw) / 2), math.max(0, (h / k - uh) / 2 - 6); P.Samples(host, ox, oy, nil, col)
+    local f = host.am5plates[1]; local f2 = host.am5plates[2]; local hot = { { "health", "Health bar", f.hp, f.hp } }
+    if f.name:IsShown() then hot[#hot + 1] = { "name", "Name", f.name, f.name } end
+    if f.cast:IsShown() then hot[#hot + 1] = { "casts", "Cast bar", f.cast, f.cast } end
+    if (f.nDeb or 0) > 0 then hot[#hot + 1] = { "debuffs", "Debuffs", f.deb[1], f.deb[f.nDeb] } end
+    if f.aR:IsShown() then hot[#hot + 1] = { "target", "Target", f.aR, f.aR } end
+    if f2 then hot[#hot + 1] = { "name", "Elite and quest", f2.badge, f2.badge } end
+    return hot
+  end
+  host:SetScale(1); host:SetSize(w, h); local a, b
+  if page == "npcs" then a = fake(host, 1, "Brimstone", { .35, .9, .35 }, false); b = fake(host, 2, "Edwin VanCleef", { .95, .25, .22 }, true); ns.NpcIcons.Stage(a); ns.NpcIcons.Stage(b, true)
+  elseif page == "quests" then a = fake(host, 1, "Morgan Stern", { .35, .9, .35 }, false); b = fake(host, 2, "Brimstone", { .35, .9, .35 }, false); ns.NpcIcons.Stage(b, "none"); ns.QuestMarks.Stage(a, "!", 0); ns.QuestMarks.Stage(b, "?", 0)
+  elseif page == "drops" then a = fake(host, 1, "Time-Lost Creature", { .95, .25, .22 }, true); ns.DropMarks.Stage(a)
+  else a = fake(host, 1, "Zai", { .35, .6, 1 }, true); b = fake(host, 2, "Guild mate", { .35, .6, 1 }, true); ns.NameMarks.Stage(a, 1, "Zai"); ns.NameMarks.Stage(b, 2, "Your friend") end
+  for i, x in ipairs(host.am5fake) do      -- a stand-in is used by every page: only this page's marks stay
+    if page ~= "npcs" then for _, y in ipairs(x.am5st or {}) do y:Hide() end end
+    if page ~= "drops" then for _, y in ipairs(x.am5dr or {}) do y:Hide() end end
+    if page ~= "quests" and x.am5qm then x.am5qm:Hide() end
+    if page ~= "friends" and x.am5nm then x.am5nm:Hide() end
+  end
+  a:ClearAllPoints(); a:SetPoint("CENTER", host, "CENTER", b and -w / 4 or 0, -22); if b then b:ClearAllPoints(); b:SetPoint("CENTER", host, "CENTER", w / 4, -22) end
+  return {}
+end
+local IC = "Interface\\Icons\\"
+local function is(k, v) return function() return g(k) == v end end
+P.Plan = {
+  note = function()      -- a line over the plate pages while Mentor's plates are off
+    if g("ps_on") == true then return end
+    local r = P.Rivals()[1]; return r and (r .. " draws your plates now.") or "Mentor's plates are off.", r and "Switch" or "Turn on", function() if r then P.Setup() else S.Set("nameplates", "ps_mode", "replace"); S.Set("nameplates", "ps_on", true) end end
+  end,
+  stage = P.Stage,
+  groups = {
+    { "Enemies", {
+      { id = "style", label = "Style", icon = IC .. "INV_Misc_Spyglass_02", plate = true, on = "ps_on", hint = "Pick a look first. The other pages change its parts.", cards = {
+        { "Start", { { "ps_on", "Use Mentor's plates" }, { "ps_look", "Look" } } },
+        { "Who gets one", { { "ps_enemy", "Enemies" }, { "ps_friends", "Friendly players" } } },
+        { "Size", { { "ps_scale", "Overall" }, { "ps_w", "Bar width" }, { "ps_h", "Bar height" }, { "ps_alpha", "How solid" } } },
+        { "Position", { { "ps_x", "Left or right" }, { "ps_y", "Up or down" }, { "ps_room", "Keep plates apart" }, { "ps_mode", "Other plates" } } } } },
+      { id = "health", label = "Health", icon = IC .. "INV_Potion_54", plate = true, hint = "The bar, its color and the numbers on it.", cards = {
+        { "Bar", { { "ps_hptext", "Numbers" }, { "ps_tex", "Texture" }, { "ps_border", "Border" }, { "ps_gloss", "Shine" } } },
+        { "Color", { { "ps_color", "Color by" }, { "ps_col_good", "Threat is fine", is("ps_color", "smart") }, { "ps_col_warn", "Threat is close", is("ps_color", "smart") }, { "ps_col_bad", "Threat is wrong", is("ps_color", "smart") }, { "ps_col_calm", "Not after you", is("ps_color", "threat") }, { "ps_col_custom", "Your color", is("ps_color", "custom") }, { "ps_tapped", "Gray when tapped" } } },
+        { "Low health", { { "ps_exec", "Below percent" }, { "ps_col_exec", "Bar color", function() return (tonumber(g("ps_exec")) or 0) > 0 end }, { "ps_execline", "Mark the spot", function() return (tonumber(g("ps_exec")) or 0) > 0 end } } } } },
+      { id = "name", label = "Name", icon = IC .. "INV_Scroll_03", plate = true, hint = "The name and the small marks around it.", cards = {
+        { "Name", { { "ps_name", "Show the name" }, { "ps_npos", "Place", "ps_name" }, { "ps_nsize", "Text size", "ps_name" }, { "ps_ncolor", "Color", "ps_name" }, { "ps_font", "Font", "ps_name" }, { "ps_outline", "Outline", "ps_name" } } },
+        { "Beside it", { { "ps_level", "Level" }, { "ps_badge", "Elite and rare" }, { "ps_quest", "Quest progress" } } },
+        { "Raid mark", { { "ps_mark", "Show raid marks" }, { "ps_msize", "Size", "ps_mark" }, { "ps_mpos", "Place", "ps_mark" } } } } },
+      { id = "casts", label = "Casts", icon = IC .. "Spell_Fire_FlameBolt", plate = true, on = "ps_cast", hint = "What a creature is casting and whether you can stop it.", cards = {
+        { "Cast bar", { { "ps_cast", "Show casts" }, { "ps_ch", "Height", "ps_cast" }, { "ps_cpos", "Place", "ps_cast" } } },
+        { "On the bar", need = "ps_cast", { { "ps_ctext", "Spell name" }, { "ps_cwho", "Who it is aimed at" }, { "ps_ctime", "Time left" }, { "ps_cicon", "Spell picture" }, { "ps_shield", "Shield" } } },
+        { "Colors", need = "ps_cast", { { "ps_kick", "Show when you can stop it" }, { "ps_col_kick", "You can stop it", "ps_kick" }, { "ps_col_cast", "Casting" }, { "ps_col_nocast", "Cannot be stopped" } } } } },
+      { id = "debuffs", label = "Debuffs", icon = IC .. "Spell_Shadow_AbominationExplosion", plate = true, on = "ps_deb", hint = "Your own debuffs, over the plate.", cards = {
+        { "Debuffs", { { "ps_deb", "Show my debuffs" }, { "ps_debtime", "Seconds left", "ps_deb" }, { "ps_debsize", "Size", "ps_deb" }, { "ps_debmax", "How many", "ps_deb" } } } } },
+      { id = "target", label = "Target", icon = IC .. "Ability_Hunter_SniperShot", plate = true, hint = "How your target stands out from the rest.", cards = {
+        { "Your target", { { "ps_target", "Make it bigger" }, { "ps_arrows", "Arrows" }, { "ps_glow", "Glow" }, { "ps_combo", "Combo points" }, { "ps_tscale", "How much bigger", "ps_target" }, { "ps_col_target", "Edge color" } } },
+        { "The others", { { "ps_hover", "Light under the mouse" }, { "ps_dim", "Fade those not fighting" }, { "ps_others", "How solid" }, { "ps_dimalpha", "Solid when not fighting", "ps_dim" } } } } },
+    } },
+    { "Icons", {
+      { id = "npcs", label = "NPCs", icon = IC .. "INV_Misc_Coin_01", on = "on", hint = "A picture over NPCs worth finding.", cards = {
+        { "NPC icons", { { "on", "Show NPC icons" }, { "npcplates", "Plates on friendly NPCs", "on" }, { "namesonly", "Only their names", "on" }, { "stack", "Every icon they have", "on" }, { "tips", "Explain on hover", "on" } } },
+        { "Which", need = "on", { { "repair", "Repair" }, { "vendor", "Vendors" }, { "trainer", "Class trainers" }, { "onlyMine", "Only my class", "trainer" }, { "prof", "Profession trainers" }, { "flight", "Flight masters" }, { "inn", "Innkeepers" }, { "bank", "Bankers" }, { "auction", "Auctioneers" }, { "stable", "Stable masters" }, { "guard", "Guards" }, { "escort", "Escort quests" }, { "transmog", "Transmogrifiers" }, { "quartermaster", "PvP quartermasters" } } },
+        { "Look", need = "on", { { "size", "Size" }, { "alpha", "How solid" }, { "pos", "Place" }, { "x", "Left or right" }, { "y", "Up or down" } } },
+        { "Boss skull", { { "boss", "Skull beside a boss" }, { "bossPos", "Place", "boss" }, { "bossSize", "Size", "boss" } } } } },
+      { id = "quests", label = "Quests", icon = IC .. "INV_Misc_Note_01", on = "q_on", hint = "The ! and ? over quest givers.", cards = {
+        { "Quest marks", { { "q_on", "Show quest marks" }, { "q_showA", "Offers a quest  !", "q_on" }, { "q_showT", "Takes a quest  ?", "q_on" }, { "q_scan", "Spot them early", "q_on" } } },
+        { "The mark", need = "q_on", { { "q_size", "Size" }, { "q_alpha", "How solid" }, { "q_outline", "Outline" }, { "q_colA", "Color of  !" }, { "q_colT", "Color of  ?" }, { "q_anim", "Movement" }, { "q_speed", "Speed" }, { "q_x", "Left or right" }, { "q_y", "Up or down" } } },
+        { "Light behind it", need = "q_on", { { "q_glow", "Show the light" }, { "q_pulse", "Pulse", "q_glow" }, { "q_follow", "Same color as the mark", "q_glow" }, { "q_shape", "Shape", "q_glow" }, { "q_ring", "Size", "q_glow" }, { "q_glowA", "Strength", "q_glow" } } },
+        { "The game's own mark", need = "q_on", { { "q_cover", "Cover it" }, { "q_coverY", "Height", "q_cover" } } } } },
+      { id = "drops", label = "Drops", icon = IC .. "INV_Box_PetCarrier_01", on = "d_on", hint = "What a creature can drop, over its plate.", cards = {
+        { "Drop icons", { { "d_on", "Show drop icons" }, { "d_tips", "Explain on hover", "d_on" } } },
+        { "Which", need = "d_on", { { "d_legend", "Legendary" }, { "d_epic", "Epic" }, { "d_rare", "Rare" }, { "d_mount", "Mounts" }, { "d_pet", "Pets" }, { "d_recipe", "Recipes" } } },
+        { "Look", need = "d_on", { { "d_max", "How many" }, { "d_size", "Size" }, { "d_alpha", "How solid" }, { "d_pos", "Place" }, { "d_x", "Left or right" }, { "d_y", "Up or down" } } } } },
+    } },
+    { "Players", {
+      { id = "friends", label = "Friends", icon = IC .. "Achievement_GuildPerk_EverybodysFriend", on = "m_on", hint = "Make your group, friends and guild easy to spot.", cards = {
+        { "Name marks", { { "m_on", "Mark people I know" } } },
+        { "Who", need = "m_on", { { "m_party", "Party and raid" }, { "m_friends", "Friends" }, { "m_bnet", "Battle.net friends" }, { "m_guild", "Guild" }, { "m_col_party", "Party color", "m_party" }, { "m_col_friends", "Friends color", "m_friends" }, { "m_col_bnet", "Battle.net color", "m_bnet" }, { "m_col_guild", "Guild color", "m_guild" } } },
+        { "Text", need = "m_on", { { "m_showName", "Name" }, { "m_showTag", "Group word" }, { "m_classColorName", "Class color" }, { "m_hideOwn", "Hide the plate's name" }, { "m_size", "Size" }, { "m_pos", "Place" } } },
+        { "Look", need = "m_on", { { "m_bar", "Color bar" }, { "m_icon", "Picture" }, { "m_box", "Background" }, { "m_border", "Border" }, { "m_shape", "Border shape", function() return g("m_border") ~= "none" end }, { "m_pulse", "Pulse" } } } } },
+    } },
+  },
+}
 function P.Preview()
   ns.Preview.Show("nameplates", "Plates preview", function(p)
     local host = p.f.body; local w, h = P.Samples(host, 0, 0)

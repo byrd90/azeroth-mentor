@@ -305,6 +305,26 @@ local function placeBoss(f, plate)
   elseif pos == "above" then f:SetPoint("BOTTOM", plate, "TOP", 0, y + 14)
   else f:SetPoint("RIGHT", plate, "LEFT", -2, 0) end
 end
+-- the settings preview: the same icons on a stand-in plate, placed by the same code
+function I.Stage(plate, boss)
+  plate.am5st = plate.am5st or {}; for _, f in ipairs(plate.am5st) do f:Hide() end
+  local l = {}
+  if boss then if get("boss") ~= false then l[1] = { "boss", "Boss" } end
+  elseif get("on") ~= false then
+    if get("repair") then l[#l + 1] = { "repair", "Repairs your gear" } end
+    if get("trainer") then l[#l + 1] = { "class", "Class trainer", myClass() } end
+    for _, k in ipairs({ "flight", "inn", "auction", "bank" }) do if get(k) ~= false and #l < 5 then l[#l + 1] = { k, k } end end
+    if get("guard") ~= false and #l < 5 then l[#l + 1] = { "guard", "Guard", "Alliance" } end
+    if not get("stack") then l = { l[1] } end
+  end
+  local s = boss and tonumber(get("bossSize")) or tonumber(get("size")) or 22
+  for i, e in ipairs(l) do
+    local f = plate.am5st[i] or newIcon(); plate.am5st[i] = f; f:SetParent(plate); f:EnableMouse(false); I.Style(f, e, s)
+    if boss then placeBoss(f, plate) else I.Place(f, plate, i, #l, s) end
+    f:SetFrameStrata(plate:GetFrameStrata() or "HIGH"); f:SetFrameLevel((tonumber(plate:GetFrameLevel()) or 1) + 3); f:Show()
+  end
+  return #l > 0 and not boss and (tonumber(get("pos") == "above" and s) or 0) + 4 or 0
+end
 function I.Apply(unit)
   local plate = plateOf(unit); if not plate then return end
   release(plate)
@@ -473,6 +493,7 @@ function I.Status()
   return out
 end
 function I.Preview()
+  if ns.SettingsUI and ns.SettingsUI.PlanWindow and not (ns.Preview and ns.Preview.capture) then ns.SettingsUI.PlanWindow("nameplates", "Nameplates"); return end      -- 5.0.848: the settings window carries its own live preview
   if ns.NameMarks and S.Get("nameplates", "m_on") == true then ns.NameMarks.Preview(true); ns.Sched.After(8, function() ns.NameMarks.Preview(false) end) end   -- the name mark sample, on screen for a few seconds
   ns.Preview.Show("nameplates", "NPC icons preview", function(p)
     local s = tonumber(get("size")) or 22

@@ -338,7 +338,7 @@ function V:Color(label, rgb, onChange, tip)
     return { b = b, parts = { b } }
   end)
   rgb = type(rgb) == "table" and rgb or { 1, 1, 1 }
-  o.b:SetWidth(self.cw); at(o.b, x, y); o.b:SetLabel(label); o.b.sw:SetColorTexture(rgb[1] or 1, rgb[2] or 1, rgb[3] or 1, 1)
+  o.b:SetWidth(self.cw); at(o.b, x, y); o.b.noIcon = true; o.b:SetLabel(label); o.b.sw:SetColorTexture(rgb[1] or 1, rgb[2] or 1, rgb[3] or 1, 1)
   o.b:SetScript("OnClick", function()
     local CP = _G.ColorPickerFrame; if not CP then return end
     local function pick() local r, g, b = CP:GetColorRGB(); if type(r) == "number" then onChange(r, g, b) end end

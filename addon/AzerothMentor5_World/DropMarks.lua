@@ -115,6 +115,15 @@ function M.OnLogin()
   M.Apply_()
 end
 -- the sample row in the nameplate preview: the kinds that are switched on
+function M.Stage(plate)      -- the settings preview, on a stand-in plate
+  plate.am5dr = plate.am5dr or {}; for _, f in ipairs(plate.am5dr) do f:Hide() end
+  if get("d_on") == false then return end
+  local l, s = {}, tonumber(get("d_size")) or 20; for _, kind in ipairs(ORDER) do if wanted(kind) and #l < (tonumber(get("d_max")) or 3) then l[#l + 1] = kind end end
+  for i, kind in ipairs(l) do
+    local f = plate.am5dr[i] or newIcon(); plate.am5dr[i] = f; f:SetParent(plate); f:EnableMouse(false); f:SetSize(s, s); f:SetAlpha(tonumber(get("d_alpha")) or 1)
+    local c = COL[kind]; f.bg:SetColorTexture(c[1], c[2], c[3], 1); f.tex:SetTexture(SAMPLE[kind]); place(f, plate, i, #l, s); f:SetFrameLevel((tonumber(plate:GetFrameLevel()) or 1) + 3); f:Show()
+  end
+end
 function M.Sample(p, x, y)
   local s = tonumber(get("d_size")) or 20
   for _, kind in ipairs(ORDER) do

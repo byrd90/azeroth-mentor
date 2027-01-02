@@ -154,6 +154,11 @@ local function style(m, glyph, plate, rows)
   Q.Glow(m, px, get("q_glow") ~= false, get("q_pulse") ~= false, tonumber(get("q_ring")), tonumber(get("q_glowA")), { shape = get("q_shape"), color = rcol, speed = tonumber(get("q_speed")) })
   Q.Anim(m, get("q_anim") or "none", tonumber(get("q_speed")))
 end
+function Q.Stage(plate, glyph, rows)      -- the settings preview, on a stand-in plate
+  local m = plate.am5qm; if not m then m = CreateFrame("Frame", nil, plate); m:SetSize(10, 10); m.t = m:CreateFontString(nil, "OVERLAY"); m.t:SetPoint("CENTER"); plate.am5qm = m end
+  if get("q_on") == false or (glyph == "!" and get("q_showA") == false) or (glyph == "?" and get("q_showT") == false) then m:Hide(); return end
+  m:SetFrameLevel(math.max(1, (tonumber(plate:GetFrameLevel()) or 2) + 1)); style(m, glyph, plate, tonumber(rows) or 0); m:Show()
+end
 -- called by NPC icons for every friendly NPC plate it paints; rows = height of the icon row (so the mark sits above it)
 function Q.Mark(unit, plate, rows)
   Q.Clear(plate)

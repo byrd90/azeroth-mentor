@@ -60,8 +60,9 @@ local function showHit(w)
   local top, ht, view = tonumber(w.setf:GetTop()), tonumber(h:GetTop()), tonumber(w.sc:GetHeight()) or 0
   if top and ht then local y = top - ht; local max = math.max(0, (tonumber(w.setf:GetHeight()) or 0) - view); w.sc:SetVerticalScroll(y > view - 40 and math.min(max, y - 60) or 0) end
 end
-local function settingsWindow(key, title)
+local function settingsWindow(key, title, old)
   local M = ns.Modules
+  if not old and ns.SettingsUI and ns.SettingsUI.Plans and ns.SettingsUI.Plans[key] then local pw = ns.SettingsUI.PlanWindow(key, title); if pw then if ns.SettingsUI.hit then showHit(pw) end return end end
   local d = M.Get(key) or {}
   local w = setWins[key]
   if not w then

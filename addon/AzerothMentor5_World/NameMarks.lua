@@ -617,6 +617,12 @@ function M.RefreshSoon()
   C_Timer.After(0.5, function() M.soon = nil; pcall(M.Refresh) end)
 end
 
+function M.Stage(plate, i, name)      -- the settings preview, on a stand-in plate; i: which group (1 party, 2 friends, 3 Battle.net, 4 guild)
+  local f = plate.am5nm; if not f then f = newMark(); plate.am5nm = f end
+  local cat = CATS[i]; if not cfg().on or not cat or cfg()[cat.key] == false then unhide(f); stopPulses(f); f:Hide(); return end
+  f:SetParent(plate:GetParent()); style(f, cat, name, plate, "player")      -- beside the plate, not in it: a mark hides the name texts it finds in there
+ ; f:SetFrameStrata(plate:GetFrameStrata() or "HIGH"); f:SetFrameLevel((tonumber(plate:GetFrameLevel()) or 1) + 4)
+end
 -- a fixed sample on screen so you can see the style without finding a friend
 local demo
 function M.Preview(show)

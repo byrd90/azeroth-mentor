@@ -304,4 +304,4 @@ function B.SmartScan(budget)
   return out, pending
 end
 ns.Mark("Bags/Sort")
-AzerothMentor5NS.disk = "5.0.847"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.848"      -- the version of these files (Core/Lazy.lua: Disk)

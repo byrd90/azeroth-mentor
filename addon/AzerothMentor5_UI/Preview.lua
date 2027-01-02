@@ -8,7 +8,7 @@ local P = {}
 ns.Preview = P
 local W = ns.Window
 
-local function reset(f) for _, x in ipairs(f.am5plates or {}) do x:Hide() end f.pool = f.pool or { fs = {}, tex = {} }; f.nfs, f.ntex = 0, 0; for _, s in ipairs(f.pool.fs) do s:Hide() end for _, t in ipairs(f.pool.tex) do t:Hide() end f.maxW, f.maxH = 0, 0; f.nhv = 0; if f.pool.hv then for _, h in ipairs(f.pool.hv) do h:Hide() end end end
+local function reset(f) for _, x in ipairs(f.am5plates or f.body and f.body.am5plates or {}) do x:Hide() end f.pool = f.pool or { fs = {}, tex = {} }; f.nfs, f.ntex = 0, 0; for _, s in ipairs(f.pool.fs) do s:Hide() end for _, t in ipairs(f.pool.tex) do t:Hide() end f.maxW, f.maxH = 0, 0; f.nhv = 0; if f.pool.hv then for _, h in ipairs(f.pool.hv) do h:Hide() end end end
 local api = {}
 api.__index = api
 local function grow(f, w, h) if w > f.maxW then f.maxW = w end if h > f.maxH then f.maxH = h end end

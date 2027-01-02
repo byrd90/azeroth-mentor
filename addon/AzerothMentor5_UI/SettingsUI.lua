@@ -9,6 +9,22 @@ local W, S = ns.Window, ns.Settings
 function UI.Range(sp) local lo, hi = sp.min or 0, sp.max or 100; local t = ((sp.key or "") .. " " .. (sp.label or "")):lower(); if t:find("size") or t:find("scale") or t:find("width") or t:find("height") or t:find("font") or t:find("spacing") or t:find("length") or t:find("distance") or t:find("thick") then hi = math.max(hi, math.floor(hi * 3)) end return lo, hi end
 local function changed(module, key, v) S.Set(module, key, v); if ns.Preview and ns.Preview.win then ns.Preview.Refresh() end end
 
+-- one setting as a row; label: a plainer name than the setting's own
+function UI.Row(v, module, sp, again, label0)
+    local val, key = S.Get(module, sp.key), sp.key
+    local set = function(x) changed(module, key, x); if sp.test then pcall(sp.test, x) end again() end      -- a setting may carry test(value): picking a sound plays it
+    local label = label0 or sp.label or key
+    if ns.News and ns.News.Key(module, key) then label = label .. "  |cff66e673New|r" end      -- 5.0.606: a setting added lately
+    if sp.kind == "check" then v:Check(label, val, function(x) set(x) end, sp.tip)
+    elseif sp.kind == "slider" then local lo, hi = UI.Range(sp); v:Slider(label, val, lo, hi, sp.step or 1, set, sp.tip)
+    elseif sp.kind == "choice" then if sp.dropdown then v:Dropdown(label, val, sp.choices or {}, set, sp.tip) else v:Choice(label, val, sp.choices or {}, set, sp.tip) end
+    elseif sp.kind == "input" then v:Input(label, val, set, sp.tip)
+    elseif sp.kind == "color" then v:Color(label, val, function(r, g, b) changed(module, key, { r, g, b }); again() end, sp.tip) end
+    local def = sp.default
+    local same = val == def or (type(val) == "table" and type(def) == "table" and val[1] == def[1] and val[2] == def[2] and val[3] == def[3])
+    v:OnReset((not same) and function() changed(module, key, def); again() end or nil)      -- right-click a row: back to its default
+    return key
+end
 function UI.Draw(parent, module, w, redraw, cards, all)
   parent.sui = parent.sui or { tab = {}, tabs = {}, v = ns.View.New(parent, w) }
   local st = parent.sui
@@ -40,21 +56,7 @@ function UI.Draw(parent, module, w, redraw, cards, all)
     top = -flowBottom + 8
   end
   v.y = top
-  local function one(sp)
-    local val, key = S.Get(module, sp.key), sp.key
-    local set = function(x) changed(module, key, x); if sp.test then pcall(sp.test, x) end again() end      -- a setting may carry test(value): picking a sound plays it
-    local label = sp.label or key
-    if ns.News and ns.News.Key(module, key) then label = label .. "  |cff66e673New|r" end      -- 5.0.606: a setting added lately
-    if sp.kind == "check" then v:Check(label, val, function(x) set(x) end, sp.tip)
-    elseif sp.kind == "slider" then local lo, hi = UI.Range(sp); v:Slider(label, val, lo, hi, sp.step or 1, set, sp.tip)
-    elseif sp.kind == "choice" then if sp.dropdown then v:Dropdown(label, val, sp.choices or {}, set, sp.tip) else v:Choice(label, val, sp.choices or {}, set, sp.tip) end
-    elseif sp.kind == "input" then v:Input(label, val, set, sp.tip)
-    elseif sp.kind == "color" then v:Color(label, val, function(r, g, b) changed(module, key, { r, g, b }); again() end, sp.tip) end
-    local def = sp.default
-    local same = val == def or (type(val) == "table" and type(def) == "table" and val[1] == def[1] and val[2] == def[2] and val[3] == def[3])
-    if hitKey == key and v.last then UI.hit = v.last.b or v.last.f or v.last.t end      -- the search asked for this one: its row lights up
-    v:OnReset((not same) and function() changed(module, key, def); again() end or nil)      -- right-click a row: back to its default
-  end
+  local function one(sp) if UI.Row(v, module, sp, again) == hitKey and hitKey and v.last then UI.hit = v.last.b or v.last.f or v.last.t end end      -- the search asked for this one: its row lights up
   local function tabSpecs(t) local l = {}; for _, sp in ipairs(specs) do if S.Applies(sp) and (sp.tab or "General") == t then l[#l + 1] = sp end end return l end
   if cards then v:Columns(math.max(1, math.min(3, math.floor((w + 10) / 240)))) end
   if cards then   -- the Prism mock-up: a card per group. Small tabs are one card each on the main page; the picked big tab is split into switches (a grid of check boxes) and sizes and looks
@@ -95,5 +97,116 @@ function UI.Draw(parent, module, w, redraw, cards, all)
     v:Button("Options", function() ns.WinMgr.Show(module) end, "Size, opacity, title bar and reset for this feature's windows and cards. Works even when a title bar is off."); v.plain = nil
   end
   return v:End()
+end
+
+-- ====================================================================================================================================================
+-- 5.0.848 A settings window made from a plan, for a feature with many settings: the pages down the left in plain words, a live preview that stays on top
+-- (click a part of it to get to its settings), and under it a few short groups. What hangs on a switch shows only while that switch is on.
+-- plan = { note = fn -> text, button, click; stage = fn(host, page, w, h) -> hot spots; groups = { { title, { page... } } } }
+-- page = { id, label, icon, hint, on = key of its main switch, cards = { { title, { { key, label, needs }... }, need = } } }; needs: a key that is on, or a function
+-- ====================================================================================================================================================
+UI.Plans = { nameplates = function() return ns.PlateStyle and ns.PlateStyle.Plan end }
+local wins = {}
+local NAV, GAP, AREA, STAGE = 128, 14, 452, 168
+local function ok(module, need) if need == nil then return true end if type(need) == "function" then return need() and true or false end return S.Get(module, need) ~= false and S.Get(module, need) ~= nil end
+local function pageOf(plan, id) for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do if p.id == id then return p end end end return plan.groups[1][2][1] end
+local function pageWith(plan, key) for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do for _, c in ipairs(p.cards) do for _, r in ipairs(c[2]) do if r[1] == key then return p.id end end end end end end
+function UI.PlanWindow(module, title, page)
+  ns.Modules.Load(module, true)
+  local plan = UI.Plans[module] and UI.Plans[module](); if not plan then return false end
+  local f = wins[module]
+  if not f then
+    f = W.New({ key = "plan_" .. module, title = title, w = NAV + GAP + AREA + 30, h = 620 }); wins[module] = f
+    local b = f.body; f.navs, f.heads, f.hots = {}, {}, {}
+    f.line = W.fill(b, "ARTWORK", "line"); f.line:SetWidth(1)
+    f.en = W.Button(b, "On", function() ns.Modules.SetEnabled(module, not ns.Modules.Enabled(module)); UI.PlanWindow(module, title) end, NAV, 24); f.en.noIcon = true; f.en:SetPoint("TOPLEFT", 0, 0); W.Tip(f.en, title, "Switches all of this on or off. While off nothing of it runs.", "ANCHOR_TOP")
+    f.stage = CreateFrame("Frame", nil, b); f.stage:SetPoint("TOPLEFT", NAV + GAP, 0); f.stage:SetSize(AREA, STAGE); if f.stage.SetClipsChildren then f.stage:SetClipsChildren(true) end
+    f.stage.edge = W.RTex(f.stage, "BACKGROUND", -4, "card"); f.stage.edge:SetAllPoints(); f.stage.edge:SetColorTexture(.30, .34, .40, 1)
+    f.stage.bg = f.stage:CreateTexture(nil, "BACKGROUND", nil, -2); f.stage.bg:SetPoint("TOPLEFT", 2, -2); f.stage.bg:SetPoint("BOTTOMRIGHT", -2, 2); W.Grad(f.stage.bg, "V", .09, .12, .09, 1, .20, .25, .27, 1)
+    f.stage.gr = f.stage:CreateTexture(nil, "BACKGROUND", nil, -1); f.stage.gr:SetPoint("BOTTOMLEFT", 2, 2); f.stage.gr:SetPoint("BOTTOMRIGHT", -2, 2); f.stage.gr:SetHeight(44); W.Grad(f.stage.gr, "V", .20, .24, .13, .9, .20, .24, .13, 0)
+    f.host = CreateFrame("Frame", nil, f.stage); f.host:SetPoint("TOPLEFT"); f.host:SetSize(AREA, STAGE)
+    f.tip = W.text(f.stage, "GameFontDisableSmall", "dim"); f.tip:SetPoint("BOTTOMLEFT", 9, 6); f.tip:SetPoint("BOTTOMRIGHT", -9, 6); f.tip:SetJustifyH("LEFT")
+    f.note = CreateFrame("Frame", nil, b); f.note:SetSize(AREA, 26); f.note.bg = W.fill(f.note, "BACKGROUND", "panel", 1, "small"); f.note.bg:SetAllPoints(); f.note.t = W.text(f.note, "GameFontHighlightSmall", "text"); f.note.t:SetPoint("LEFT", 9, 0); f.note.t:SetTextColor(1, .78, .35)
+    f.note.b = W.Button(f.note, "", function() if f.note.fn then f.note.fn(); UI.PlanWindow(module, title) end end, 70, 19); f.note.b.noIcon = true; f.note.b:SetPoint("RIGHT", -5, 0)
+    f.sc = CreateFrame("ScrollFrame", nil, b); f.sc:EnableMouseWheel(true); f.setf = CreateFrame("Frame", nil, f.sc); f.setf:SetSize(AREA, 100); f.sc:SetScrollChild(f.setf); f.v = ns.View.New(f.setf, AREA)
+    f.sc:SetScript("OnMouseWheel", function(s, d) local mx = math.max(0, (tonumber(f.setf:GetHeight()) or 0) - (tonumber(s:GetHeight()) or 0)); s:SetVerticalScroll(math.max(0, math.min(mx, (s:GetVerticalScroll() or 0) - d * 44))); f.Bar() end)
+    f.bar = b:CreateTexture(nil, "OVERLAY"); f.bar:SetWidth(4); ns.Theme.Fill(f.bar, "accent", .9)
+    f.Bar = function() local h, v = tonumber(f.setf:GetHeight()) or 1, tonumber(f.sc:GetHeight()) or 1; local mx = h - v; f.bar:SetShown(mx > 1); if mx <= 1 then return end local bh = math.max(24, v * v / h); f.bar:SetHeight(bh); f.bar:ClearAllPoints(); f.bar:SetPoint("TOPLEFT", f.sc, "TOPRIGHT", 4, -(v - bh) * (f.sc:GetVerticalScroll() or 0) / mx) end
+    f.wopt = W.Button(b, "Options", function() ns.WinMgr.Show(module) end, NAV, 20); f.wopt.noIcon = true; W.Tip(f.wopt, "Options", "Size, opacity, title bar and reset of this feature's windows and cards.", "ANCHOR_TOP")
+    f.rp = W.Button(b, "Reset page", function()
+      if f.sure ~= f.page then f.sure = f.page; f.rp:SetLabel("Sure?"); ns.Sched.After(3, function() f.sure = nil; f.rp:SetLabel("Reset page") end); return end
+      f.sure = nil; f.rp:SetLabel("Reset page"); for _, c in ipairs(pageOf(plan, f.page).cards) do for _, r in ipairs(c[2]) do local sp = S.Spec(module, r[1]); if sp then S.Set(module, r[1], sp.default) end end end UI.PlanWindow(module, title)
+    end, NAV, 20); f.rp.noIcon = true; W.Tip(f.rp, "Reset page", "Everything on this page back to its default. Click twice. Right-click one row: only that one.", "ANCHOR_TOP")
+    f.dev = W.Button(b, "Tools", function() ns.Shell.SettingsWindow(module, title, true) end, NAV, 20); f.dev.noIcon = true; W.Tip(f.dev, "Tools", "The old list with its checks and defaults.", "ANCHOR_TOP")
+    f.rp:SetPoint("BOTTOMLEFT", 0, 0); f.wopt:SetPoint("BOTTOMLEFT", f.rp, "TOPLEFT", 0, 4); f.dev:SetPoint("BOTTOMLEFT", f.wopt, "TOPLEFT", 0, 4)
+  end
+  f.wopt:SetLabel("Options"); f.wopt:SetSize(NAV, 20); f.dev:SetLabel("Tools"); f.dev:SetSize(NAV, 20)
+  f.title:SetText(title); f.dev:SetShown(ns.DebugUI() and true or false)
+  local want, hit = UI.want, nil; if want and want[1] == module then UI.want = nil; hit = want[3]; page = pageWith(plan, hit) or page end
+  local was = f.page; f.page = page or f.page or plan.groups[1][2][1].id; local cur = pageOf(plan, f.page); f.page = cur.id
+  local on = ns.Modules.Enabled(module); f.en:SetLabel(on and "On" or "Off"); f.en:SetSelected(on)
+  -- the pages
+  local y, nh, nn = 32, 0, 0
+  for _, gr in ipairs(plan.groups) do
+    nh = nh + 1; local h = f.heads[nh]; if not h then h = W.text(f.body, "GameFontNormalSmall", "dim"); f.heads[nh] = h end
+    h:ClearAllPoints(); h:SetPoint("TOPLEFT", 4, -y); h:SetText(gr[1]:upper()); h:SetTextColor(ns.Theme.C("accent")); y = y + 17
+    for _, p in ipairs(gr[2]) do
+      nn = nn + 1; local n = f.navs[nn]
+      if not n then
+        n = CreateFrame("Button", nil, f.body); n:SetSize(NAV, 27); f.navs[nn] = n
+        n.bg = W.RTex(n, "BACKGROUND", nil, "btn"); n.bg:SetAllPoints(); n.edge = n:CreateTexture(nil, "ARTWORK"); n.edge:SetPoint("TOPLEFT", 0, -5); n.edge:SetPoint("BOTTOMLEFT", 0, 5); n.edge:SetWidth(3)
+        n.ic = n:CreateTexture(nil, "ARTWORK"); n.ic:SetSize(18, 18); n.ic:SetPoint("LEFT", 8, 0); n.ic:SetTexCoord(.08, .92, .08, .92); n.t = W.text(n, "GameFontHighlightSmall", "text"); n.t:SetPoint("LEFT", n.ic, "RIGHT", 7, 0)
+        n.dot = W.RTex(n, "OVERLAY", nil, "knob"); n.dot:SetSize(7, 7); n.dot:SetPoint("RIGHT", -8, 0)
+        n.hl = n:CreateTexture(nil, "HIGHLIGHT"); n.hl:SetAllPoints(); n.hl:SetColorTexture(1, 1, 1, .06)
+        n:SetScript("OnClick", function(s) UI.PlanWindow(module, title, s.id) end)
+      end
+      n.id = p.id; n:ClearAllPoints(); n:SetPoint("TOPLEFT", 0, -y); y = y + 29; n.ic:SetTexture(p.icon); n.t:SetText(p.label)
+      local sel = p.id == cur.id; if sel then n.bg:SetColorTexture(ns.Theme.C("sel")); n.edge:SetColorTexture(ns.Theme.C("accent")) else n.bg:SetColorTexture(ns.Theme.C("panel")) end n.edge:SetShown(sel)
+      n.dot:SetShown(p.on ~= nil); if p.on then if on and ok(module, p.on) then n.dot:SetColorTexture(.35, .9, .45, 1) else n.dot:SetColorTexture(.42, .45, .53, 1) end end
+      W.Tip(n, p.label, p.hint .. (p.on and (ok(module, p.on) and " It is on." or " It is off.") or ""), "ANCHOR_LEFT")
+    end
+    y = y + 6
+  end
+  f.line:ClearAllPoints(); f.line:SetPoint("TOPLEFT", NAV + GAP / 2, 0); f.line:SetPoint("BOTTOMLEFT", NAV + GAP / 2, 0)
+  -- the live preview and the parts you can click
+  local okS, hot = pcall(plan.stage, f.host, cur.id, AREA, STAGE); if not okS then ns.Err("settings preview " .. module, hot); hot = {} end
+  f.tip:SetText(#hot > 0 and "Click a part to change it" or cur.hint)
+  for i, e in ipairs(hot) do
+    local b = f.hots[i]
+    if not b then b = CreateFrame("Button", nil, f.stage); f.hots[i] = b; b.l = {}; for k = 1, 4 do b.l[k] = b:CreateTexture(nil, "OVERLAY") end
+      b.l[1]:SetPoint("TOPLEFT"); b.l[1]:SetPoint("TOPRIGHT"); b.l[1]:SetHeight(1); b.l[2]:SetPoint("BOTTOMLEFT"); b.l[2]:SetPoint("BOTTOMRIGHT"); b.l[2]:SetHeight(1); b.l[3]:SetPoint("TOPLEFT"); b.l[3]:SetPoint("BOTTOMLEFT"); b.l[3]:SetWidth(1); b.l[4]:SetPoint("TOPRIGHT"); b.l[4]:SetPoint("BOTTOMRIGHT"); b.l[4]:SetWidth(1)
+      b.Lit = function(s, a) local r, g, bl = ns.Theme.C("accent"); for k = 1, 4 do s.l[k]:SetColorTexture(r, g, bl, a) end end
+      b:SetScript("OnClick", function(s) UI.PlanWindow(module, title, s.to) end)
+      b:HookScript("OnEnter", function(s) s:Lit(1); if GameTooltip then GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:SetText(s.nm); GameTooltip:AddLine("Click: its settings.", 1, 1, 1); GameTooltip:Show() end end); b:HookScript("OnLeave", function(s) s:Lit(s.to == f.page and .55 or 0); if GameTooltip then GameTooltip:Hide() end end) end
+    b.to, b.nm = e[1], e[2]; b:ClearAllPoints(); b:SetPoint("TOPLEFT", e[3], "TOPLEFT", -3, 3); b:SetPoint("BOTTOMRIGHT", e[4], "BOTTOMRIGHT", 3, -3); b:SetFrameLevel((tonumber(f.host:GetFrameLevel()) or 1) + 30); b:Lit(e[1] == cur.id and .55 or 0); b:Show()
+  end
+  for i = #hot + 1, #f.hots do f.hots[i]:Hide() end
+  -- the settings
+  local top = STAGE + 8; local nt, nb, fn; if cur.plate and plan.note then nt, nb, fn = plan.note() end
+  f.note:SetShown(nt ~= nil); if nt then f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", NAV + GAP, -top); f.note.t:SetText(nt); f.note.b:SetLabel(nb); f.note.fn = fn; top = top + 31 end
+  f.sc:ClearAllPoints(); f.sc:SetPoint("TOPLEFT", NAV + GAP, -top); f.sc:SetPoint("BOTTOMRIGHT", -10, 0)
+  local v = f.v:Begin(AREA); local again = function() UI.PlanWindow(module, title) end; v:Columns(1)
+  for _, c in ipairs(cur.cards) do
+    if ok(module, c.need) then
+      local rows = {}; for _, r in ipairs(c[2]) do local sp = S.Spec(module, r[1]); if sp and S.Applies(sp) and ok(module, r[3]) then rows[#rows + 1] = { sp, r[2] } end end
+      if #rows > 0 then
+        v:Card(c[1])
+        for pass = 1, 2 do for _, r in ipairs(rows) do if (r[1].kind == "check") == (pass == 1) then UI.Row(v, module, r[1], again, r[2]); if hit == r[1].key and v.last then UI.hit = v.last.b or v.last.f or v.last.t end end end end
+        v:EndCard()
+      end
+    end
+  end
+  local used = tonumber(v:End()) or 200; f.setf:SetHeight(used + 6)
+  if was ~= cur.id then f.sc:SetVerticalScroll(0) end
+  f.fullH = math.max(y + 24 * 3 + 50, math.min(660, top + used + 56)); f:Apply(); f:Show(); if not f.up then f.up = true; f:Raise() end
+  local mx = math.max(0, used + 6 - (tonumber(f.sc:GetHeight()) or 0)); if (f.sc:GetVerticalScroll() or 0) > mx then f.sc:SetVerticalScroll(mx) end f.Bar()
+  return f
+end
+-- settings the plan forgot (the check report lists them)
+function UI.PlanMissing(module)
+  local plan = UI.Plans[module] and UI.Plans[module](); local out = {}; if not plan then return out end
+  for _, sp in ipairs(S.List(module)) do if not pageWith(plan, sp.key) then out[#out + 1] = sp.key end end
+  for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do for _, c in ipairs(p.cards) do for _, r in ipairs(c[2]) do if not S.Spec(module, r[1]) then out[#out + 1] = "unknown " .. r[1] end end end end end
+  return out
 end
 ns.Mark("UI/SettingsUI")
