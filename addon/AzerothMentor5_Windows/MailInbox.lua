@@ -287,7 +287,7 @@ end
 -- your other characters (Mentor's own list, plus Polestar's when it is installed), newest first: { name, classKey, seen }
 local function myName() local n = A.Str(A.Safe(_G.UnitName, "player")); return n end
 function MI.Chars()
-  local out, seen, me = {}, {}, (myName() or ""):lower()
+  local out, seen, me = {}, {}, (A.FullName("player") or ""):lower()
   local function add(name, class, at) if type(name) ~= "string" or name == "" then return end local k = name:lower():gsub("%-.*$", ""); if k == me or seen[k] then return end seen[k] = true; out[#out + 1] = { name = name, classKey = class, seen = tonumber(at) or 0 } end
   local pdb = _G.PolestarDB; local pc = type(pdb) == "table" and type(pdb.alts) == "table" and pdb.alts.chars
   if type(pc) == "table" then for _, e in pairs(pc) do if type(e) == "table" then add(e.name, e.class, e.seen) end end end
@@ -661,7 +661,7 @@ local function paintSend()
     if r then
       local cc = r.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[r.class]
       local hex = cc and ("|cff%02x%02x%02x"):format(math.floor(cc.r * 255), math.floor(cc.g * 255), math.floor(cc.b * 255)) or "|cffbfc2cc"
-      b.name = r.name; b:SetLabel(hex .. r.name:sub(1, 12) .. "|r"); b:Show()
+      b.name = r.name; b:SetLabel(hex .. (r.name:match(" (.+)$") or r.name):sub(1, 12) .. "|r"); b:Show()
     else b.name = nil; b:Hide() end
   end
   snd.chipHint:SetText(own == 0 and "Other characters appear once you have logged in on them." or "")

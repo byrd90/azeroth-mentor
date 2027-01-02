@@ -9,20 +9,38 @@ local W, S = ns.Window, ns.Settings
 function UI.Range(sp) local lo, hi = sp.min or 0, sp.max or 100; local t = ((sp.key or "") .. " " .. (sp.label or "")):lower(); if t:find("size") or t:find("scale") or t:find("width") or t:find("height") or t:find("font") or t:find("spacing") or t:find("length") or t:find("distance") or t:find("thick") then hi = math.max(hi, math.floor(hi * 3)) end return lo, hi end
 local function changed(module, key, v) S.Set(module, key, v); if ns.Preview and ns.Preview.win then ns.Preview.Refresh() end end
 
+-- what can be picked for a font or a bar texture -> { label, value, font }
+function UI.Media(sp)
+  local t, seen = {}, {}; for _, c in ipairs(sp.choices or {}) do t[#t + 1] = { label = c[2], value = c[1] }; seen[c[2]] = true end
+  if sp.font then
+    local F = ns.Fonts; for _, it in ipairs(t) do if it.value == "mentor" and F then it.font = F.files.bold end end
+    for _, it in ipairs(ns.Look and ns.Look.FontItems and ns.Look.FontItems() or {}) do if it.value ~= "" and not seen[it.label] then seen[it.label] = true; t[#t + 1] = { label = it.label, value = it.value, font = it.font or it.value } end end
+  else
+    local LS = _G.LibStub; local lsm = LS and LS.GetLibrary and LS:GetLibrary("LibSharedMedia-3.0", true)
+    if lsm and lsm.List then for _, n in ipairs(lsm:List(sp.media) or {}) do if not seen[n] then local ok, path = pcall(lsm.Fetch, lsm, sp.media, n); if ok and type(path) == "string" then seen[n] = true; t[#t + 1] = { label = n, value = path } end end end end
+  end
+  return t
+end
 -- one setting as a row; label: a plainer name than the setting's own
 function UI.Row(v, module, sp, again, label0)
-    local val, key = S.Get(module, sp.key), sp.key
-    local set = function(x) changed(module, key, x); if sp.test then pcall(sp.test, x) end again() end      -- a setting may carry test(value): picking a sound plays it
+    local own = sp.get ~= nil      -- not a setting of Mentor but an option of the game: it reads and writes itself
+    local val, key; if own then val, key = sp.get(), sp.key else val, key = S.Get(module, sp.key), sp.key end
+    local function put(x) if own then sp.set(x); if ns.Preview and ns.Preview.win then ns.Preview.Refresh() end else changed(module, key, x) end end
+    local set = function(x) put(x); if sp.test then pcall(sp.test, x) end again() end      -- a setting may carry test(value): picking a sound plays it
     local label = label0 or sp.label or key
     if ns.News and ns.News.Key(module, key) then label = label .. "  |cff66e673New|r" end      -- 5.0.606: a setting added lately
     if sp.kind == "check" then v:Check(label, val, function(x) set(x) end, sp.tip)
-    elseif sp.kind == "slider" then local lo, hi = UI.Range(sp); v:Slider(label, val, lo, hi, sp.step or 1, set, sp.tip)
+    elseif sp.kind == "slider" then local lo, hi = UI.Range(sp); if sp.fixed then lo, hi = sp.min, sp.max end v:Slider(label, val, lo, hi, sp.step or 1, set, sp.tip)
+    elseif sp.kind == "choice" and (sp.font or sp.media) then      -- a font or a bar texture: the short list, and what other addons bring; fonts are shown in their own letters
+      local items = UI.Media(sp); local ch = {}; for _, it in ipairs(items) do ch[#ch + 1] = { it.value, it.label } end
+      if val ~= nil then local known; for _, it in ipairs(items) do if it.value == val then known = true end end if not known then ch[#ch + 1] = { val, tostring(val):match("([^\\]+)%.%a+$") or tostring(val) } end end
+      v:Dropdown(label, val, ch, set, sp.tip); if ns.Look and ns.Look.Drop and v.last and v.last.b then v.last.b:SetScript("OnClick", function(b) ns.Look.Drop(b, items, val, set) end) end
     elseif sp.kind == "choice" then if sp.dropdown then v:Dropdown(label, val, sp.choices or {}, set, sp.tip) else v:Choice(label, val, sp.choices or {}, set, sp.tip) end
     elseif sp.kind == "input" then v:Input(label, val, set, sp.tip)
-    elseif sp.kind == "color" then v:Color(label, val, function(r, g, b) changed(module, key, { r, g, b }); again() end, sp.tip) end
-    local def = sp.default
+    elseif sp.kind == "color" then v:Color(label, val, function(r, g, b) put({ r, g, b }); again() end, sp.tip) end
+    local def = sp.default; if own then def = nil; if sp.def then def = sp.def() end if def == nil then def = val end end
     local same = val == def or (type(val) == "table" and type(def) == "table" and val[1] == def[1] and val[2] == def[2] and val[3] == def[3])
-    v:OnReset((not same) and function() changed(module, key, def); again() end or nil)      -- right-click a row: back to its default
+    v:OnReset((not same) and function() put(def); again() end or nil)      -- right-click a row: back to its default
     return key
 end
 function UI.Draw(parent, module, w, redraw, cards, all)
@@ -107,9 +125,35 @@ end
 -- ====================================================================================================================================================
 UI.Plans = { nameplates = function() return ns.PlateStyle and ns.PlateStyle.Plan end }
 local wins = {}
-local NAV, GAP, AREA, STAGE = 128, 14, 452, 168
+local NAV, GAP, AREA, STAGE, FIND = 128, 14, 452, 168, 31
 local function ok(module, need) if need == nil then return true end if type(need) == "function" then return need() and true or false end return S.Get(module, need) ~= false and S.Get(module, need) ~= nil end
 local function pageOf(plan, id) for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do if p.id == id then return p end end end return plan.groups[1][2][1] end
+local function specOf(module, r) local sp = r.spec or r[1] and S.Spec(module, r[1]); if sp and sp.have and not sp.have() then return nil end return sp end
+-- the search of a plan window: every word has to be somewhere in the row, its card, its page or its explanation. People call things by other names, so those count too
+local ALSO = { colour = "color", colours = "color", colors = "color", hp = "health", life = "health", aggro = "threat", dot = "debuff", dots = "debuff", letters = "font", letter = "font", opacity = "solid", alpha = "solid", transparent = "solid", transparency = "solid", visibility = "show", fontsize = "text size", big = "size", bigger = "size", small = "size", scale = "size", move = "up or down", offset = "up or down", position = "place", range = "reach", interrupt = "stop", kick = "stop", hunter = "pet", pets = "pet", totems = "totem", npcs = "npc", mob = "creature", mobs = "creature", enemy = "enem", enemies = "enem", outline = "outline", castbar = "cast", mana = "mana", guild = "guild", rename = "name for", names = "name", fonts = "font", sizes = "size", buff = "buff", cc = "debuff", width = "wid", thick = "height", high = "height" }
+function UI.PlanFind(module, q)      -- -> { { page, card, rows = { { spec, label } }, draw } }, how many
+  local plan = UI.Plans[module] and UI.Plans[module](); local out, n = {}, 0; if not plan then return out, 0 end
+  local words = {}; for w in tostring(q or ""):lower():gmatch("%S+") do words[#words + 1] = { w, ALSO[w] } end if #words == 0 then return out, 0 end
+  local function hit(hay) hay = hay:lower(); for _, w in ipairs(words) do if not (hay:find(w[1], 1, true) or w[2] and hay:find(w[2], 1, true)) then return false end end return true end
+  for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do for _, c in ipairs(p.cards) do
+    local at, rows = p.label .. " " .. c[1], {}
+    for _, r in ipairs(c[2]) do local sp = specOf(module, r)
+      if sp and S.Applies(sp) then local lb = r[2] or sp.label or ""
+        if hit(lb .. " " .. at .. " " .. (sp.label or "")) then rows[#rows + 1] = { sp, lb, r[3], 1 } elseif hit(lb .. " " .. at .. " " .. (sp.tip or "")) then rows[#rows + 1] = { sp, lb, r[3], 2 } end
+      end
+    end
+    if c.draw and hit(at .. " " .. (p.words or "") .. " " .. (p.hint or "")) then out[#out + 1] = { page = p, card = c, rows = {}, draw = c.draw, best = 1 }; n = n + 1 end
+    if #rows > 0 then
+      local best = hit(at) and 0 or 2; for _, r in ipairs(rows) do best = math.min(best, r[4]) end n = n + #rows
+      -- a row that hangs on a switch that is off: the switch comes with it, or the change would show nothing
+      for i = #rows, 1, -1 do local need = rows[i][3] or c.need; if type(need) == "string" and not ok(module, need) then local there; for _, x in ipairs(rows) do if x[1].key == need then there = true end end local sp = S.Spec(module, need); if sp and not there then local lb = sp.label; for _, x in ipairs(c[2]) do if x[1] == need then lb = x[2] or lb end end table.insert(rows, 1, { sp, lb, nil, 1 }) end end end
+      out[#out + 1] = { page = p, card = c, rows = rows, best = best }
+    end
+  end end end
+  -- what is named like that first, what only mentions it after
+  local a = {}; for b = 0, 2 do for _, e in ipairs(out) do if e.best == b then a[#a + 1] = e end end end
+  return a, n
+end
 local function pageWith(plan, key) for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do for _, c in ipairs(p.cards) do for _, r in ipairs(c[2]) do if r[1] == key then return p.id end end end end end end
 function UI.PlanWindow(module, title, page)
   ns.Modules.Load(module, true)
@@ -120,12 +164,22 @@ function UI.PlanWindow(module, title, page)
     local b = f.body; f.navs, f.heads, f.hots = {}, {}, {}
     f.line = W.fill(b, "ARTWORK", "line"); f.line:SetWidth(1)
     f.en = W.Button(b, "On", function() ns.Modules.SetEnabled(module, not ns.Modules.Enabled(module)); UI.PlanWindow(module, title) end, NAV, 24); f.en.noIcon = true; f.en:SetPoint("TOPLEFT", 0, 0); W.Tip(f.en, title, "Switches all of this on or off. While off nothing of it runs.", "ANCHOR_TOP")
-    f.stage = CreateFrame("Frame", nil, b); f.stage:SetPoint("TOPLEFT", NAV + GAP, 0); f.stage:SetSize(AREA, STAGE); if f.stage.SetClipsChildren then f.stage:SetClipsChildren(true) end
+    f.stage = CreateFrame("Frame", nil, b); f.stage:SetPoint("TOPLEFT", NAV + GAP, -FIND); f.stage:SetSize(AREA, STAGE); if f.stage.SetClipsChildren then f.stage:SetClipsChildren(true) end
     f.stage.edge = W.RTex(f.stage, "BACKGROUND", -4, "card"); f.stage.edge:SetAllPoints(); f.stage.edge:SetColorTexture(.30, .34, .40, 1)
     f.stage.bg = f.stage:CreateTexture(nil, "BACKGROUND", nil, -2); f.stage.bg:SetPoint("TOPLEFT", 2, -2); f.stage.bg:SetPoint("BOTTOMRIGHT", -2, 2); W.Grad(f.stage.bg, "V", .09, .12, .09, 1, .20, .25, .27, 1)
     f.stage.gr = f.stage:CreateTexture(nil, "BACKGROUND", nil, -1); f.stage.gr:SetPoint("BOTTOMLEFT", 2, 2); f.stage.gr:SetPoint("BOTTOMRIGHT", -2, 2); f.stage.gr:SetHeight(44); W.Grad(f.stage.gr, "V", .20, .24, .13, .9, .20, .24, .13, 0)
     f.host = CreateFrame("Frame", nil, f.stage); f.host:SetPoint("TOPLEFT"); f.host:SetSize(AREA, STAGE)
     f.tip = W.text(f.stage, "GameFontDisableSmall", "dim"); f.tip:SetPoint("BOTTOMLEFT", 9, 6); f.tip:SetPoint("BOTTOMRIGHT", -9, 6); f.tip:SetJustifyH("LEFT")
+    -- the search over every page
+    local e = CreateFrame("EditBox", nil, b); e:SetAutoFocus(false); e:SetFontObject("GameFontHighlightSmall"); e:SetTextInsets(24, 24, 0, 0); e:SetSize(AREA, 23); e:SetPoint("TOPLEFT", NAV + GAP, 0); e:SetMaxLetters(40); f.find = e
+    e.edge = W.fill(e, "BACKGROUND", "line"); e.edge:SetPoint("TOPLEFT", -1, 1); e.edge:SetPoint("BOTTOMRIGHT", 1, -1); e.bg = W.fill(e, "BACKGROUND", "inset"); e.bg:SetAllPoints(); e.bg:SetDrawLayer("BACKGROUND", 1)
+    e.ic = e:CreateTexture(nil, "ARTWORK"); e.ic:SetSize(13, 13); e.ic:SetPoint("LEFT", 7, -1); e.ic:SetTexture("Interface\\Common\\UI-Searchbox-Icon"); e.ic:SetVertexColor(.7, .74, .85)
+    e.hint = W.text(e, "GameFontDisableSmall", "dim"); e.hint:SetPoint("LEFT", 25, 0); e.hint:SetText("Search every setting: font, color, pet, size...")
+    e.x = W.Button(e, "x", function() e:SetText(""); e:ClearFocus() end, 18, 17); e.x.noIcon = true; e.x:SetPoint("RIGHT", -3, 0); e.x:Hide()
+    e:SetScript("OnEscapePressed", function(x) x:SetText(""); x:ClearFocus() end); e:SetScript("OnEnterPressed", function(x) x:ClearFocus() end)
+    e:HookScript("OnEditFocusGained", function(x) x.edge:SetColorTexture(ns.Theme.C("accent")) end); e:HookScript("OnEditFocusLost", function(x) x.edge:SetColorTexture(ns.Theme.C("line")) end)
+    e:SetScript("OnTextChanged", function(x) local t = (x:GetText() or ""):match("^%s*(.-)%s*$"); x.hint:SetShown((x:GetText() or "") == ""); x.x:SetShown(t ~= ""); if t ~= (f.q or "") then f.q = t; f.sc:SetVerticalScroll(0); if f:IsShown() then UI.PlanWindow(module, title) end end end)
+    f:HookScript("OnHide", function() if (f.q or "") ~= "" then f.q = ""; e:SetText(""); e:ClearFocus() end end)
     f.note = CreateFrame("Frame", nil, b); f.note:SetSize(AREA, 26); f.note.bg = W.fill(f.note, "BACKGROUND", "panel", 1, "small"); f.note.bg:SetAllPoints(); f.note.t = W.text(f.note, "GameFontHighlightSmall", "text"); f.note.t:SetPoint("LEFT", 9, 0); f.note.t:SetTextColor(1, .78, .35)
     f.note.b = W.Button(f.note, "", function() if f.note.fn then f.note.fn(); UI.PlanWindow(module, title) end end, 70, 19); f.note.b.noIcon = true; f.note.b:SetPoint("RIGHT", -5, 0)
     f.sc = CreateFrame("ScrollFrame", nil, b); f.sc:EnableMouseWheel(true); f.setf = CreateFrame("Frame", nil, f.sc); f.setf:SetSize(AREA, 100); f.sc:SetScrollChild(f.setf); f.v = ns.View.New(f.setf, AREA)
@@ -135,7 +189,7 @@ function UI.PlanWindow(module, title, page)
     f.wopt = W.Button(b, "Options", function() ns.WinMgr.Show(module) end, NAV, 20); f.wopt.noIcon = true; W.Tip(f.wopt, "Options", "Size, opacity, title bar and reset of this feature's windows and cards.", "ANCHOR_TOP")
     f.rp = W.Button(b, "Reset page", function()
       if f.sure ~= f.page then f.sure = f.page; f.rp:SetLabel("Sure?"); ns.Sched.After(3, function() f.sure = nil; f.rp:SetLabel("Reset page") end); return end
-      f.sure = nil; f.rp:SetLabel("Reset page"); for _, c in ipairs(pageOf(plan, f.page).cards) do for _, r in ipairs(c[2]) do local sp = S.Spec(module, r[1]); if sp then S.Set(module, r[1], sp.default) end end end UI.PlanWindow(module, title)
+      f.sure = nil; f.rp:SetLabel("Reset page"); for _, c in ipairs(pageOf(plan, f.page).cards) do for _, r in ipairs(c[2]) do local sp = specOf(module, r); if sp and sp.get then local d = sp.def and sp.def(); if d ~= nil and d ~= sp.get() then sp.set(d) end elseif sp then S.Set(module, r[1], sp.default) end end end UI.PlanWindow(module, title)
     end, NAV, 20); f.rp.noIcon = true; W.Tip(f.rp, "Reset page", "Everything on this page back to its default. Click twice. Right-click one row: only that one.", "ANCHOR_TOP")
     f.dev = W.Button(b, "Tools", function() ns.Shell.SettingsWindow(module, title, true) end, NAV, 20); f.dev.noIcon = true; W.Tip(f.dev, "Tools", "The old list with its checks and defaults.", "ANCHOR_TOP")
     f.rp:SetPoint("BOTTOMLEFT", 0, 0); f.wopt:SetPoint("BOTTOMLEFT", f.rp, "TOPLEFT", 0, 4); f.dev:SetPoint("BOTTOMLEFT", f.wopt, "TOPLEFT", 0, 4)
@@ -143,6 +197,7 @@ function UI.PlanWindow(module, title, page)
   f.wopt:SetLabel("Options"); f.wopt:SetSize(NAV, 20); f.dev:SetLabel("Tools"); f.dev:SetSize(NAV, 20)
   f.title:SetText(title); f.dev:SetShown(ns.DebugUI() and true or false)
   local want, hit = UI.want, nil; if want and want[1] == module then UI.want = nil; hit = want[3]; page = pageWith(plan, hit) or page end
+  if page and (f.q or "") ~= "" then f.q = ""; f.find:SetText(""); f.find:ClearFocus() end      -- you went to a page: the search is over
   local was = f.page; f.page = page or f.page or plan.groups[1][2][1].id; local cur = pageOf(plan, f.page); f.page = cur.id
   local on = ns.Modules.Enabled(module); f.en:SetLabel(on and "On" or "Off"); f.en:SetSelected(on)
   -- the pages
@@ -161,7 +216,7 @@ function UI.PlanWindow(module, title, page)
         n:SetScript("OnClick", function(s) UI.PlanWindow(module, title, s.id) end)
       end
       n.id = p.id; n:ClearAllPoints(); n:SetPoint("TOPLEFT", 0, -y); y = y + 29; n.ic:SetTexture(p.icon); n.t:SetText(p.label)
-      local sel = p.id == cur.id; if sel then n.bg:SetColorTexture(ns.Theme.C("sel")); n.edge:SetColorTexture(ns.Theme.C("accent")) else n.bg:SetColorTexture(ns.Theme.C("panel")) end n.edge:SetShown(sel)
+      local sel = p.id == cur.id and (f.q or "") == ""; if sel then n.bg:SetColorTexture(ns.Theme.C("sel")); n.edge:SetColorTexture(ns.Theme.C("accent")) else n.bg:SetColorTexture(ns.Theme.C("panel")) end n.edge:SetShown(sel)
       n.dot:SetShown(p.on ~= nil); if p.on then if on and ok(module, p.on) then n.dot:SetColorTexture(.35, .9, .45, 1) else n.dot:SetColorTexture(.42, .45, .53, 1) end end
       W.Tip(n, p.label, p.hint .. (p.on and (ok(module, p.on) and " It is on." or " It is off.") or ""), "ANCHOR_LEFT")
     end
@@ -182,13 +237,22 @@ function UI.PlanWindow(module, title, page)
   end
   for i = #hot + 1, #f.hots do f.hots[i]:Hide() end
   -- the settings
-  local top = STAGE + 8; local nt, nb, fn; if cur.plate and plan.note then nt, nb, fn = plan.note() end
+  local top = FIND + STAGE + 8; local nt, nb, fn; if cur.plate and plan.note then nt, nb, fn = plan.note() end
   f.note:SetShown(nt ~= nil); if nt then f.note:ClearAllPoints(); f.note:SetPoint("TOPLEFT", NAV + GAP, -top); f.note.t:SetText(nt); f.note.b:SetLabel(nb); f.note.fn = fn; top = top + 31 end
   f.sc:ClearAllPoints(); f.sc:SetPoint("TOPLEFT", NAV + GAP, -top); f.sc:SetPoint("BOTTOMRIGHT", -10, 0)
   local v = f.v:Begin(AREA); local again = function() UI.PlanWindow(module, title) end; v:Columns(1)
-  for _, c in ipairs(cur.cards) do
-    if ok(module, c.need) then
-      local rows = {}; for _, r in ipairs(c[2]) do local sp = S.Spec(module, r[1]); if sp and S.Applies(sp) and ok(module, r[3]) then rows[#rows + 1] = { sp, r[2] } end end
+  local q = f.q or ""; local found, nf = {}, 0; if q ~= "" then found, nf = UI.PlanFind(module, q); if nf == 0 then v:Text("Nothing found for \"" .. q .. "\". Try font, color, size, pet or threat.", true) end end
+  for _, e in ipairs(found) do
+    v:Card(e.page.label .. "  -  " .. e.card[1])
+    if e.draw then e.draw(v, again) end
+    for pass = 1, 2 do for _, r in ipairs(e.rows) do if (r[1].kind == "check") == (pass == 1) then UI.Row(v, module, r[1], again, r[2]) end end end
+    v:EndCard()
+  end
+  f.rp:SetAlpha(q == "" and 1 or .35); f.rp:EnableMouse(q == "")
+  for _, c in ipairs(q == "" and cur.cards or {}) do
+    if c.draw and ok(module, c.need) then v:Card(c[1]); c.draw(v, again); v:EndCard()
+    elseif ok(module, c.need) then
+      local rows = {}; for _, r in ipairs(c[2]) do local sp = specOf(module, r); if sp and S.Applies(sp) and ok(module, r[3]) then rows[#rows + 1] = { sp, r[2] or sp.label } end end
       if #rows > 0 then
         v:Card(c[1])
         for pass = 1, 2 do for _, r in ipairs(rows) do if (r[1].kind == "check") == (pass == 1) then UI.Row(v, module, r[1], again, r[2]); if hit == r[1].key and v.last then UI.hit = v.last.b or v.last.f or v.last.t end end end end
@@ -198,7 +262,7 @@ function UI.PlanWindow(module, title, page)
   end
   local used = tonumber(v:End()) or 200; f.setf:SetHeight(used + 6)
   if was ~= cur.id then f.sc:SetVerticalScroll(0) end
-  f.fullH = math.max(y + 24 * 3 + 50, math.min(660, top + used + 56)); f:Apply(); f:Show(); if not f.up then f.up = true; f:Raise() end
+  f.fullH = math.max(y + 24 * 3 + 50, math.min(700, top + used + 56)); f:Apply(); f:Show(); if not f.up then f.up = true; f:Raise() end
   local mx = math.max(0, used + 6 - (tonumber(f.sc:GetHeight()) or 0)); if (f.sc:GetVerticalScroll() or 0) > mx then f.sc:SetVerticalScroll(mx) end f.Bar()
   return f
 end
@@ -206,7 +270,7 @@ end
 function UI.PlanMissing(module)
   local plan = UI.Plans[module] and UI.Plans[module](); local out = {}; if not plan then return out end
   for _, sp in ipairs(S.List(module)) do if not pageWith(plan, sp.key) then out[#out + 1] = sp.key end end
-  for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do for _, c in ipairs(p.cards) do for _, r in ipairs(c[2]) do if not S.Spec(module, r[1]) then out[#out + 1] = "unknown " .. r[1] end end end end end
+  for _, gr in ipairs(plan.groups) do for _, p in ipairs(gr[2]) do for _, c in ipairs(p.cards) do for _, r in ipairs(c[2]) do if not r.spec and not S.Spec(module, r[1]) then out[#out + 1] = "unknown " .. r[1] end end end end end
   return out
 end
 ns.Mark("UI/SettingsUI")

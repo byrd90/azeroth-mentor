@@ -16,7 +16,7 @@ local function charKey()
   local d = db()
   if not d[g] then
     local lv, top = A.Num(A.Safe(_G.UnitLevel, "player")) or 0, true
-    for k, a in pairs(AzerothMentor5DB.alts or {}) do if k ~= g and type(a) == "table" and a.name == n and (tonumber(a.level) or 0) > lv then top = false end end
+    for k, a in pairs(AzerothMentor5DB.alts or {}) do if k ~= g and type(a) == "table" and (a.name == n or type(a.name) == "string" and a.name:sub(1, #n + 1) == n .. " ") and (tonumber(a.level) or 0) > lv then top = false end end
     if top then for _, k in ipairs({ n .. "-" .. tostring(r or ""), n .. "-" }) do if d[k] then d[g] = d[k]; d[k] = nil; break end end end
   end
   ckey = g

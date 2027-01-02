@@ -116,6 +116,8 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "nameplates", 850, { "ps_nfont", "ps_ncolor", "ps_pets", "ps_hfont", "ps_cfont", "ps_debwho", "ps_focus", "ps_thr", "ps_power", "ps_far" }, "Nameplates: a search over every setting, and many more of them: fonts, sizes and colors of every text, pets, totems, single creatures, mana, threat, focus" },
+    { "items", 850, { "questWhere" }, "Quest items: hold Shift to see who takes the quest and where" },
     { "nameplates", 848, { "ps_look" }, "Nameplates settings: a new window with pages in plain words and a preview you can click" },
     { "bags", 848, { "bagKey" }, "AM Bags opens with your bag key, the bag buttons, vendors and mailboxes" },
     { "bags", 845, { "smKeys" }, "Smart bags: your keyring, saved gear sets and the fifth bag" },
@@ -319,4 +321,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.849"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.850"      -- the version of these files (Core/Lazy.lua: Disk)

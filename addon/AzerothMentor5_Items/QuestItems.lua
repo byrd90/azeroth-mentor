@@ -142,7 +142,7 @@ function Q.State(rec, info, bound, log)
   local nm = info and info.name and info.name:lower()
   local function onQuest(q, o)
     local n, m = nil, nil; if o then n, m = o:match("(%d+)%s*/%s*(%d+)") end
-    return { k = q.ready and "turnin" or "working", quest = q.title, n = tonumber(n), m = tonumber(m), text = q.ready and "Ready to turn in." or "For a quest you are on." }
+    return { k = q.ready and "turnin" or "working", qid = q.qid, quest = q.title, n = tonumber(n), m = tonumber(m), text = q.ready and "Ready to turn in." or "For a quest you are on." }
   end
   if nm and nm ~= "" then for _, q in ipairs(log or {}) do for _, o in ipairs(q.objs) do if o:lower():find(nm, 1, true) then return onQuest(q, o) end end end end
   local byId = {}; for _, q in ipairs(log or {}) do byId[q.qid] = q end
@@ -152,14 +152,14 @@ function Q.State(rec, info, bound, log)
     if byId[qid] then return onQuest(byId[qid]) end
     if not isDone(qid) then
       local L = _G.C_QuestLog; local t = L and L.GetTitleForQuestID and A.Str(A.Safe(L.GetTitleForQuestID, qid))
-      return { k = "start", quest = t ~= "" and t or nil, text = "Right-click it: it starts a quest." }
+      return { k = "start", qid = qid, quest = t ~= "" and t or nil, text = "Right-click it: it starts a quest." }
     end
   end
   if not isQ then return nil end
   for _, x in ipairs(Q.QuestsFor(rec.id) or {}) do if byId[x] then return onQuest(byId[x]) end end
   local a = Q.Advice(rec.id, bound)
   if not a then return { k = "unsure", text = "No quest Mentor knows asks for it." } end
-  if a.quest then return { k = (a.away or 0) > 0 and "later" or "next", quest = a.title, text = a.text, lv = a.lv, giver = a.giver } end
+  if a.quest then return { k = (a.away or 0) > 0 and "later" or "next", qid = a.quest, quest = a.title, text = a.text, lv = a.lv, giver = a.giver } end
   if a.alt then return { k = "alt", g = a.alt.g, text = a.text } end
   if a.group == "vendor" then return { k = (info.sell or 0) > 0 and not rec.noValue and "vendor" or bound == true and "toss" or "unsure", text = a.text } end
   return { k = "spare", text = a.text }
@@ -228,4 +228,53 @@ ns.Ev.Login("questitems", function()
   ns.Ev.On("QUEST_TURNED_IN", "questitems", Q.OnEvent); ns.Ev.On("QUEST_ACCEPTED", "questitems", Q.OnEvent); ns.Ev.On("PLAYER_LEVEL_UP", "questitems", Q.OnEvent)
   ns.Sched.After(20, function() Q.Record(); if S.Get("items", "questWait") then Q.Card() end end)
 end)
+-- ---------- 5.0.850: where a quest is handed in (hold Shift on its item) ----------
+local function zone(id) local i = id and _G.C_Map and _G.C_Map.GetMapInfo and A.Safe(_G.C_Map.GetMapInfo, id); return type(i) == "table" and A.Str(i.name) or nil end
+local function spot(D, key)      -- "c2277" -> name, zone, x, y, map
+  local kind, id = key:match("^([co])(%d+)$"); if not id then return nil end
+  local nm; if kind == "c" then local n = D.npc and D.npc[tonumber(id)]; nm = type(n) == "table" and n[1] or nil else nm = ns.FDB.ObjName(id) end
+  local here = A.Num(A.Safe(_G.C_Map and _G.C_Map.GetBestMapForUnit, "player")); local pts = D.spm and D.spm[key]
+  if type(pts) == "table" and here and type(pts[here]) == "table" and pts[here][1] then return nm, zone(here), pts[here][1] / 10, pts[here][2] / 10, here end
+  local m, x, y = ns.FDB.Where(kind, id); if m then return nm, zone(m), x, y, m end
+  local s = D.qpos and D.qpos[key]; local i, wx, wy = tostring(s or ""):match("^(%d+):(%-?%d+),(%-?%d+)")      -- only its place in the world is known: the game turns that into a zone and a spot
+  if i and _G.C_Map and _G.C_Map.GetMapPosFromWorldPos and _G.CreateVector2D then
+    local m2, v = A.Safe(_G.C_Map.GetMapPosFromWorldPos, tonumber(i), _G.CreateVector2D(tonumber(wx), tonumber(wy))); m2 = A.Num(m2)
+    if m2 and v and v.GetXY then local ok, a, b = pcall(v.GetXY, v); if ok and A.Num(a) and A.Num(b) then return nm, zone(m2), a * 100, b * 100, m2 end end
+  end
+  for _, e in pairs(ns.Seed and ns.Seed.quests or {}) do      -- or where somebody met it before
+    if e.turn == tonumber(id) and e.tm and e.tx then return nm or e.tn, zone(e.tm), e.tx / 10, e.ty / 10, e.tm elseif e.giver == tonumber(id) and e.gm and e.gx then return nm or e.gn, zone(e.gm), e.gx / 10, e.gy / 10, e.gm end
+  end
+  return nm
+end
+-- -> { { name, zone, x, y, here } }, or nil while the quest data is not in memory yet ("wait"), or an empty list when nobody knows
+function Q.TurnIn(qid)
+  local F = ns.FDB; if not F then return {} end
+  if not F.Have("qx", "spm", "npc") then
+    if F.Mode and F.Mode() == "off" then return {} end
+    if not Q.asked then Q.asked = true; F.Need({ "npc", "qx", "spm" }, function(ok) Q.asked = ok and true or nil; local T = ns.ItemTip; if ok and T and T.Rebuild and _G.GameTooltip and _G.GameTooltip:IsShown() then T.Rebuild(_G.GameTooltip) end end) end
+    return nil
+  end
+  local D = F.Db(); local s = D.qx and D.qx[qid]; if type(s) ~= "string" then return {} end
+  local n, E = 0, nil; for c in (s .. "\t"):gmatch("(.-)\t") do n = n + 1; if n == 10 then E = c; break end end
+  local out = {}; for key in tostring(E or ""):gmatch("[co]%d+") do local nm, z, x, y, m = spot(D, key); if nm or z then out[#out + 1] = { name = nm or "?", zone = z, x = x, y = y, map = m } end end
+  local here = A.Num(A.Safe(_G.C_Map and _G.C_Map.GetBestMapForUnit, "player")); table.sort(out, function(a, b) if (a.map == here) ~= (b.map == here) then return a.map == here end return a.name < b.name end)
+  return out
+end
+ns.Tips.Add("item", "questwhere", function(tt, data, out)
+  if not ns.Modules.IsOn("items") or S.Get("items", "questWhere") == false then return end
+  local link = data and data.link; if type(link) ~= "string" then return end
+  local id = tonumber(link:match("item:(%d+)")); local info = id and A.ItemInfo(link); if not info or (info.classID ~= 12 and not Q.QuestsFor(id)) then return end
+  local st = Q.State({ id = id, link = link }, info, nil, ns.Verdict.LogQuests()); if not st or not st.qid then return end
+  if not (_G.IsShiftKeyDown and _G.IsShiftKeyDown()) then out.turnin = true; if not (ns.ItemTip and ns.ItemTip.CleanOn and ns.ItemTip.CleanOn()) then ns.Tips.Small(out, "Shift: where to turn it in", .45, .85, .5) end return end
+  local n0 = #out
+  local l = Q.TurnIn(st.qid)
+  local function done() for i = n0 + 1, #out do out[i].where = true end end
+  if l == nil then ns.Tips.Line(out, "Turn in: reading the quest data...", nil, .6, .65, .7); done(); return end
+  if #l == 0 then ns.Tips.Line(out, "Turn in: not in the quest data.", nil, .6, .65, .7); done(); return end
+  for i = 1, math.min(3, #l) do local e = l[i]
+    ns.Tips.Line(out, (i == 1 and "Turn in: " or "Or: ") .. e.name, nil, .4, 1, .5)
+    if e.zone then ns.Tips.Line(out, "  " .. e.zone .. (e.x and e.y and (" (%.0f, %.0f)"):format(e.x, e.y) or ""), nil, .85, .88, .95) end
+  end
+  done()
+end, 12)
 ns.Mark("Items/QuestItems")

@@ -35,7 +35,7 @@ function A.Record()
   do local pts, bi
     if ns.Gear and ns.Gear.MyTrees then pts, bi = ns.Gear.MyTrees() end
     if pts then trees = pts; topGoal = ns.Gear.TalentGoal(p.classKey, bi, p.level) end end
-  store()[me] = { roles = old and old.roles, trees = trees or (old and old.trees), autoGoal = topGoal or (old and old.autoGoal), worn = worn, trades = trades, bagSize = bagSize, name = p.name, classKey = p.classKey, class = p.class, level = p.level, gear = gear, seen = (_G.time and _G.time()) or 0 }
+  store()[me] = { roles = old and old.roles, trees = trees or (old and old.trees), autoGoal = topGoal or (old and old.autoGoal), worn = worn, trades = trades, bagSize = bagSize, name = ns.Api.FullName("player") or p.name, classKey = p.classKey, class = p.class, level = p.level, gear = gear, seen = (_G.time and _G.time()) or 0 }
 end
 ns.State.OnChange("bags", "alts", function() ns.Ev.Coalesce("altsrec", 4, A.Record) end)
 ns.Ev.Login("alts", function() ns.Sched.After(6, A.Record) end)
@@ -230,6 +230,7 @@ end, 23)
 S.Define("items", {
   { key = "altUp", default = true, kind = "check", label = "Alt upgrades", tip = "Alt upgrade line in tooltips. On gear: which of your other characters would gain from it, and by how much, compared with what they wear. Needs each character to have logged in once with this version.", tab = "Alts" },
   { key = "altUse", default = true, kind = "check", label = "Alt food", tip = "Alt can-use line on food and potions. On food, drink, potions and bandages: which of your other characters are high enough to use it (mana items only count mana users).", tab = "Alts" },
+  { key = "questWhere", default = true, kind = "check", label = "Turn in", tip = "Hold Shift on a quest item: who takes the quest, in which zone and where.", tab = "Alts" },
   { key = "questWait", default = true, kind = "check", label = "Waiting", tip = "A card (right-click to snooze) when another of your characters, or your own bank, holds an item for a quest this character can do now. Looks at login, when you level up and when you take a quest.", tab = "Alts" },
   { key = "altCard", default = true, kind = "check", label = "Alt card", tip = "Card for upgrades on other characters. A card (right-click to snooze) when another character carries tradable gear that beats yours.", tab = "Alts" },
 })

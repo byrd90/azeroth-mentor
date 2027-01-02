@@ -17,7 +17,7 @@ local function short(n) return (tostring(n or ""):gsub("%-.*$", "")) end
 -- your other characters: { name, class }
 function MV.Chars()
   local out, seen = {}, {}
-  local me = short(A.Str(A.Safe(_G.UnitName, "player")) or ""):lower()
+  local me = short(A.FullName("player") or ""):lower()
   local function add(name, class) if type(name) ~= "string" or name == "" then return end local k = short(name):lower(); if k == me or seen[k] then return end seen[k] = true; out[#out + 1] = { name = short(name), class = class } end
   local pdb = _G.PolestarDB; local pc = type(pdb) == "table" and type(pdb.alts) == "table" and pdb.alts.chars
   if type(pc) == "table" then for _, e in pairs(pc) do if type(e) == "table" then add(e.name, e.class) end end end

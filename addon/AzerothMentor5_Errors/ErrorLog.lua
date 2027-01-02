@@ -273,4 +273,4 @@ do
   ns.Ev.On("PLAYER_REGEN_ENABLED", "share", function() if X.later == true and not X.asked and cfg().ok == nil and X.Shown() then X.later = nil; X.Ask() end end)
 end
 ns.Mark("Errors/ErrorLog")
-AzerothMentor5NS.disk = "5.0.849"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.850"      -- the version of these files (Core/Lazy.lua: Disk)

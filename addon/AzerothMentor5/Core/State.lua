@@ -110,4 +110,17 @@ ns.Ev.On("SKILL_LINES_CHANGED", "state", function() profs = nil; fire("professio
 ns.Ev.On("UNIT_PET", "state", function(_, u) if u == "player" then pet = nil; fire("pet") end end)
 ns.Ev.On("ZONE_CHANGED_NEW_AREA", "state", function() dirty.player = true; nudge() end)
 
+-- 5.0.850: your characters were remembered by their first name only. The full names are known from elsewhere: put them in once, and for the one you are on every time
+ns.Ev.Login("fullnames", function()
+  local d = AzerothMentor5DB; if type(d) ~= "table" or type(d.alts) ~= "table" then return end
+  local want, led = type(d.wantNames) == "table" and d.wantNames or {}, d.m and d.m.ledger2 and d.m.ledger2.chars or {}
+  local me = ns.Api.Str(ns.Api.Safe(_G.UnitGUID, "player"))
+  for g, r in pairs(d.alts) do
+    if type(r) == "table" and type(r.name) == "string" then
+      local f = g == me and ns.Api.FullName("player") or want[g] or type(led[g]) == "table" and led[g].name or nil
+      if type(f) == "string" and f ~= r.name and f:sub(1, #r.name + 1) == r.name .. " " then r.name = f end
+    end
+  end
+end)
+
 ns.Mark("Core/State")

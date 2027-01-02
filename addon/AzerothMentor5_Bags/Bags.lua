@@ -712,6 +712,7 @@ local function atVendor() return up("MerchantFrame") end
 local function atMail() return up("MailFrame") end
 local function counter() return atVendor() or atMail() or up("BankFrame") or up("TradeFrame") or up("AuctionHouseFrame") or up("AuctionFrame") end
 
+local function cursorItem() if not _G.GetCursorInfo then return nil end local k, id = _G.GetCursorInfo(); return k == "item" and tonumber(id) or nil end
 -- ---------- one button per bag slot, made the first time it is needed ----------
 -- what an item says when the mouse is on it. Ours and not the game's: the game's version also runs again and again while it is up and dropped the lines Mentor adds
 local function slotTip(s)
@@ -726,6 +727,7 @@ local function slotTip(s)
   if e then
     GT:AddLine(" "); GT:AddLine((e.sec and e.sec.label or "") .. ": " .. (e.g and e.g.label or "") .. (e.x.quest and ("  |cffffffff" .. e.x.quest .. "|r") or ""), e.c[1], e.c[2], e.c[3], true)
     if e.x.text then GT:AddLine(e.x.text, .8, .84, .9, true) end
+    if e.g and e.g.g and atMail() then GT:AddLine("Click: put it in a letter to " .. tostring(e.g.name) .. ".", .4, 1, .5, true) end
     GT:AddLine("Drag it onto a heading to keep it there.", .5, .53, .6, true)
   end
   GT:Show()
@@ -775,6 +777,20 @@ local function slotBtn(bag, slot)
     s.am5new:Hide(); local N = _G.C_NewItems; if N and N.RemoveNewItem then pcall(N.RemoveNewItem, s.am5bag, s.am5slot) end
     slotTip(s)
   end)
+  -- at a mailbox a click on something for one of your characters starts the letter to it and puts the item in. The game's own click runs in between, so this only prepares and finishes
+  b:SetScript("PreClick", function(s)
+    s.am5mail = nil; local e = s.am5e; local g = e and e.g and e.g.g
+    if not g or not ns.MailAlts or not atMail() or A.Yes(_G.IsModifierKeyDown) or cursorItem() then return end
+    local to, why = ns.MailAlts.Start(g); s.am5mail = { to = to, n = ns.MailAlts.Used() }
+    if not to then ns.Say(why); local had = {}; for i = 1, (tonumber(_G.ATTACHMENTS_MAX_SEND) or 12) do local nm = _G.GetSendMailItem and A.Safe(_G.GetSendMailItem, i); had[i] = type(nm) == "string" and nm ~= "" or nil end s.am5mail.had = had end
+  end)
+  b:SetScript("PostClick", function(s, btn)
+    local m = s.am5mail; s.am5mail = nil; if not m then return end
+    if btn ~= "RightButton" and cursorItem() then      -- the left click picked it up: into the letter with it, or back where it was
+      if m.to and m.n < (tonumber(_G.ATTACHMENTS_MAX_SEND) or 12) and _G.ClickSendMailItemButton then pcall(_G.ClickSendMailItemButton) end
+      if cursorItem() and _G.ClearCursor then _G.ClearCursor() end
+    elseif m.had then ns.Sched.After(.15, function() for i = 1, (tonumber(_G.ATTACHMENTS_MAX_SEND) or 12) do local nm = _G.GetSendMailItem and A.Safe(_G.GetSendMailItem, i); if type(nm) == "string" and nm ~= "" and not m.had[i] and _G.ClickSendMailItemButton then pcall(_G.ClickSendMailItemButton, i, true) end end end) end
+  end)
   pool[k] = b; return b
 end
 local function cool(b)
@@ -813,7 +829,6 @@ local function paintBtn(b, e, size)
 end
 
 -- ---------- what a heading can do ----------
-local function cursorItem() if not _G.GetCursorInfo then return nil end local k, id = _G.GetCursorInfo(); return k == "item" and tonumber(id) or nil end
 local function dropOn(key)      -- an item let go on a heading stays in that group from now on
   local id = cursorItem(); if not id then return false end
   if _G.ClearCursor then _G.ClearCursor() end
@@ -825,9 +840,8 @@ end
 local function unpin(key) local n = 0; for id, k in pairs(B.Pins()) do if k == key then B.Pins()[id] = nil; B.Forget(nil, id); n = n + 1 end end if n > 0 then X.Paint() end return n end
 local mailing
 local function mailTo(grp)
-  local to = grp.g.name; if not to or not atMail() or mailing then return end
-  if _G.MailFrameTab_OnClick then pcall(_G.MailFrameTab_OnClick, _G.MailFrameTab2, 2) end
-  local nb = _G.SendMailNameEditBox; if nb and nb.SetText then nb:SetText(to) end
+  if not grp.g.g or not atMail() or mailing or not ns.MailAlts then return end
+  local to, why = ns.MailAlts.Start(grp.g.g); if not to then ns.Say(why); return end
   local C = _G.C_Container; local use = (C and C.UseContainerItem) or _G.UseContainerItem; if not use then return end
   local todo = {}; for _, it in ipairs(grp.items) do if not (ns.Items and ns.Items.Locked(it.rec.id)) then todo[#todo + 1] = it.rec end end
   local i = 0; mailing = true

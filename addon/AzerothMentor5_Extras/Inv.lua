@@ -664,11 +664,28 @@ do
   local function realm() local r = _G.GetNormalizedRealmName and A.Safe(_G.GetNormalizedRealmName); if type(r) == "string" and r ~= "" and not A.IsSecret(r) then return r end end
   local function alts() return type(AzerothMentor5DB.alts) == "table" and AzerothMentor5DB.alts or {} end
   local function title(a) return A.ClassText(("%s  %s %s"):format(a.name or "?", a.class or "", tostring(a.level or "")), a.classKey) end
+  local function used() local n, nm = 0; for k = 1, (tonumber(_G.ATTACHMENTS_MAX_SEND) or 12) do nm = _G.GetSendMailItem and A.Safe(_G.GetSendMailItem, k); if type(nm) == "string" and nm ~= "" then n = n + 1 end end return n end
+  M.Used = used
+  -- a letter to one of your characters: the Send tab and the To box. false and why when a letter to somebody else already holds something
+  function M.Start(g)
+    local to, why = M.Address(g); if not to then return false, why end
+    if A.InCombat() then return false, "Not during a fight." end
+    local eb = _G.SendMailNameEditBox; local now = eb and eb.GetText and A.Str(eb:GetText()) or ""
+    if used() > 0 and now ~= "" and now:lower() ~= to:lower() then return false, ("Your letter is for %s. Send it first, then click again for %s."):format(now, to) end
+    if not (_G.SendMailFrame and A.Yes(_G.SendMailFrame.IsVisible, _G.SendMailFrame)) then
+      if _G.MailFrameTab2 and _G.MailFrameTab2.Click then pcall(_G.MailFrameTab2.Click, _G.MailFrameTab2) elseif _G.MailFrameTab_OnClick then pcall(_G.MailFrameTab_OnClick, nil, 2) end
+    end
+    if ns.MailInbox then if ns.MailInbox.IsOn2 and ns.MailInbox.IsOn2() and ns.MailInbox.Tab then pcall(ns.MailInbox.Tab, "send") end if ns.MailInbox.SetTo then pcall(ns.MailInbox.SetTo, to) end end
+    if eb and eb.SetText and now:lower() ~= to:lower() then pcall(eb.SetText, eb, to) end
+    return to
+  end
   -- every character writes down its realm, so a letter can be addressed to it from another one
   function M.Note() local g, r = myGuid(), realm(); local a = g and alts()[g]; if type(a) == "table" and r then a.realm = r end end
   -- what to write in the To box for one of your characters; nil and the reason when Mentor cannot tell
   function M.Address(g)
     local a = alts()[g]; if type(a) ~= "table" or not a.name then return nil, "Mentor does not know that character's name yet." end
+    local full = fullName(g); if type(full) ~= "string" or not full:find(" ") then full = a.name end
+    if full:find(" ") then return full end      -- first and last name: that is all a letter needs here
     local mine, my = realm(), A.Safe(_G.UnitName, "player")
     if a.realm and a.realm ~= mine then return a.name .. "-" .. a.realm end
     if a.name == my then return nil, a.realm and "That character has your own name on this realm, so a letter cannot be addressed to it." or "That character has your name, so it is on another realm, and Mentor has not seen which one. Log in on it once, then come back." end
@@ -692,15 +709,12 @@ do
   end
   -- addresses a letter to that character and puts its items in (12 at most). Sending stays with you.
   function M.Fill(b)
-    local to, why = M.Address(b.g); if not to then ns.Say(why); return end
-    if A.InCombat() then ns.Say("Not during a fight."); return end
-    if _G.MailFrameTab_OnClick then pcall(_G.MailFrameTab_OnClick, nil, 2) end
-    local eb = _G.SendMailNameEditBox; if eb and eb.SetText then pcall(eb.SetText, eb, to) end
+    local to, why = M.Start(b.g); if not to then ns.Say(why); return end
     local pick = (_G.C_Container and _G.C_Container.PickupContainerItem) or _G.PickupContainerItem
     local n = 0
     if pick and _G.ClickSendMailItemButton then
       for _, e in ipairs(b.items) do
-        if n >= 12 then break end
+        if used() >= 12 then break end
         pcall(pick, e.rec.bag, e.rec.slot); pcall(_G.ClickSendMailItemButton)
         if _G.CursorHasItem and A.Safe(_G.CursorHasItem) then if _G.ClearCursor then pcall(_G.ClearCursor) end else n = n + 1 end
       end
@@ -714,7 +728,7 @@ do
       L[#L + 1] = { a = title(a) .. "  |cff9a9a9a" .. #b.items .. " item" .. (#b.items == 1 and "" or "s") .. "|r", b = to and "|cff60d060Fill|r" or "|cffff7766?|r", icon = "Interface\\Icons\\INV_Letter_15",
         tip = { "Mail", to and ("Click: start a letter to " .. to .. " and put these items in. Nothing is sent until you press Send.") or why }, click = function() M.Fill(b) end }
       for i, e in ipairs(b.items) do if i > 8 then L[#L + 1] = { a = "|cff9a9a9a    and " .. (#b.items - 8) .. " more|r" }; break end
-        L[#L + 1] = { a = "    " .. (e.name or "?") .. ((e.rec.count or 1) > 1 and ("  x" .. e.rec.count) or ""), icon = e.rec.icon, link = e.rec.link, short = true }
+        L[#L + 1] = { a = "    " .. (e.name or "?") .. ((e.rec.count or 1) > 1 and ("  x" .. e.rec.count) or ""), icon = e.rec.icon, link = e.rec.link, short = true, click = function() M.Fill({ g = b.g, items = { e } }) end }
       end
     end
     return L

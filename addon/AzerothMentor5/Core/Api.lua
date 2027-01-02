@@ -33,6 +33,8 @@ end
 function A.Yes(f, ...) local r = A.Safe(f, ...); if A.IsSecret(r) then return false end return r == true end
 function A.Num(v) if A.IsSecret(v) then return nil end return tonumber(v) end
 function A.Str(v) if A.IsSecret(v) then return nil end if type(v) == "string" then return v end return nil end
+-- Forever characters have a first and a last name, and a letter needs both ("Byrds" alone is unknown to the mailbox)
+function A.FullName(u) local n = type(_G.GetUnitName) == "function" and A.Str(A.Safe(_G.GetUnitName, u, true)) or nil; if not n or n == "" then n = A.Str(A.Safe(_G.UnitName, u)) end return n end
 function A.Now() return (_G.GetTime and GetTime()) or 0 end
 
 function A.InCombat() return _G.InCombatLockdown and InCombatLockdown() and true or false end
