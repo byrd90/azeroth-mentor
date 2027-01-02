@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.842", lines = { { "f", "Dungeons: a quest's name no longer sits on its level line in the quest list." } } },
   { v = "5.0.841", lines = { { "f", "Dungeons: portraits for all raid bosses, and the quests of Blackrock Spire, Dire Maul, Scarlet Monastery and Stratholme sorted by wing. Quests with the same name for both sides now show for both. Finder has a new look, Fishing and Bags are tidier, and disenchant results are checked against WoW Forever data." } } },
   { v = "5.0.840", lines = { { "f", "Dungeons: a raid shows all its bosses without scrolling." } } },
   { v = "5.0.839", lines = { { "f", "All game data refreshed for WoW Forever: items, drops, vendors, quests, creatures and map spots from ForeverDB's January 2 build, and about 700 quests that are not in WoW Forever no longer show. Places knows everyone in the new zones and Stormwind's spots are in the right place. Dungeons has the three raids, more bosses, drops and quests. Gathering hints name the zones with the most nodes." } } },
@@ -3561,4 +3562,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.841"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.842"      -- the version of these files (Core/Lazy.lua: Disk)

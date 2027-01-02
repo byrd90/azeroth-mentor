@@ -246,7 +246,7 @@ do
         if X.Names() then X.SetNames(false) elseif not X.On() then ns.Say("Press Allow first.") elseif f.nameSure then f.nameSure = nil; X.SetNames(true) else f.nameSure = true; X.Paint() end
       end, 100, 22); f.nm:SetPoint("TOPLEFT", 106, 0)
       W.Tip(f.nm, "Names", "Off: your name is taken out.\nOn: your character and realm go with the report, so the author can find you in the game. Press twice to agree.\nOther players' names are always taken out.")
-      f.info = W.text(b, "GameFontHighlightSmall", "text"); f.info:SetPoint("TOPLEFT", 0, -28); f.info:SetPoint("RIGHT", 0, 0); f.info:SetJustifyH("LEFT")
+      f.info = W.text(b, "GameFontHighlightSmall", "text"); f.info:SetPoint("TOPLEFT", 0, -28); f.info:SetPoint("TOPRIGHT", 0, -28); f.info:SetJustifyH("LEFT")
       f.head = W.text(b, "GameFontHighlightSmall", "text"); f.head:SetPoint("TOPLEFT", 0, -48)
       f.bx = CreateFrame("Frame", nil, b); f.bx:SetPoint("TOPLEFT", 0, -64); f.bx:SetPoint("BOTTOMRIGHT", 0, 48); f.bx:EnableMouse(true)
       f.bx.bg = W.fill(f.bx, "BACKGROUND", "head"); f.bx.bg:SetAllPoints()
@@ -273,4 +273,4 @@ do
   ns.Ev.On("PLAYER_REGEN_ENABLED", "share", function() if X.later == true and not X.asked and cfg().ok == nil and X.Shown() then X.later = nil; X.Ask() end end)
 end
 ns.Mark("Errors/ErrorLog")
-AzerothMentor5NS.disk = "5.0.841"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.842"      -- the version of these files (Core/Lazy.lua: Disk)

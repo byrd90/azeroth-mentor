@@ -137,7 +137,7 @@ local function grid(parent, o)
     end)
   end)
   g.th:SetScript("OnMouseUp", function(s) s:SetScript("OnUpdate", nil) end); g.th:SetScript("OnHide", function(s) s:SetScript("OnUpdate", nil) end)
-  g.none = txt(g, 12, "dim"); g.none:SetPoint("TOPLEFT", 8, -10); g.none:SetPoint("RIGHT", -12, 0); g.none:SetWordWrap(true); g.none:Hide()
+  g.none = txt(g, 12, "dim"); g.none:SetPoint("TOPLEFT", 8, -10); g.none:SetPoint("TOPRIGHT", -12, -10); g.none:SetWordWrap(true); g.none:Hide()
   g.cols, g.vis = 1, 1
   function g:Set(items, off, none) g.items = items or {}; if off then g.off = off end; g.none:SetText(none or ""); g:Paint() end
   function g:Paint()
@@ -337,7 +337,7 @@ local function qState(q)
 end
 local function makeQuest(c)
   row(c); c.ic = c:CreateTexture(nil, "ARTWORK"); c.ic:SetSize(18, 18); c.ic:SetPoint("LEFT", 11, 0)
-  c.name = txt(c, 12); c.name:SetPoint("TOPLEFT", 40, -9); c.name:SetPoint("RIGHT", -8, 0)
+  c.name = txt(c, 12); c.name:SetPoint("TOPLEFT", 40, -9); c.name:SetPoint("TOPRIGHT", -8, -9)
   c.sub = txt(c, 11, "dim"); c.sub:SetPoint("BOTTOMLEFT", 40, 9)
   c:SetScript("OnClick", function(s) sel.quest = s.it.q; J.Paint() end)
 end

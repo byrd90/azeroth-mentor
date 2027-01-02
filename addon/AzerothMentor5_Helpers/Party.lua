@@ -219,7 +219,7 @@ function N.Open(name)
     nw = W.New({ key = "partynote", title = "Note", w = 300, h = 130 })
     nw.who = nw.body:CreateFontString(nil, "OVERLAY", "GameFontNormal"); nw.who:SetPoint("TOPLEFT", 2, 0)
     nw.sub = nw.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); nw.sub:SetPoint("TOPRIGHT", -2, -2)
-    local e = CreateFrame("EditBox", nil, nw.body); e:SetAutoFocus(false); e:SetFontObject("ChatFontNormal"); e:SetTextInsets(6, 6, 0, 0); e:SetHeight(24); e:SetMaxLetters(160); e:SetPoint("TOPLEFT", 0, -20); e:SetPoint("RIGHT", 0, 0)
+    local e = CreateFrame("EditBox", nil, nw.body); e:SetAutoFocus(false); e:SetFontObject("ChatFontNormal"); e:SetTextInsets(6, 6, 0, 0); e:SetHeight(24); e:SetMaxLetters(160); e:SetPoint("TOPLEFT", 0, -20); e:SetPoint("TOPRIGHT", 0, -20)
     e.bg = W.fill(e, "BACKGROUND", "field", nil, "field"); e.bg:SetAllPoints()
     e:SetScript("OnEscapePressed", function(s) s:ClearFocus(); nw:Hide() end); e:SetScript("OnEnterPressed", function(s) s:ClearFocus(); N.Save() end); nw.e = e
     nw.good = W.Button(nw.body, "Good", function() nw.mark = nw.mark ~= "good" and "good" or nil; N.PaintNote() end, 64, 20); nw.good:SetPoint("TOPLEFT", 0, -50); W.Tip(nw.good, "Good", "Someone you would like to group with again. Click again to take the mark off.", "ANCHOR_TOP")

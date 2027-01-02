@@ -433,8 +433,8 @@ function S.Site()
   local w = S.siteWin
   if not w then
     w = ns.Window.New({ key = "site", title = "Website", w = 300, h = 96 }); S.siteWin = w
-    w.note = w.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); w.note:SetPoint("TOPLEFT", 8, -6); w.note:SetPoint("RIGHT", -8, 0); w.note:SetJustifyH("LEFT")
-    w.box = CreateFrame("EditBox", nil, w.body); w.box:SetPoint("TOPLEFT", 8, -26); w.box:SetPoint("RIGHT", -72, 0); w.box:SetHeight(22)
+    w.note = w.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); w.note:SetPoint("TOPLEFT", 8, -6); w.note:SetPoint("TOPRIGHT", -8, -6); w.note:SetJustifyH("LEFT")
+    w.box = CreateFrame("EditBox", nil, w.body); w.box:SetPoint("TOPLEFT", 8, -26); w.box:SetPoint("TOPRIGHT", -72, -26); w.box:SetHeight(22)
     w.box:SetAutoFocus(false); w.box:SetFontObject("ChatFontNormal"); w.box:SetTextInsets(6, 6, 0, 0)
     w.box.bg = RT(w.box, "BACKGROUND", nil, "field"); w.box.bg:SetAllPoints(); ns.Theme.Watch(w.box.bg, function(t) local r, g, b = ns.Theme.C("btn"); t:SetColorTexture(r, g, b, 1) end)
     local function pick() w.box:SetText("https://" .. S.SITE); w.box:SetFocus(); w.box:HighlightText(); w.note:SetText("Selected. Press Ctrl+C to copy.") end

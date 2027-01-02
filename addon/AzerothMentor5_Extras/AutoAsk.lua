@@ -97,7 +97,7 @@ local function paint()      -- 5.0.828: a card for each: its picture, what it do
       row.ie = row:CreateTexture(nil, "ARTWORK"); row.ie:SetSize(28, 28); row.ie:SetPoint("LEFT", 7, 0)
       row.ic = row:CreateTexture(nil, "ARTWORK", nil, 2); row.ic:SetSize(26, 26); row.ic:SetPoint("CENTER", row.ie); row.ic:SetTexCoord(.08, .92, .08, .92)
       row.n = W.text(row, "GameFontHighlightSmall", "text"); row.n:SetPoint("TOPLEFT", 43, -6); row.n:SetJustifyH("LEFT"); row.n:SetWordWrap(false); row.n:SetWidth(300)
-      row.t = W.text(row, "GameFontDisableSmall", "dim"); row.t:SetPoint("TOPLEFT", 43, -21); row.t:SetPoint("RIGHT", -70, 0); row.t:SetJustifyH("LEFT"); row.t:SetWordWrap(false)
+      row.t = W.text(row, "GameFontDisableSmall", "dim"); row.t:SetPoint("TOPLEFT", 43, -21); row.t:SetPoint("TOPRIGHT", -70, -21); row.t:SetJustifyH("LEFT"); row.t:SetWordWrap(false)
       row.who = W.text(row, "GameFontHighlightSmall", "text"); row.who:SetPoint("TOPRIGHT", -70, -6); row.who:SetJustifyH("RIGHT"); row.who:SetWidth(200); row.who:SetWordWrap(false)
       row.b = W.Button(row, "On", nil, 54, 20); row.b.noIcon = true; row.b:SetPoint("RIGHT", -8, 0)
       local function flip() if row.r then row.r.set(not row.r.get()); paint() end end
