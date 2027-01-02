@@ -8,7 +8,7 @@ local W = ns.Window
 
 local function keys()
   local out, seen = {}, {}
-  for k, v in pairs((AzerothMentor5DB and AzerothMentor5DB.ui) or {}) do if type(v) == "table" and k ~= "spot" and not seen[k] then seen[k] = true; out[#out + 1] = k end end
+  for k, v in pairs((AzerothMentor5DB and AzerothMentor5DB.ui) or {}) do if type(v) == "table" and k ~= "spot" and not seen[k] and not tostring(k):find("|", 1, true) then seen[k] = true; out[#out + 1] = k end end
   for _, f in ipairs(W.all or {}) do if f.key and not seen[f.key] then seen[f.key] = true; out[#out + 1] = f.key end end
   table.sort(out)
   return out
@@ -57,7 +57,7 @@ function M.Draw()
   v:Button(f.sureAll and "Sure? Reset all" or "Reset all windows", function()
     if f.sureAll then f.sureAll = nil; for _, k in ipairs(ks) do W.ResetConfig(k); apply(k) end M.Draw() else f.sureAll = true; M.Draw() end
   end, "Puts every window and card back to its default. Click twice.")
-  f.sc.child:SetHeight(v:End() + 8)
+  local vh = v:End() + 8; f.sc.child:SetHeight(vh); f.fullH = math.min(560, vh + 50); f:Apply()
 end
 
 function M.Show(start)

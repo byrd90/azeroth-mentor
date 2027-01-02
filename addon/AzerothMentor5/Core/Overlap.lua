@@ -48,15 +48,15 @@ local function build()
   win.ico = b:CreateTexture(nil, "ARTWORK"); win.ico:SetSize(30, 30); win.ico:SetPoint("TOPLEFT", 0, 0)
   win.h1 = W.text(b, "GameFontNormalLarge", "text"); win.h1:SetPoint("TOPLEFT", win.ico, "TOPRIGHT", 8, -1); win.h1:SetWidth(330); win.h1:SetJustifyH("LEFT")
   win.h2 = W.text(b, "GameFontHighlightSmall", "dim"); win.h2:SetPoint("TOPLEFT", win.ico, "BOTTOMLEFT", 0, -8); win.h2:SetWidth(372); win.h2:SetJustifyH("LEFT")
-  win.ex = W.Button(b, "Show example", function() if win.key then openExample(win.key) end end, 110, 22); win.ex:SetPoint("BOTTOMLEFT", 0, 36)
+  win.ex = W.Button(b, "Show example", function() if win.ask then openExample(win.ask) end end, 110, 22); win.ex:SetPoint("BOTTOMLEFT", 0, 36)
   W.Tip(win.ex, "Example", "Opens Mentor's own version of this on your screen so you can see how it works and looks. It closes when you choose.")
-  win.use = W.Button(b, "Use Mentor", function() if win.key then answer(win.key, "mentor") end end, 110, 24); win.use:SetPoint("BOTTOMLEFT", 0, 4)
-  win.oth = W.Button(b, "Use other", function() if win.key then answer(win.key, "other") end end, 150, 24); win.oth:SetPoint("LEFT", win.use, "RIGHT", 6, 0)
-  win.lat = W.Button(b, "Later", function() if win.key then answer(win.key, "later") end end, 70, 24); win.lat:SetPoint("LEFT", win.oth, "RIGHT", 6, 0)
+  win.use = W.Button(b, "Use Mentor", function() if win.ask then answer(win.ask, "mentor") end end, 110, 24); win.use:SetPoint("BOTTOMLEFT", 0, 4)
+  win.oth = W.Button(b, "Use other", function() if win.ask then answer(win.ask, "other") end end, 150, 24); win.oth:SetPoint("LEFT", win.use, "RIGHT", 6, 0)
+  win.lat = W.Button(b, "Later", function() if win.ask then answer(win.ask, "later") end end, 70, 24); win.lat:SetPoint("LEFT", win.oth, "RIGHT", 6, 0)
   W.Tip(win.use, "Use Mentor", "Mentor's version of this feature runs. Turn the same feature off in the other addon so they do not double up.")
   W.Tip(win.oth, "Use the other addon", "Mentor stays out of the way for this feature and the other addon keeps doing it. You can switch back on the feature's page (Detect).")
   W.Tip(win.lat, "Later", "Ask again next time you log in. Until you choose, Mentor leaves this feature to the other addon.")
-  win.close:SetScript("OnClick", function() if win.key then answer(win.key, "later") else win:Hide() end end)
+  win.close:SetScript("OnClick", function() if win.ask then answer(win.ask, "later") else win:Hide() end end)
 end
 
 function O.Show()
@@ -69,14 +69,14 @@ function O.Show()
   end
   if not win then build() end
   local d, other = M.Get(key), waiting(key)
-  win.key = key
+  win.ask = key
   win.ico:SetTexture(d.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
   win.h1:SetText(d.label .. " + " .. other)
   win.h2:SetText(other .. " already does this. Mentor's example is open so you can compare, then choose.")
   win.oth:SetLabel("Use " .. (#other > 14 and other:sub(1, 13) .. "." or other))
   if d.preview then win.ex:Show() else win.ex:Hide() end
   win:ClearAllPoints(); win:SetPoint("TOP", UIParent, "TOP", 0, -90); win:Show(); win:Raise()
-  if d.preview then ns.Sched.After(0.3, function() if win.key == key and win:IsShown() then openExample(key) end end) end
+  if d.preview then ns.Sched.After(0.3, function() if win.ask == key and win:IsShown() then openExample(key) end end) end
 end
 
 -- /am5 overlap: forget the answers and ask again

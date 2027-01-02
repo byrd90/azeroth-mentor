@@ -253,7 +253,7 @@ function M.PaintProfiles()
   for i = 1, 6 do
     local r, d = f.rows[i], rows[i]
     if d then
-      r.d = d; r:Show(); r.ic:SetTexture(d.icon or "Interface\\Icons\\INV_Misc_Gear_01")
+      r.d = d; r:Show(); W.Dress(r, { i = i, edge = M.Assigned(d.key) and { .4, .9, .5 } or { .42, .44, .5 }, glow = d.key == cur and { .4, .9, .5 } or nil }); r.ic:SetTexture(d.icon or "Interface\\Icons\\INV_Misc_Gear_01")
       r.nm:SetText(d.label .. (d.key == cur and "  |cff66dd66(now)|r" or ""))
       local now = M.Assigned(d.key); r.val:SetText(now and (sets()[now] and now or (now .. " (deleted)")) or "|cff9a9a9anone|r")
     else r.d = nil; r:Hide() end
@@ -269,8 +269,8 @@ function M.OpenProfiles()
       local r = CreateFrame("Button", nil, f.body); r:SetHeight(24); r:SetPoint("TOPLEFT", 0, -20 - (i - 1) * 26); r:SetPoint("RIGHT", f.body, "RIGHT", 0, 0)
       r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, .07)
-      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 4, 0)
-      r.nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.nm:SetPoint("LEFT", 28, 0); r.nm:SetWidth(170); r.nm:SetJustifyH("LEFT"); r.nm:SetWordWrap(false)
+      r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(18, 18); r.ic:SetPoint("LEFT", 7, 0)
+      r.nm = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.nm:SetPoint("LEFT", 31, 0); r.nm:SetWidth(168); r.nm:SetJustifyH("LEFT"); r.nm:SetWordWrap(false)
       r.val = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.val:SetPoint("LEFT", 204, 0); r.val:SetWidth(170); r.val:SetJustifyH("LEFT"); r.val:SetWordWrap(false)
       r:SetScript("OnClick", function(s, b)
         local d = s.d; if not d then return end
@@ -288,8 +288,8 @@ function M.OpenProfiles()
       f.rows[i] = r
     end
     f.empty = f.body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); f.empty:SetPoint("TOPLEFT", 4, -20 - 6 * 26); f.empty:SetText("No sets yet. Save one in the Addon manager first.")
-    f.auto = W.Button(f.body, "", function() S.Set("addons", "autoApply", not (S.Get("addons", "autoApply") == true)); f.paintAuto() end, 300, 22); f.auto:SetPoint("BOTTOMLEFT", 0, 4)
-    f.paintAuto = function() f.auto:SetLabel((S.Get("addons", "autoApply") == true and "On   " or "Off  ") .. "Apply the matching set at login and on spec change") end
+    f.auto = W.Button(f.body, "", function() S.Set("addons", "autoApply", not (S.Get("addons", "autoApply") == true)); f.paintAuto() end, 140, 22); f.auto:SetPoint("BOTTOMLEFT", 0, 4)
+    f.paintAuto = function() f.auto:SetLabel((S.Get("addons", "autoApply") == true and "On   " or "Off  ") .. "Auto-apply") end
     W.Tip(f.auto, "Apply the matching set", "Off by default. On: Mentor switches your addons to the set for your spec (or this character) at login and when you change spec. You still press Reload yourself, and nothing happens in a fight. Takes effect from the next login.", "ANCHOR_TOP")
     f:HookScript("OnShow", function() f.paintAuto(); M.PaintProfiles() end)
   end
@@ -646,4 +646,4 @@ function M.Status() return ("addons %d, enable-state call %s, on %d, need a relo
 S.Define("addons", {
   { key = "autoApply", default = false, kind = "check", label = "Match set", tip = "Apply the matching set at login and on spec change. Off by default. On: Mentor switches your addons to the set tied to your spec (Sets per spec) at login and when you change spec. You still press Reload, and nothing happens in a fight. Takes effect from the next login.", tab = "Sets" }, { key = "warn", default = true, kind = "check", label = "Addon warning", tip = "Warn before turning off an addon others need. Asks for a second click and names the addons that need it, because turning it off turns them off too.", tab = "Addons" } })
 ns.Mark("Helpers/AddonMgr")
-AzerothMentor5NS.disk = "5.0.831"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.832"      -- the version of these files (Core/Lazy.lua: Disk)

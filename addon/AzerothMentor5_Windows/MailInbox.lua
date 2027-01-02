@@ -76,7 +76,7 @@ function MI.Release() releasing = true; giveBack(); if win then win:Hide() end; 
 function MI.Close() open = nil; view.sel, view.read, view.arm = {}, nil, nil; giveBack(); if win then win:Hide() end end
 function MI.Open()
   if not MI.On() then return end
-  open = true; MI.Build(); view.tab = "inbox"; win:Show(); takeOver(); MI.Paint()
+  MI.Sweep(); open = true; MI.Build(); view.tab = "inbox"; win:Show(); takeOver(); MI.Paint()
 end
 local hooked
 function MI.Hook()
@@ -166,10 +166,14 @@ end
 -- Every attachment on its own line with a Take button, the gold with its own button, Return to sender, and Take all. Cash on delivery letters only show what
 -- is asked: nothing is paid from here.
 local PICKMAX = 12
+local swept
+function MI.Sweep() if swept then return end swept = true; local ui = AzerothMentor5DB and AzerothMentor5DB.ui      -- and those leftovers go (only names with a | in them: sender|subject|days; no window has one)
+  if type(ui) == "table" then for k in pairs(ui) do if type(k) == "string" and k:match("|.*|%-?%d+%.%d%d$") then ui[k] = nil end end end
+end
 local pickPlace   -- defined below the paint code
 local function pickFind()
   if not pick then return nil end
-  for _, x in ipairs(ns.Mail.Read()) do if x.key == pick.key then return x end end
+  for _, x in ipairs(ns.Mail.Read()) do if x.key == pick.letter then return x end end
 end
 local function pickPaint()
   local f = pick; if not (f and f:IsShown()) then return end
@@ -260,7 +264,7 @@ local function pickOpen(L)
     W.Tip(f.take, "Take all", "Takes the gold and every item in this letter (keeps your bag-slot reserve free).")
     W.Tip(f.ret, "Return to sender", "Sends the letter back with its items and gold. Not for cash on delivery.")
   end
-  pick.key = L.key
+  pick.letter = L.key      -- 5.0.832: this was pick.key, the name the window saves its place under: every letter you opened left a "window" of its own in the saved settings
   pick:Show(); pick:Raise(); pickPaint()
 end
 

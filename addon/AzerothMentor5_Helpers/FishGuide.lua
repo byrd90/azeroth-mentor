@@ -163,21 +163,22 @@ end
 local kw
 function G.KeyWindow()
   if not kw then
-    kw = W.New({ key = "fishkey", title = "Fishing key", w = 340, h = 150 })
+    kw = W.New({ key = "fishkey", title = "Fishing key", w = 340, h = 166 })
     kw.body:ClearAllPoints(); kw.body:SetPoint("TOPLEFT", 8, -32); kw.body:SetPoint("BOTTOMRIGHT", -8, 8)
-    kw.now = W.text(kw.body, "GameFontNormal", "text"); kw.now:SetPoint("TOPLEFT", 0, 0); kw.now:SetWidth(320); kw.now:SetJustifyH("LEFT")
+    kw.now = W.text(kw.body, "GameFontNormal", "text"); kw.now:SetPoint("TOPLEFT", 9, -3); kw.now:SetWidth(306); kw.band = CreateFrame("Frame", nil, kw.body); kw.band:SetFrameLevel(math.max(1, kw.body:GetFrameLevel())); kw.band:SetSize(322, 22); kw.band:SetPoint("TOPLEFT", 0, 1); W.Dress(kw.band, { head = true, rgb = { .35, .75, 1 } }); kw.now:SetJustifyH("LEFT")
     kw.mine = W.text(kw.body, "GameFontHighlightSmall", "dim"); kw.mine:SetPoint("TOPLEFT", kw.now, "BOTTOMLEFT", 0, -4); kw.mine:SetWidth(320); kw.mine:SetJustifyH("LEFT")
     local function setKey(k) db().ownKey = (k and k ~= "") and k or nil; ns.Settings.Set("fishing", "key", db().ownKey or ""); if ns.FishButton then ns.FishButton.Refresh() end; G.KeyWindow() end
-    local list = { { "Set key...", function() ns.FishButton.CaptureKey(setKey) end }, { "Middle mouse", function() setKey("BUTTON3") end }, { "Mouse 4", function() setKey("BUTTON4") end }, { "Default key", function() setKey("") end } }
+    local list = { { "Set key", function() ns.FishButton.CaptureKey(setKey) end }, { "Middle", function() setKey("BUTTON3") end }, { "Mouse 4", function() setKey("BUTTON4") end }, { "Default", function() setKey("") end } }
     kw.b = {}
     for i, e in ipairs(list) do local b = W.Button(kw.body, e[1], e[2], 76, 22); b:SetPoint("TOPLEFT", (i - 1) * 80, -54); kw.b[i] = b end
     kw.note = W.text(kw.body, "GameFontDisableSmall", "dim"); kw.note:SetPoint("TOPLEFT", 0, -84); kw.note:SetWidth(320); kw.note:SetJustifyH("LEFT")
-    kw.note:SetText("Your key is added on top of the Interact key and only works with a pole equipped, out of combat. One game switch is needed: Game Menu > Options > Controls > Enable Interact Key.")
+    kw.note:SetText("Works with a pole equipped, out of combat. Needs Options > Controls > Enable Interact Key.")
+    W.Tip(kw.b[1], "Set key", "Press the key you want to fish with. It is added on top of the game's Interact key.", "ANCHOR_TOP"); W.Tip(kw.b[2], "Middle mouse", "Fish with the middle mouse button.", "ANCHOR_TOP"); W.Tip(kw.b[4], "Default", "Only the game's own Interact key fishes.", "ANCHOR_TOP")
   end
   local FB = ns.FishButton
   kw.now:SetText("Keys that fish now:  " .. (FB and FB.KeyText() or "none"))
   local mine = S.Get("fishing", "key")
-  kw.mine:SetText("Your own fishing key: " .. ((type(mine) == "string" and mine ~= "") and mine or "not set"))
+  kw.mine:SetText("Your own key: " .. ((type(mine) == "string" and mine ~= "") and mine or "not set"))
   kw:Show()
 end
 function G.Status() return ("fishing guide: facts %d lures, %d ranges; keys now %s"):format(#G.LURES, #G.RANGES, ns.FishButton and ns.FishButton.KeyText() or "?") end

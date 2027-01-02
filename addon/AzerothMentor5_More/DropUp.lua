@@ -154,4 +154,4 @@ S.Define("dropup", {
 S.OnChange("dropup", "dropup", function() U.Reset(); if win and win:IsShown() then U.Paint() end end)
 ns.Ev.On("PLAYER_LEVEL_UP", "dropup", function() U.Reset() end)
 ns.Mark("Extras/DropUp")
-AzerothMentor5NS.disk = "5.0.831"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.832"      -- the version of these files (Core/Lazy.lua: Disk)
