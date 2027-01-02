@@ -58,7 +58,9 @@ Q.Others = others
 -- could this character ever do the quest?
 local function fits(r, c)
   if r[8]:find("x", 1, true) then return false end
-  if not has(r[4], c.race or SIDE[c.side or ""]) or not has(r[5], CLASS[c.class or ""]) then return false end
+  if r[4] >= 4294967296 and r[4] % 256 == 0 then if c.race then return false end      -- only the Skyborne (a race the list above does not know)
+  elseif not has(r[4], c.race or SIDE[c.side or ""]) then return false end
+  if not has(r[5], CLASS[c.class or ""]) then return false end
   if r[6] > 0 and SKILL[r[6]] and type(c.profs) == "table" and c.profs[SKILL[r[6]]] == nil then return false end
   return true
 end

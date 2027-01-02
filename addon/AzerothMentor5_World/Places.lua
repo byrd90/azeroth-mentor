@@ -672,6 +672,7 @@ function QM.ForMe(q)      -- your side, race and class only
   local w = who()
   if q.races then local alli = q.races % 2 == 1 or bitOn(q.races, 3) or bitOn(q.races, 4) or bitOn(q.races, 7); local full = q.races == 77 or q.races == 178
     if full or not (w.race and w.race <= 8) then if (w.side == "A") ~= alli then return false end elseif not bitOn(q.races, w.race) then return false end end
+  if q.fl:find("s", 1, true) and w.race and w.race <= 8 then return false end      -- 5.0.839: a quest only the Skyborne get
   return not (q.classes and w.cls and not bitOn(q.classes, w.cls))
 end
 function QM.Can(q, log)
@@ -682,6 +683,7 @@ function QM.Can(q, log)
   if log[q.id] or QM.Done(q.id) then return false, "done" end
   if q.races then local alli = q.races % 2 == 1 or bitOn(q.races, 3) or bitOn(q.races, 4) or bitOn(q.races, 7); local full = q.races == 77 or q.races == 178
     if full or not (w.race and w.race <= 8) then if (w.side == "A") ~= alli then return false, "side" end elseif not bitOn(q.races, w.race) then return false, "race" end end
+  if q.fl:find("s", 1, true) and w.race and w.race <= 8 then return false, "race" end
   if q.classes and w.cls and not bitOn(q.classes, w.cls) then return false, "class" end
   if q.fl:find("n", 1, true) then
     if g("qunsure") == false then return false, "unsure" end

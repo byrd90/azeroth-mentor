@@ -160,7 +160,7 @@ ns.ProfData = {
       { train = "Artisan Enchanting", at = 225, need = 200, lvl = 35, cost = "5g" },
       { f = 216, t = 264, r = "Enchant Gloves - Agility", n = 87, it = nil, sp = 13815, re = {{"Vision Dust",1,11137}}, y = 230, gn = 250, gr = 270, learn = "trainer", note = "Needs: Runed Truesilver Rod." },
       { f = 264, t = 272, r = "Lesser Mana Oil", n = 13, it = 20747, sp = 25127, re = {{"Dream Dust",1,11176},{"Purple Lotus",1,8831},{"Crystal Vial",1,8925}}, y = 260, gn = 270, gr = 280, learn = "pattern", note = "Buy Formula: Lesser Mana Oil from a vendor (1g). Needs: Runed Truesilver Rod." },
-      { f = 272, t = 285, r = "Enchant Bracer - Greater Strength", n = 15, it = nil, sp = 13939, re = {{"Dream Dust",1,11176},{"Lesser Nether Essence",2,11174}}, y = 280, gn = 300, gr = 320, learn = "trainer", note = "Needs: Runed Truesilver Rod." },
+      { f = 272, t = 285, r = "Enchant Bracer - Greater Strength", n = 24, it = nil, sp = 13939, re = {{"Dream Dust",1,11176},{"Lesser Nether Essence",2,11174}}, y = 260, gn = 280, gr = 300, learn = "trainer", note = "Needs: Runed Truesilver Rod." },
       { f = 285, t = 300, r = "Enchant Shield - Greater Stamina", n = 19, it = nil, sp = 20017, re = {{"Dream Dust",6,11176}}, y = 285, gn = 305, gr = 325, learn = "pattern", note = "Buy Formula: Enchant Shield - Greater Stamina from a vendor (1g 20s). Needs: Runed Truesilver Rod." },
       },
       Horde = {
@@ -237,7 +237,7 @@ ns.ProfData = {
       { f = 157, t = 175, r = "Shadow Protection Potion", n = 22, it = 6048, sp = 7256, re = {{"Grave Moss",1,3369},{"Kingsblood",1,3356},{"Leaded Vial",1,3372}}, y = 160, gn = 180, gr = 200, learn = "pattern", note = "Buy Recipe: Shadow Protection Potion from a vendor (9s)." },
       { f = 175, t = 206, r = "Great Rage Potion", n = 33, it = 5633, sp = 6618, re = {{"Large Fang",1,5637},{"Kingsblood",1,3356},{"Leaded Vial",1,3372}}, y = 195, gn = 215, gr = 235, learn = "pattern", note = "Buy Recipe: Great Rage Potion from a vendor (20s)." },
       { train = "Artisan Alchemy", at = 225, need = 200, lvl = 35, cost = "5g" },
-      { f = 206, t = 235, r = "Elixir of Defense", n = 36, it = 3389, sp = 3177, re = {{"Wild Steelbloom",1,3355},{"Goldthorn",1,3821},{"Leaded Vial",1,3372}}, y = 215, gn = 235, gr = 255, learn = "trainer", note = "" },
+      { f = 206, t = 235, r = "Elixir of Defense", n = 36, it = 8951, sp = 11450, re = {{"Wild Steelbloom",1,3355},{"Goldthorn",1,3821},{"Leaded Vial",1,3372}}, y = 215, gn = 235, gr = 255, learn = "trainer", note = "" },
       { f = 235, t = 267, r = "Arcane Elixir", n = 37, it = 9155, sp = 11461, re = {{"Blindweed",1,8839},{"Goldthorn",1,3821},{"Crystal Vial",1,8925}}, y = 250, gn = 270, gr = 290, learn = "trainer", note = "" },
       { f = 267, t = 300, r = "Elixir of Greater Defense", n = 40, it = 13445, sp = 17554, re = {{"Stonescale Oil",2,13423},{"Sungrass",1,8838},{"Crystal Vial",1,8925}}, y = 280, gn = 300, gr = 320, learn = "pattern", note = "Buy Recipe: Elixir of Superior Defense from a vendor (1g 30s)." },
       },
@@ -254,7 +254,7 @@ ns.ProfData = {
       { train = "Artisan Alchemy", at = 225, need = 200, lvl = 35, cost = "5g" },
       { f = 165, t = 175, r = "Mana Potion", n = 10, it = 3827, sp = 3452, re = {{"Stranglekelp",1,3820},{"Kingsblood",1,3356},{"Leaded Vial",1,3372}}, y = 180, gn = 200, gr = 220, learn = "trainer", note = "" },
       { f = 175, t = 206, r = "Great Rage Potion", n = 33, it = 5633, sp = 6618, re = {{"Large Fang",1,5637},{"Kingsblood",1,3356},{"Leaded Vial",1,3372}}, y = 195, gn = 215, gr = 235, learn = "pattern", note = "Buy Recipe: Great Rage Potion from a vendor (20s)." },
-      { f = 206, t = 235, r = "Elixir of Defense", n = 36, it = 3389, sp = 3177, re = {{"Wild Steelbloom",1,3355},{"Goldthorn",1,3821},{"Leaded Vial",1,3372}}, y = 215, gn = 235, gr = 255, learn = "trainer", note = "" },
+      { f = 206, t = 235, r = "Elixir of Defense", n = 36, it = 8951, sp = 11450, re = {{"Wild Steelbloom",1,3355},{"Goldthorn",1,3821},{"Leaded Vial",1,3372}}, y = 215, gn = 235, gr = 255, learn = "trainer", note = "" },
       { f = 235, t = 250, r = "Arcane Elixir", n = 15, it = 9155, sp = 11461, re = {{"Blindweed",1,8839},{"Goldthorn",1,3821},{"Crystal Vial",1,8925}}, y = 250, gn = 270, gr = 290, learn = "trainer", note = "" },
       { f = 250, t = 260, r = "Stonescale Oil", n = 29, it = 13423, sp = 17551, re = {{"Stonescale Eel",1,13422},{"Leaded Vial",1,3372}}, y = 250, gn = 255, gr = 260, learn = "trainer", note = "" },
       { f = 260, t = 265, r = "Draught of Detect Undead", n = 9, it = 9154, sp = 11460, re = {{"Arthas' Tears",1,8836},{"Crystal Vial",1,8925}}, y = 245, gn = 265, gr = 285, learn = "trainer", note = "" },
@@ -768,14 +768,14 @@ ns.ProfData = {
       { "Artisan", 300, 200, 25, "5g" },
     },
     steps = {
-      { f = 1, t = 66, r = "Mine 1 to 66", n = 65, re = {}, learn = "auto", note = "Zones: Westfall: Copper Vein, Tin Vein, Silver Vein; Redridge Mountains: Copper Vein, Tin Vein, Silver Vein; Loch Modan: Copper Vein, Tin Vein, Silver Vein." },
+      { f = 1, t = 66, r = "Mine 1 to 66", n = 65, re = {}, learn = "auto", note = "Most nodes: Durotar: Copper Vein; Loch Modan: Copper Vein; Redridge Mountains: Copper Vein; Dun Morogh: Copper Vein." },
       { train = "Journeyman Mining", at = 75, need = 50, lvl = 0, cost = "5s" },
-      { f = 66, t = 126, r = "Mine 66 to 126", n = 60, re = {}, learn = "auto", note = "Zones: Wetlands: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein; Redridge Mountains: Copper Vein, Tin Vein, Silver Vein; Loch Modan: Copper Vein, Tin Vein, Silver Vein." },
+      { f = 66, t = 126, r = "Mine 66 to 126", n = 60, re = {}, learn = "auto", note = "Most nodes: Wetlands: Tin Vein, Incendicite Mineral Vein, Silver Vein; Arathi Highlands: Tin Vein, Silver Vein, Lesser Bloodstone Deposit; Alterac Mountains: Tin Vein, Silver Vein; Redridge Mountains: Tin Vein, Silver Vein." },
       { train = "Expert Mining", at = 150, need = 125, lvl = 10, cost = "50s" },
-      { f = 126, t = 181, r = "Mine 126 to 181", n = 55, re = {}, learn = "auto", note = "Zones: Alterac Mountains: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein, Mithril Deposit; Wetlands: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein; Arathi Highlands: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein." },
+      { f = 126, t = 181, r = "Mine 126 to 181", n = 55, re = {}, learn = "auto", note = "Most nodes: Arathi Highlands: Iron Deposit, Gold Vein; Alterac Mountains: Iron Deposit, Gold Vein; Thousand Needles: Iron Deposit, Gold Vein, Ooze Covered Gold Vein; Stranglethorn Vale: Iron Deposit, Gold Vein." },
       { train = "Artisan Mining", at = 225, need = 200, lvl = 25, cost = "5g" },
-      { f = 181, t = 236, r = "Mine 181 to 236", n = 55, re = {}, learn = "auto", note = "Zones: Badlands: Copper Vein, Tin Vein, Silver Vein, Gold Vein, Mithril Deposit, Truesilver Deposit; Alterac Mountains: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein, Mithril Deposit; Arathi Highlands: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein." },
-      { f = 236, t = 300, r = "Mine 236 to 300", n = 64, re = {}, learn = "auto", note = "Zones: Searing Gorge: Gold Vein, Mithril Deposit, Dark Iron Deposit, Truesilver Deposit; Badlands: Copper Vein, Tin Vein, Silver Vein, Gold Vein, Mithril Deposit, Truesilver Deposit; Alterac Mountains: Copper Vein, Tin Vein, Silver Vein, Iron Deposit, Gold Vein, Mithril Deposit." },
+      { f = 181, t = 236, r = "Mine 181 to 236", n = 55, re = {}, learn = "auto", note = "Most nodes: Arathi Highlands: Gold Vein, Mithril Deposit; Alterac Mountains: Gold Vein, Mithril Deposit; Searing Gorge: Gold Vein, Mithril Deposit; Badlands: Gold Vein, Mithril Deposit." },
+      { f = 236, t = 300, r = "Mine 236 to 300", n = 64, re = {}, learn = "auto", note = "Most nodes: Searing Gorge: Truesilver Deposit, Dark Iron Deposit, Small Thorium Vein, Rich Thorium Vein; Silithus: Truesilver Deposit, Ooze Covered Truesilver Deposit, Small Thorium Vein, Ooze Covered Rich Thorium Vein; Azshara: Truesilver Deposit, Small Thorium Vein, Rich Thorium Vein; Burning Steppes: Dark Iron Deposit, Truesilver Deposit, Small Thorium Vein, Rich Thorium Vein." },
     },
     stops = {
       { "Lodestone (skill 20)", "Erects a lodestone that allows you and others sitting nearby to gain 12 (below level 12), 20 (levels 12–21), 32 (levels 22–31), 49 (levels 32–41), 67 (levels 42" },
@@ -855,11 +855,11 @@ ns.ProfData = {
     steps = {
       { train = "Journeyman Herbalism", at = 75, need = 50, lvl = 0, cost = "5s" },
       { train = "Expert Herbalism", at = 150, need = 125, lvl = 10, cost = "50s" },
-      { f = 1, t = 171, r = "Gather herbs 1 to 171", n = 170, re = {}, learn = "auto", note = "Zones: The Barrens: Silverleaf, Peacebloom, Earthroot, Mageroyal, Briarthorn, Stranglekelp; Tirisfal Glades: Silverleaf, Peacebloom, Earthroot, Mageroyal; Mulgore: Silverleaf, Peacebloom, Earthroot, Wild Steelbloom." },
-      { f = 171, t = 211, r = "Gather herbs 171 to 211", n = 40, re = {}, learn = "auto", note = "Zones: Stranglethorn Vale: Stranglekelp, Wild Steelbloom, Kingsblood, Liferoot, Fadeleaf, Goldthorn; The Barrens: Silverleaf, Peacebloom, Earthroot, Mageroyal, Briarthorn, Stranglekelp; Wetlands: Mageroyal, Briarthorn, Stranglekelp, Bruiseweed, Wild Steelbloom, Grave Moss." },
+      { f = 1, t = 171, r = "Gather herbs 1 to 171", n = 170, re = {}, learn = "auto", note = "To 85. Most nodes: Durotar: Silverleaf, Peacebloom, Earthroot, Mageroyal; Mulgore: Silverleaf, Peacebloom, Earthroot, Mageroyal; Silverpine Forest: Silverleaf, Peacebloom, Mageroyal, Briarthorn; Teldrassil: Silverleaf, Peacebloom, Earthroot, Mageroyal. Then to 171. Most nodes: Stonetalon Mountains: Briarthorn, Bruiseweed, Wild Steelbloom, Kingsblood; Wetlands: Stranglekelp, Bruiseweed, Kingsblood, Liferoot; Durotar: Mageroyal, Briarthorn, Stranglekelp, Bruiseweed; Hillsbrad Foothills: Briarthorn, Stranglekelp, Bruiseweed, Kingsblood." },
+      { f = 171, t = 211, r = "Gather herbs 171 to 211", n = 40, re = {}, learn = "auto", note = "Most nodes: Stranglethorn Vale: Kingsblood, Liferoot, Goldthorn, Khadgar's Whisker; Alterac Mountains: Liferoot, Goldthorn, Khadgar's Whisker, Wintersbite; Arathi Highlands: Liferoot, Fadeleaf, Goldthorn, Khadgar's Whisker; Swamp of Sorrows: Liferoot, Fadeleaf, Goldthorn, Khadgar's Whisker." },
       { train = "Artisan Herbalism", at = 225, need = 200, lvl = 25, cost = "5g" },
-      { f = 211, t = 251, r = "Gather herbs 211 to 251", n = 40, re = {}, learn = "auto", note = "Zones: Feralas: Stranglekelp, Bruiseweed, Wild Steelbloom, Liferoot, Goldthorn, Khadgar's Whisker; Stranglethorn Vale: Stranglekelp, Wild Steelbloom, Kingsblood, Liferoot, Fadeleaf, Goldthorn; Tanaris: Stranglekelp, Firebloom, Purple Lotus." },
-      { f = 251, t = 300, r = "Gather herbs 251 to 300", n = 49, re = {}, learn = "auto", note = "Zones: Felwood: Wild Steelbloom, Arthas' Tears, Sungrass, Gromsblood, Golden Sansam, Dreamfoil; Feralas: Stranglekelp, Bruiseweed, Wild Steelbloom, Liferoot, Goldthorn, Khadgar's Whisker; Azshara: Stranglekelp, Goldthorn, Khadgar's Whisker, Purple Lotus, Sungrass, Golden Sansam." },
+      { f = 211, t = 251, r = "Gather herbs 211 to 251", n = 40, re = {}, learn = "auto", note = "Most nodes: Stranglethorn Vale: Goldthorn, Khadgar's Whisker, Purple Lotus; Swamp of Sorrows: Goldthorn, Khadgar's Whisker, Firebloom, Blindweed; Feralas: Goldthorn, Khadgar's Whisker, Purple Lotus, Sungrass; Azshara: Goldthorn, Khadgar's Whisker, Purple Lotus, Sungrass." },
+      { f = 251, t = 300, r = "Gather herbs 251 to 300", n = 49, re = {}, learn = "auto", note = "Most nodes: Azshara: Purple Lotus, Sungrass, Golden Sansam, Dreamfoil; Eastern Plaguelands: Arthas' Tears, Sungrass, Dreamfoil, Plaguebloom; Felwood: Arthas' Tears, Gromsblood, Dreamfoil, Mountain Silversage; Western Plaguelands: Arthas' Tears, Sungrass, Dreamfoil, Plaguebloom." },
     },
     stops = {
       { "Incense Candle (skill 20)", "Ignites an incense candle that allows you and others sitting nearby to gain 2 (below level 14), 6 (levels 14–27), 12 (levels 28–41), 18 (levels 42–55) or 25 (le" },
@@ -932,19 +932,19 @@ ns.ProfData = {
     ranks = {
       { "Apprentice", 75, 0, 0, "10c" },
       { "Journeyman", 150, 50, 0, "5s" },
-      { "Expert", 225, 125, 10, "50s" },
-      { "Artisan", 300, 200, 25, "5g" },
+      { "Expert", 225, 125, 0, "50s" },
+      { "Artisan", 300, 200, 0, "5g" },
     },
     steps = {
-      { f = 1, t = 51, r = "Skin beasts 1 to 51", n = 50, re = {}, learn = "auto", note = "Skill 1 takes beasts to level 10, 51 to 15. Zones: Mulgore (beasts level 1-40); Durotar (beasts level 1-11); Dun Morogh (beasts level 1-12)." },
+      { f = 1, t = 51, r = "Skin beasts 1 to 51", n = 50, re = {}, learn = "auto", note = "Skill 1 takes beasts to level 10, 51 to 15. Zones: Mulgore (beasts level 1-12); Durotar (beasts level 1-11); Dun Morogh (beasts level 1-12)." },
       { train = "Journeyman Skinning", at = 75, need = 50, lvl = 0, cost = "5s" },
-      { train = "Expert Skinning", at = 150, need = 125, lvl = 10, cost = "50s" },
-      { f = 51, t = 151, r = "Skin beasts 51 to 151", n = 100, re = {}, learn = "auto", note = "Skill 51 takes beasts to level 15, 151 to 30. Zones: The Barrens (beasts level 1-41); Mulgore (beasts level 1-40); Durotar (beasts level 1-11)." },
-      { f = 151, t = 181, r = "Skin beasts 151 to 181", n = 30, re = {}, learn = "auto", note = "Skill 151 takes beasts to level 30, 181 to 36. Zones: Ashenvale (beasts level 5-62); The Barrens (beasts level 1-41); Wetlands (beasts level 1-62)." },
-      { f = 181, t = 206, r = "Skin beasts 181 to 206", n = 25, re = {}, learn = "auto", note = "Skill 181 takes beasts to level 36, 206 to 41. Zones: Desolace (beasts level 30-42); Thousand Needles (beasts level 24-37); Ashenvale (beasts level 5-62)." },
-      { train = "Artisan Skinning", at = 225, need = 200, lvl = 25, cost = "5g" },
-      { f = 206, t = 236, r = "Skin beasts 206 to 236", n = 30, re = {}, learn = "auto", note = "Skill 206 takes beasts to level 41, 236 to 47. Zones: Dustwallow Marsh (beasts level 22-61); Desolace (beasts level 30-42); Stranglethorn Vale (beasts level 1-51)." },
-      { f = 236, t = 300, r = "Skin beasts 236 to 300", n = 64, re = {}, learn = "auto", note = "Skill 236 takes beasts to level 47, 300 to 60. Zones: Tanaris (beasts level 40-61); Dustwallow Marsh (beasts level 22-61); Feralas (beasts level 1-62)." },
+      { train = "Expert Skinning", at = 150, need = 125, lvl = 0, cost = "50s" },
+      { f = 51, t = 151, r = "Skin beasts 51 to 151", n = 100, re = {}, learn = "auto", note = "Skill 51 takes beasts to level 15, 151 to 30. Zones: The Barrens (beasts level 10-25); Mulgore (beasts level 1-12); Durotar (beasts level 1-11)." },
+      { f = 151, t = 181, r = "Skin beasts 151 to 181", n = 30, re = {}, learn = "auto", note = "Skill 151 takes beasts to level 30, 181 to 36. Zones: Ashenvale (beasts level 18-30); The Barrens (beasts level 10-25); Wetlands (beasts level 20-30)." },
+      { f = 181, t = 206, r = "Skin beasts 181 to 206", n = 25, re = {}, learn = "auto", note = "Skill 181 takes beasts to level 36, 206 to 41. Zones: Desolace (beasts level 30-42); Thousand Needles (beasts level 24-37); Ashenvale (beasts level 18-30)." },
+      { train = "Artisan Skinning", at = 225, need = 200, lvl = 0, cost = "5g" },
+      { f = 206, t = 236, r = "Skin beasts 206 to 236", n = 30, re = {}, learn = "auto", note = "Skill 206 takes beasts to level 41, 236 to 47. Zones: Dustwallow Marsh (beasts level 35-45); Desolace (beasts level 30-42); Stranglethorn Vale (beasts level 30-45)." },
+      { f = 236, t = 300, r = "Skin beasts 236 to 300", n = 64, re = {}, learn = "auto", note = "Skill 236 takes beasts to level 47, 300 to 60. Zones: Tanaris (beasts level 40-50); Dustwallow Marsh (beasts level 35-45); Feralas (beasts level 40-50)." },
     },
     stops = {
       { "Camp Chair (skill 20)", "Assembles a camp chair that allows you and others sitting nearby to gain 2% increased critical strike chance with all spells and attacks, mutually exclusive wit" },
@@ -1057,4 +1057,4 @@ ns.ProfData = {
   },
 }
 do local n = select(2, ...); if n and n.Mark then n.Mark("ProfData") end end
-AzerothMentor5NS.disk = "5.0.838"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.839"      -- the version of these files (Core/Lazy.lua: Disk)

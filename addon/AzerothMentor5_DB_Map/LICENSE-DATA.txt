@@ -1,6 +1,7 @@
 Data in this folder is derived from ForeverDB by Fatedfr
 https://github.com/foreverfraddons/forever-db
 Licence: GPL-3.0 (GNU General Public License, version 3). ForeverDB's own sources and their licences are listed in its LICENSE-DATA.txt.
-The values are an unmodified subset (selected tables only). They are re-packed into smaller files, most of them as one short string per entry, so a game add-on can load one table at a time and use less memory.
-ForeverDB build: 2026-12-05
+The values are an unmodified subset (selected tables only; quests that are not in WoW Forever are left out). They are re-packed into smaller files, most of them as one short string per entry, so a game add-on can load one table at a time and use less memory.
+ForeverDB build: 2027-01-02 (v2027.01.02.385)
 Quest rules, quest givers and world positions for the map's quest icons are derived from the CMaNGOS classic-db project (https://github.com/cmangos/classic-db), GNU General Public License. Forever's own quests and givers come from ForeverDB.
+Some vendor entries in ForeverDB come from Kovarel (https://kovarel.com/wow-forever/factions), used there with permission.

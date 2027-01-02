@@ -249,7 +249,7 @@ local function paintTile(c, it)
   paintArt(c, it.slug, 84, 48)
   local col = fit == "fits" and GREEN or fit == "soon" and GOLD or GREY
   c.name:SetText(tostring(d.name)); c.name:SetTextColor(C(fit == "past" and "dim" or "text")); c.sub:SetText(it.hit and it.hit.t ~= "" and (hex(GOLD) .. it.hit.t .. "|r") or tostring(d.zone or ""))
-  c.lv:SetText(("%s-%s"):format(tostring(d.lo or "?"), tostring(d.hi or "?"))); c.lv:SetTextColor(col[1], col[2], col[3])
+  c.lv:SetText(d.raid and "Raid" or ("%s-%s"):format(tostring(d.lo or "?"), tostring(d.hi or "?"))); c.lv:SetTextColor(col[1], col[2], col[3])
   -- the ruler: level 10 to 60, this dungeon's levels coloured, a white mark where you are
   local rw = math.max(40, c.w - 100 - 56); local function at(v) return rw * math.max(0, math.min(1, ((tonumber(v) or 10) - 10) / 50)) end
   c.rul:SetWidth(rw); local x1, x2 = at(d.lo), at(d.hi); c.rng:ClearAllPoints(); c.rng:SetPoint("LEFT", c.rul, "LEFT", x1, 0); c.rng:SetWidth(math.max(3, x2 - x1)); c.rng:SetColorTexture(col[1], col[2], col[3], .9)
@@ -262,7 +262,7 @@ end
 local function homeItems()
   local out, w = {}, win.word
   local lv, st = X.level(), stars()
-  for _, e in ipairs(J.Dungeons()) do
+  for _, e in ipairs(J.Dungeons(true)) do
     local hit = w and find(e.d, w); local fit, gap = fitOf(e.d, lv)
     if (not w or hit) and (w or win.show == "all" or (win.show == "fits" and fit and gap <= (fit == "soon" and 3 or 0)) or (win.show == "stars" and st[e.slug])) then out[#out + 1] = { slug = e.slug, d = e.d, hit = hit, st = st[e.slug] and 0 or 1, k = #out } end
   end
@@ -555,7 +555,7 @@ local function build()
   win.sub = {}; for i, e in ipairs(SUB) do local b = W.Button(g, e[2], function() win.tab = e[1]; J.Paint() end, 70, 22); b.key = e[1]; b.noIcon = true; b.flat = true; b:SetLabel(e[2]); W.Tip(b, e[2], TIPS[e[1]], "ANCHOR_BOTTOM"); b:SetPoint("TOPLEFT", h, "BOTTOMLEFT", (i - 1) * 74, -5); win.sub[i] = b end
   h.go = iconButton(h, { "entrance", "Entrance", I .. "Ability_Tracking" }, function() local d = J.Data()[sel.dungeon]; local e = d and door(d); if e then X.lead(tostring(d.name), e[1], e[2], e[3]) end end, 96); h.go:SetPoint("BOTTOMRIGHT", -10, 11)
   win.left = CreateFrame("Frame", nil, g)
-  win.bosses = grid(g, { cw = 104, h = 94, gap = 6, max = 20, make = makeBoss, paint = paintBoss })
+  win.bosses = grid(g, { cw = 104, h = 100, gap = 6, max = 20, make = makeBoss, paint = paintBoss })
   win.quests = grid(win.left, { cw = 5000, h = 46, gap = 5, make = makeQuest, paint = paintQuest })
   win.side = {}; for i, f in ipairs({ "Alliance", "Horde" }) do
     local b = W.Button(win.left, f, function() m().journalSide = f; sel.quest = nil; J.Forget(); J.Paint() end, 90, 22); b.key = f; b.noIcon = true; b.alignLeft = 27; b:SetPoint("TOPLEFT", (i - 1) * 94, 0)
@@ -632,7 +632,7 @@ function J.Paint()
       local hh = 84; h:SetHeight(hh); paintArt(h, sel.dungeon, bw, hh, true)
       h.name:SetText(tostring(d.name)); h.sub:SetText(tostring(d.zone or "") .. (d.place and d.place ~= "" and (", " .. d.place) or ""))
       local x = 16
-      for i, e in ipairs({ { ("Level %s-%s"):format(tostring(d.lo or "?"), tostring(d.hi or "?")), fit == "fits" and GREEN or fit == "soon" and GOLD or GREY }, { f.up.now > 0 and (f.up.now .. (f.up.now == 1 and " upgrade" or " upgrades")) or nil, GREEN, I .. "INV_Chest_Chain_05" }, { f.q > 0 and (f.q .. (f.q == 1 and " quest" or " quests")) or nil, GOLD, "Interface\\GossipFrame\\AvailableQuestIcon" } }) do
+      for i, e in ipairs({ { d.raid and ("Raid, level " .. tostring(d.lo or 60)) or ("Level %s-%s"):format(tostring(d.lo or "?"), tostring(d.hi or "?")), fit == "fits" and GREEN or fit == "soon" and GOLD or GREY }, { f.up.now > 0 and (f.up.now .. (f.up.now == 1 and " upgrade" or " upgrades")) or nil, GREEN, I .. "INV_Chest_Chain_05" }, { f.q > 0 and (f.q .. (f.q == 1 and " quest" or " quests")) or nil, GOLD, "Interface\\GossipFrame\\AvailableQuestIcon" } }) do
         local pw = h.p[i]:Set(e[1], e[2], e[3]); h.p[i]:ClearAllPoints(); h.p[i]:SetPoint("BOTTOMLEFT", x, 9); if pw > 0 then x = x + pw + 5 end
       end
       h.star.t:SetAlpha(stars()[sel.dungeon] and 1 or .35); h.go:SetShown(door(d) and true or false)

@@ -13,8 +13,9 @@ local QC = { [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5]
 local function data() ns.Load("dj"); local D = ns.Data and ns.Data.DJ; return type(D) == "table" and D or {} end
 local function norm(s) return (tostring(s or ""):lower():gsub("^the ", ""):gsub("[^%w]", "")) end
 local function level() local P = ns.State and ns.State.Player and ns.State.Player() or {}; return tonumber(P.level) or 1 end
-function J.Dungeons()
+function J.Dungeons(all)      -- all: the raids too (5.0.839); without it only dungeons, for everything that looks for one at your level
   local out = {}
+  if all then data(); for slug, d in pairs(ns.Data and ns.Data.RAIDS or {}) do out[#out + 1] = { slug = slug, d = d } end end
   for slug, d in pairs(data()) do if type(d) == "table" and type(d.boss) == "table" then out[#out + 1] = { slug = slug, d = d } end end
   table.sort(out, function(a, b) local la, lb = tonumber(a.d.lo) or 99, tonumber(b.d.lo) or 99; if la ~= lb then return la < lb end return tostring(a.d.name) < tostring(b.d.name) end)
   return out
@@ -26,7 +27,7 @@ function J.Here()
   local name = A.Str((A.Safe(_G.GetInstanceInfo)))
   if not name then return nil end
   local nn = norm(name)
-  for _, e in ipairs(J.Dungeons()) do local dn = norm(e.d.name); if dn == nn or dn:sub(1, #nn) == nn or nn:sub(1, #dn) == dn then return e.slug end end
+  for _, e in ipairs(J.Dungeons(true)) do local dn = norm(e.d.name); if dn == nn or dn:sub(1, #nn) == nn or nn:sub(1, #dn) == dn then return e.slug end end
 end
 local function compare(id)
   if cmp[id] ~= nil then return cmp[id] or nil end
