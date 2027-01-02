@@ -1342,6 +1342,9 @@ local function nodes()
   return out
 end
 FM.Nodes = nodes
+-- the towns a flight master flies from ("Bibilfaz Featherwhistle" -> { "chillwind camp" }), in small letters as the flight map writes them
+local towns
+function FM.Towns(who) if not towns then towns = {}; for t, l in pairs(T) do for _, n in ipairs(l) do towns[n] = towns[n] or {}; table.insert(towns[n], t) end end end return towns[who or ""] end
 -- one line through the points (least squares): v = a * u + b
 local function line(pts, u, v)
   local n, su, sv, suu, suv = #pts, 0, 0, 0, 0; for _, p in ipairs(pts) do su, sv, suu, suv = su + p[u], sv + p[v], suu + p[u] * p[u], suv + p[u] * p[v] end

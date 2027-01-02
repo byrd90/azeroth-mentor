@@ -63,6 +63,17 @@ local function holds(zone, m)
   if m and not continentKnown(m, list) then return true end
   return false
 end
+-- 5.0.852: do you hold THIS flight master's path? By its town, not its zone: Chillwind Camp is "Western Plaguelands" on the flight map, but its flight master stands in Alterac Mountains
+function X.Held(spot, m)
+  local list = db().nodes[me()]; if not list or not spot then return false end
+  local have = {}; for _, nm in ipairs(list) do have[nm] = true; have[(nm:gsub(",.*$", ""))] = true end
+  for _, t in ipairs(ns.FlightMap and ns.FlightMap.Towns and ns.FlightMap.Towns(spot[4]) or {}) do if have[t] then return true end end
+  -- a flight master Mentor has no town for: the game's own flight point at that spot of the map
+  local C = _G.C_TaxiMap; local l = C and C.GetTaxiNodesForMap and m and A.Safe(C.GetTaxiNodesForMap, m); local best, bd
+  for _, n in ipairs(type(l) == "table" and l or {}) do local p = n.position; local x, y = p and A.Num(p.x), p and A.Num(p.y); if x and y and tonumber(spot[2]) and tonumber(spot[3]) then local d = math.abs(x * 100 - spot[2]) + math.abs(y * 100 - spot[3]); if d < 5 and (not bd or d < bd) then best, bd = n, d end end end
+  if best then local nm = A.Str(best.name); nm = nm and nm:lower(); if nm and (have[nm] or have[(nm:gsub(",.*$", ""))]) or best.isUndiscovered == false then return true end end
+  return false
+end
 function X.Check(force)
   if not (ns.Modules.IsOn("smartalerts") and get("flight") ~= false) then ns.Dock.Hide("smartfp"); return end
   if A.InCombat() or not ns.Places then return end
@@ -72,9 +83,12 @@ function X.Check(force)
   if not zone or holds(zone, m) then ns.Dock.Hide("smartfp"); return end
   if X.shown == m and not force then return end
   local list = ns.Places.List(m, "flight"); if not (list and list[1]) then return end
+  local left = {}; for _, s in ipairs(list) do if not X.Held(s, m) then left[#left + 1] = s end end
+  if #left == 0 then ns.Dock.Hide("smartfp"); return end
+  list = left
   local rows, picks = {}, {}
   local best = ns.Places.Nearest("flight", 1)[1]
-  local spot = best and best.s or list[1]
+  local spot = best and best.s; if not spot or X.Held(spot, m) then spot = list[1] end
   X.shown = m
   rows[1] = { type = "fp", icon = "Interface\\Icons\\Ability_Mount_Gryphon_01", text = "|cffffd060" .. tostring(spot[4]) .. "|r in " .. tostring(zone), click = function() ns.Places.LeadTo(spot) end, clickTip = "Click: point me to the flight master.",
     tip = { "Flight path", "You have not picked up the flight path here yet. It only takes a moment: talk to " .. tostring(spot[4]) .. ".", "Click for an arrow to them." } }
