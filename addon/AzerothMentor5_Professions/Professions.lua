@@ -1,6 +1,6 @@
 -- Professions: ONE window. A tile for every profession your character has; the first tile is the overview (a small line per profession).
 -- A profession tile shows only that profession: what to craft now, the colours, the materials (have / need), and the next trainer step.
--- Advice only: it never crafts, buys or trains for you. Leveling routes are the Forever data (trainer prices and craft counts are Classic-based and labelled).
+-- Advice only: it never crafts, buys or trains for you. Leveling routes are the Forever data (5.0.836: trainer ranks and prices are Forever too).
 -- Events (bag and skill changes) are listened to only while the window is open.
 local ns = AzerothMentor5NS
 local P = {}

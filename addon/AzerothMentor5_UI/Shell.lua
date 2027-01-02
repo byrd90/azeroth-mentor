@@ -1147,6 +1147,7 @@ local function gaps(id, link)
     end
     needE = ok and not (tonumber(f[2]) and tonumber(f[2]) > 0)
   end
+  if id == 7 and (tonumber((ns.State.Player() or {}).level) or 60) < 50 then needE = false end      -- legs only take the late raid and Libram enchants
   for i = 3, 6 do if tonumber(f[i]) and tonumber(f[i]) > 0 then gemsFilled = gemsFilled + 1 end end
   local sockets = 0
   local st = ((_G.C_Item and _G.C_Item.GetItemStats) or _G.GetItemStats); local t = st and ns.Api.Safe(st, link)
@@ -1206,14 +1207,22 @@ local function equipBonus(lines)
     end
   end
 end
-local function slotFx(id, link, needE, src)      -- src: another character (its class and links), read from the item link instead of what you wear
-  local out = {}
+function S.EnchantText(id) for _, t in ipairs(tipLines("SetInventoryItem", "player", id)) do local m = t:match("^Enchanted:%s*(.+)"); if m then return m end end end
+local function enchFor(id, link, needE, cur, src)      -- 5.0.836: the enchant that suits this piece (Items/GearFind)
+  if not (needE or cur or id == 2) or ns.Settings.Get("gear", "enchTips") == false then return nil end
+  if not ns.Modules.IsOn("gear") then return nil end
+  if not ns.GearFind then pcall(ns.Load, "items") end
+  local G = ns.GearFind; if not (G and G.Enchant) then return nil end
+  local ok, r = pcall(G.Enchant, id, link, { cur = cur, class = src and src.classKey, level = src and src.level }); if not ok then return nil end return r or nil, not r and needE
+end
+local function slotFx(id, link, needE, src, b)      -- src: another character (its class and links), read from the item link instead of what you wear
+  local out = {}; local cur
   if type(link) == "string" and _G.CreateFrame then
     local w; if ns.Gear and ns.Gear.Weights then local ok, ww = pcall(ns.Gear.Weights, src and src.classKey or ns.State.Player().classKey); if ok then w = ww end end
     local tl; if src then tl = tipLines("SetHyperlink", link) else tl = tipLines("SetInventoryItem", "player", id) end
     for _, t in ipairs(tl) do
       local m = t:match("^Enchanted:%s*(.+)")
-      if m then out[#out + 1] = wrongStat(m, w) and ("|cffff6655" .. m .. " (wrong stat)|r") or ("|cff55ff66" .. m .. "|r"); break end
+      if m then cur = m; out[#out + 1] = wrongStat(m, w) and ("|cffff6655" .. m .. " (wrong stat)|r") or ("|cff55ff66" .. m .. "|r"); break end
     end
     local eb, ek = equipBonus(tl)
     if eb then
@@ -1233,7 +1242,10 @@ local function slotFx(id, link, needE, src)      -- src: another character (its 
       end
     end
   end
+  local r, none = enchFor(id, link, needE, cur, src); if b then b.ench = r end
+  if none then needE = false; if b then b.needE = false; b.mE:Hide() end end      -- nothing there for your class and level: no red mark
   if needE then table.insert(out, 1, "|cffff6655No enchant|r") end
+  if r and r.now then table.insert(out, math.min(#out + 1, (needE or cur) and 2 or 1), "|cff8fe08f" .. (cur and "Better: " or "Try ") .. r.gives .. "|r") end
   return table.concat(out, "\n")
 end
 local function dollSlot(pn, id, label, side, src)
@@ -1255,6 +1267,7 @@ local function dollSlot(pn, id, label, side, src)
       if has and GameTooltip.SetInventoryItem then
         if al then pcall(GameTooltip.SetHyperlink, GameTooltip, al) else GameTooltip:SetInventoryItem("player", id) end
         if x.needE then GameTooltip:AddLine("No enchant on this item.", 1, .35, .3) end
+        if x.ench and ns.GearFind and ns.GearFind.EnchantTip then for _, t in ipairs((ns.GearFind.EnchantTip(x.ench))) do GameTooltip:AddLine(t, .85, .87, .92, true) end; if not x.src then GameTooltip:AddLine("Click: all enchants", .55, .58, .65) end end
         if (x.needG or 0) > 0 then GameTooltip:AddLine(x.needG == 1 and "An empty gem socket." or (x.needG .. " empty gem sockets."), .4, .7, 1) end
       else GameTooltip:SetText(x.label or "Empty slot"); GameTooltip:AddLine("Nothing worn here.", 1, 1, 1) end
       GameTooltip:Show()
@@ -1263,7 +1276,7 @@ local function dollSlot(pn, id, label, side, src)
     b:SetScript("OnClick", function()   -- Shift-click puts the item link into chat
       if _G.IsShiftKeyDown and _G.IsShiftKeyDown() and _G.GetInventoryItemLink then
         local l; if b.src then l = b.src.links[id] and select(2, ns.Api.Safe(ns.Api.Old.GetItemInfo, b.src.links[id])) else l = _G.GetInventoryItemLink("player", id) end; if l and _G.ChatEdit_InsertLink then _G.ChatEdit_InsertLink(l) end
-      end
+      elseif b.ench and not b.src and ns.GearFind and ns.GearFind.Open then ns.GearFind.Open("enchant") end
     end)
     pn.slots[id] = b
   end
@@ -1283,7 +1296,7 @@ local function dollSlot(pn, id, label, side, src)
       else f:SetText(""); f:Hide() end
     end
   end
-  b.setFx("")
+  b.setFx(""); b.ench = nil
   local A = ns.Api
   local tex, q, info
   if src then
@@ -1309,8 +1322,9 @@ local function dollSlot(pn, id, label, side, src)
       local lvl = tonumber(src and src.level) or tonumber(ns.State.Player().level) or 60; if lvl < 40 then b.needE = false end
     end
     b.mE:SetShown(b.needE and true or false); b.mG:SetShown(b.needG > 0)
+    if not side and not src then slotFx(id, lk, b.needE, src, b) end      -- the weapons have no text beside them: their enchant is in the tooltip
     if side then
-      local fx = (not src or info) and slotFx(id, lk, b.needE, src) or ""
+      local fx = (not src or info) and slotFx(id, lk, b.needE, src, b) or ""
       if src and src.names then fx = (info and ("|cff%02x%02x%02x%s|r"):format(c[1] * 255, c[2] * 255, c[3] * 255, info.name) or "|cff9a9a9a...|r") .. (fx ~= "" and ("\n" .. fx) or "") end      -- another character: the item's name first
       b.setFx(fx)
     end
@@ -1332,7 +1346,7 @@ local function charDoll(f, a, w, y)
   end
   local ar, ag, ab = chip(a); pn.t:SetTextColor(ar, ag, ab); pn.t:SetText("Equipment"); pn.ln:SetColorTexture(tint(a, .5))
   if not pn.leg then pn.leg = pn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); pn.leg:SetPoint("TOPRIGHT", -12, -11) end
-  pn.leg:SetText("|cffff4038Red|r no enchant   |cff4d99ffBlue|r empty socket")
+  pn.leg:SetText("|cffff4038Red|r no enchant   |cff8fe08fGreen|r suggested   |cff4d99ffBlue|r empty socket")
   local pr, pg, pb = ns.Theme.C("panel"); pn.bg:SetColorTexture(pr, pg, pb, .7)
   local SZ, GAP, TOP = 30, 4, 40
   local colH = 8 * SZ + 7 * GAP

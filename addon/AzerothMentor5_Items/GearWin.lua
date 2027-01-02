@@ -80,7 +80,7 @@ local function paintEnch(c, x)
   wear(c.new, x.sl); c.new:ClearAllPoints(); c.new:SetPoint("LEFT", 9, 0); c.new:SetSize(38, 38); c.new:Show(); c.old:Hide(); c.ar:Hide()
   local pw = c.p:Set("Skill " .. x.skill, K.GOLD) or 0
   c.nm:ClearAllPoints(); c.nm:SetPoint("TOPLEFT", 56, -8); c.nm:SetWidth(c.w - 56 - pw - 14); c.nm:SetText(x.name); c.nm:SetTextColor(ns.Theme.C("text"))
-  c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 56, -25); c.why:SetText(K.hex(K.GREEN) .. x.gives .. "|r"); c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 56, 7); c.src:SetPoint("RIGHT", -8, 0); c.src:SetText(x.word .. ", no enchant")
+  c.why:ClearAllPoints(); c.why:SetPoint("TOPLEFT", 56, -25); c.why:SetText(K.hex(K.GREEN) .. x.gives .. "|r"); c.src:ClearAllPoints(); c.src:SetPoint("BOTTOMLEFT", 56, 7); c.src:SetPoint("RIGHT", -8, 0); c.src:SetText(x.word .. (x.has and (", now " .. x.has) or ", no enchant") .. (x.mine and "  |cff60d060you can do it|r" or ""))
   c.Tip = function(s) local l = {}; for i = 2, #x.tip do l[#l + 1] = x.tip[i] end K.tip(s, x.tip[1], l) end
 end
 local function paintCard(c, e)
@@ -162,7 +162,7 @@ function G.Paint(st, b)
     local rows = {}
     for _, x in ipairs(win.styles) do x:SetShown(not b.extra) end
     if b.extra then
-      win.sum:SetText(st.mode == "path" and ("Item level %.1f.  Worn, next, at 60."):format(a1) or st.mode == "goals" and "Your goals, the next one first." or "Pieces without an enchant, with a good one for your level.")
+      win.sum:SetText(st.mode == "path" and ("Item level %.1f.  Worn, next, at 60."):format(a1) or st.mode == "goals" and "Your goals, the next one first." or "The enchant for each piece: your job, your stats, your level.")
       if st.mode == "path" then for _, x in ipairs(runNext()) do local n = 0; if ns.GearFind.GoalsIn then n = ns.GearFind.GoalsIn(x.dungeon) end x.goals = n; if #rows < 2 then rows[#rows + 1] = x end end end
       for _, x in ipairs(b.extra) do local sl2 = x.path and x.path.sl or x.ench and x.ench.sl or x.item and slotOf(x.item); if not win.slot or not sl2 or sl2 == win.slot then rows[#rows + 1] = x end end
       if #rows == 0 then rows[1] = { text = "Nothing for this slot." } end

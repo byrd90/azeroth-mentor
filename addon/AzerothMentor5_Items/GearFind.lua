@@ -470,124 +470,265 @@ ns.Tips.Add("item", "goal", function(_, data, out)
 end, 40)
 
 -- ---------- enchants ----------
--- slot, name, what it gives (Classic values), Enchanting skill, spell, materials { id, count, ... }. DMG = weapon damage.
-local ENCH = {
-  { "B", "Cloak - Minor Protection", { ARMOR = 10 }, 70, 7771, { 10940, 3, 10939, 1 } },
-  { "B", "Cloak - Minor Agility", { AGI = 1 }, 110, 13419, { 10998, 1 } },
-  { "B", "Cloak - Lesser Protection", { ARMOR = 20 }, 115, 13421, { 10940, 6, 10978, 1 } },
-  { "B", "Cloak - Defense", { ARMOR = 30 }, 155, 13635, { 11138, 1, 11083, 3 } },
-  { "B", "Cloak - Greater Defense", { ARMOR = 50 }, 205, 13746, { 11137, 3 } },
-  { "B", "Cloak - Lesser Agility", { AGI = 3 }, 225, 13882, { 11174, 2 } },
-  { "B", "Cloak - Superior Defense", { ARMOR = 70 }, 285, 20015, { 16204, 8 } },
-  { "C", "Chest - Minor Health", { HP = 5 }, 15, 7420, { 10940, 1 } },
-  { "C", "Chest - Lesser Health", { HP = 15 }, 60, 7748, { 10940, 2, 10938, 2 } },
-  { "C", "Chest - Health", { HP = 25 }, 120, 7857, { 10940, 4, 10998, 1 } },
-  { "C", "Chest - Minor Stats", { STR = 1, AGI = 1, STA = 1, INT = 1, SPI = 1 }, 150, 13626, { 11082, 1, 11083, 1, 11084, 1 } },
-  { "C", "Chest - Greater Health", { HP = 35 }, 160, 13640, { 11083, 3 } },
-  { "C", "Chest - Lesser Stats", { STR = 2, AGI = 2, STA = 2, INT = 2, SPI = 2 }, 200, 13700, { 11135, 2, 11137, 2, 11139, 1 } },
-  { "C", "Chest - Superior Health", { HP = 50 }, 220, 13858, { 11137, 6 } },
-  { "C", "Chest - Stats", { STR = 3, AGI = 3, STA = 3, INT = 3, SPI = 3 }, 245, 13941, { 11178, 1, 11176, 3, 11175, 2 } },
-  { "C", "Chest - Major Health", { HP = 100 }, 275, 20026, { 16204, 6, 14343, 1 } },
-  { "C", "Chest - Major Mana", { MANA = 100 }, 290, 20028, { 16203, 3, 14343, 1 } },
-  { "C", "Chest - Greater Stats", { STR = 4, AGI = 4, STA = 4, INT = 4, SPI = 4 }, 300, 20025, { 14344, 4, 16204, 15, 16203, 10 } },
-  { "W", "Bracer - Minor Stamina", { STA = 1 }, 50, 7457, { 10940, 3 } },
-  { "W", "Bracer - Minor Agility", { AGI = 1 }, 80, 7779, { 10940, 2, 10939, 1 } },
-  { "W", "Bracer - Minor Strength", { STR = 1 }, 80, 7782, { 10940, 5 } },
-  { "W", "Bracer - Lesser Spirit", { SPI = 3 }, 120, 7859, { 10998, 2 } },
-  { "W", "Bracer - Lesser Stamina", { STA = 3 }, 130, 13501, { 11083, 2 } },
-  { "W", "Bracer - Lesser Strength", { STR = 3 }, 140, 13536, { 11083, 2 } },
-  { "W", "Bracer - Lesser Intellect", { INT = 3 }, 150, 13622, { 11082, 2 } },
-  { "W", "Bracer - Spirit", { SPI = 5 }, 165, 13642, { 11134, 1 } },
-  { "W", "Bracer - Stamina", { STA = 5 }, 170, 13648, { 11083, 6 } },
-  { "W", "Bracer - Strength", { STR = 5 }, 180, 13661, { 11137, 1 } },
-  { "W", "Bracer - Intellect", { INT = 5 }, 210, 13822, { 11174, 2 } },
-  { "W", "Bracer - Greater Spirit", { SPI = 7 }, 220, 13846, { 11174, 3, 11137, 1 } },
-  { "W", "Bracer - Greater Strength", { STR = 7 }, 240, 13939, { 11176, 2, 11175, 1 } },
-  { "W", "Bracer - Greater Stamina", { STA = 7 }, 245, 13945, { 11176, 5 } },
-  { "W", "Bracer - Greater Intellect", { INT = 7 }, 255, 20008, { 16202, 3 } },
-  { "W", "Bracer - Superior Spirit", { SPI = 9 }, 270, 20009, { 16202, 3, 11176, 10 } },
-  { "W", "Bracer - Mana Regeneration", { MP5 = 4 }, 290, 23801, { 16204, 16, 16203, 4, 7080, 2 } },
-  { "W", "Bracer - Superior Strength", { STR = 9 }, 295, 20010, { 16204, 6, 16203, 6 } },
-  { "W", "Bracer - Superior Stamina", { STA = 9 }, 300, 20011, { 16204, 15 } },
-  { "W", "Bracer - Healing Power", { HEAL = 24 }, 300, 23802, { 14344, 2, 16204, 20, 16203, 4, 12803, 6 } },
-  { "G", "Gloves - Agility", { AGI = 5 }, 210, 13815, { 11174, 1, 11137, 1 } },
-  { "G", "Gloves - Strength", { STR = 5 }, 225, 13887, { 11174, 2, 11137, 3 } },
-  { "G", "Gloves - Greater Agility", { AGI = 7 }, 270, 20012, { 16202, 3, 16204, 3 } },
-  { "G", "Gloves - Greater Strength", { STR = 7 }, 295, 20013, { 16203, 4, 16204, 4 } },
-  { "G", "Gloves - Superior Agility", { AGI = 15 }, 300, 25080, { 20725, 3, 14344, 8, 7082, 4 } },
-  { "G", "Gloves - Healing Power", { HEAL = 30 }, 300, 25079, { 20725, 3, 14344, 8, 12811, 1 } },
-  { "G", "Gloves - Shadow Power", { SPS = 20 }, 300, 25073, { 20725, 3, 14344, 10, 12808, 6 } },
-  { "G", "Gloves - Fire Power", { SPF = 20 }, 300, 25078, { 20725, 2, 14344, 10, 7078, 4 } },
-  { "G", "Gloves - Frost Power", { SPFR = 20 }, 300, 25074, { 20725, 3, 14344, 10, 7080, 4 } },
-  { "F", "Boots - Minor Stamina", { STA = 1 }, 125, 7863, { 10940, 8 } },
-  { "F", "Boots - Minor Agility", { AGI = 1 }, 125, 7867, { 10940, 6, 10998, 2 } },
-  { "F", "Boots - Lesser Agility", { AGI = 3 }, 160, 13637, { 11083, 1, 11134, 1 } },
-  { "F", "Boots - Lesser Stamina", { STA = 3 }, 170, 13644, { 11083, 4 } },
-  { "F", "Boots - Lesser Spirit", { SPI = 3 }, 190, 13687, { 11135, 1, 11134, 2 } },
-  { "F", "Boots - Stamina", { STA = 5 }, 215, 13836, { 11137, 5 } },
-  { "F", "Boots - Agility", { AGI = 5 }, 235, 13935, { 11175, 2 } },
-  { "F", "Boots - Greater Stamina", { STA = 7 }, 260, 20020, { 11176, 10 } },
-  { "F", "Boots - Spirit", { SPI = 5 }, 275, 20024, { 16203, 2, 16202, 1 } },
-  { "F", "Boots - Greater Agility", { AGI = 7 }, 295, 20023, { 16203, 8 } },
-  { "S", "Shield - Minor Stamina", { STA = 1 }, 105, 13378, { 10998, 1, 10940, 2 } },
-  { "S", "Shield - Lesser Stamina", { STA = 3 }, 155, 13631, { 11134, 1, 11083, 1 } },
-  { "S", "Shield - Stamina", { STA = 5 }, 210, 13817, { 11137, 5 } },
-  { "S", "Shield - Greater Spirit", { SPI = 7 }, 230, 13905, { 11175, 1, 11176, 2 } },
-  { "S", "Shield - Greater Stamina", { STA = 7 }, 265, 20017, { 11176, 10 } },
-  { "S", "Shield - Superior Spirit", { SPI = 9 }, 280, 20016, { 16203, 2, 16204, 4 } },
-  { "1", "Weapon - Minor Striking", { DMG = 1 }, 90, 7788, { 10940, 2, 10939, 1, 10978, 1 } },
-  { "1", "Weapon - Lesser Striking", { DMG = 2 }, 140, 13503, { 11083, 2, 11084, 1 } },
-  { "1", "Weapon - Striking", { DMG = 3 }, 195, 13693, { 11135, 2, 11139, 1 } },
-  { "1", "Weapon - Greater Striking", { DMG = 4 }, 245, 13943, { 11178, 2, 11175, 2 } },
-  { "1", "Weapon - Strength", { STR = 15 }, 290, 23799, { 14344, 6, 16203, 6, 16204, 4, 7076, 2 } },
-  { "1", "Weapon - Agility", { AGI = 15 }, 290, 23800, { 14344, 6, 16203, 6, 16204, 4, 7082, 2 } },
-  { "1", "Weapon - Superior Striking", { DMG = 5 }, 300, 20031, { 14344, 2, 16203, 10 } },
-  { "1", "Weapon - Spell Power", { SP = 30 }, 300, 22749, { 14344, 4, 16203, 12, 7078, 4, 7080, 4, 7082, 4, 13926, 2 } },
-  { "1", "Weapon - Healing Power", { HEAL = 55 }, 300, 22750, { 14344, 4, 16203, 8, 12803, 6, 7080, 6, 12811, 1 } },
-  { "1", "Weapon - Mighty Spirit", { SPI = 20 }, 300, 23803, { 14344, 10, 16203, 8, 16204, 15 } },
-  { "1", "Weapon - Mighty Intellect", { INT = 22 }, 300, 23804, { 14344, 15, 16203, 12, 16204, 20 } },
-  { "2", "2H Weapon - Minor Impact", { DMG = 2 }, 100, 7745, { 10940, 4, 10978, 1 } },
-  { "2", "2H Weapon - Lesser Intellect", { INT = 3 }, 100, 7793, { 10939, 3 } },
-  { "2", "2H Weapon - Lesser Spirit", { SPI = 3 }, 110, 13380, { 10998, 1, 10940, 6 } },
-  { "2", "2H Weapon - Lesser Impact", { DMG = 3 }, 145, 13529, { 11083, 3, 11084, 1 } },
-  { "2", "2H Weapon - Impact", { DMG = 5 }, 200, 13695, { 11137, 4, 11139, 1 } },
-  { "2", "2H Weapon - Greater Impact", { DMG = 7 }, 240, 13937, { 11178, 2, 11176, 2 } },
-  { "2", "2H Weapon - Agility", { AGI = 25 }, 290, 27837, { 14344, 10, 16203, 6, 16204, 14, 7082, 4 } },
-  { "2", "2H Weapon - Superior Impact", { DMG = 9 }, 295, 20030, { 14344, 4, 16204, 10 } },
-  { "2", "2H Weapon - Major Intellect", { INT = 9 }, 300, 20036, { 16203, 12, 14344, 2 } },
-  { "2", "2H Weapon - Major Spirit", { SPI = 9 }, 300, 20035, { 16203, 12, 14344, 2 } },
-}
-local ESLOT = { { 15, "Back", "B" }, { 5, "Chest", "C" }, { 9, "Wrist", "W" }, { 10, "Hands", "G" }, { 8, "Feet", "F" }, { 16, "Weapon", "1" }, { 17, "Off hand", "S" } }
-local SW = { ARMOR = "Armor", HP = "Health", MANA = "Mana", STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", MP5 = "Mana per 5 sec", HEAL = "Healing", SP = "Spell power", SPS = "Shadow damage", SPF = "Fire damage", SPFR = "Frost damage", DMG = "Weapon damage" }
-local function gives(t) if t.STR and t.INT then return "+" .. t.STR .. " all stats" end local k, v = next(t); return "+" .. v .. " " .. (SW[k] or k) end
+-- 5.0.836: the enchants of WoW Forever (values, materials and skills read in January 2027; the Classic table before it was wrong in most rows: a chest gets Stamina, not Health, and most materials are
+-- cheaper). A line: slot | name | Enchanting skill | what it gives | materials (item or name * count) | T trainer, F formula | spell. DMG = weapon damage, MOVE = % run speed, ALL = every stat.
+-- Where the game tells what a spell gives (its own text), that number wins over the one here.
+local ENCHTXT = [[
+B|Cloak - Minor Agility|110|AGI=3|10998*1|F|13419
+B|Cloak - Lesser Protection|115|ARMOR=20|10940*3,10978*1|T|13421
+B|Cloak - Defense|155|ARMOR=30|11138*1,11083*1|T|13635
+B|Cloak - Greater Defense|205|ARMOR=50|11137*1|T|13746
+B|Cloak - Superior Defense|285|ARMOR=70|16204*8|F|20015
+B|Cloak - Agility|300|AGI=5|16203*3,16204*9,7078*1|F|
+C|Chest - Inferior Stamina|15|STA=2|10940*1|T|7420
+C|Chest - Minor Intellect|20|INT=2|10938*1|F|
+C|Chest - Lesser Stamina|60|STA=3|10940*1,10938*1|T|7748
+C|Chest - Lesser Intellect|80|INT=3|10938*2|F|
+C|Chest - Stamina|120|STA=4|10940*2,10998*1|T|7857
+C|Chest - Intellect|145|INT=4|11082*1|T|
+C|Chest - Minor Stats|150|ALL=1|10998*1,11083*1,11084*1|T|13626
+C|Chest - Greater Stamina|160|STA=6|11083*2|T|13640
+C|Chest - Greater Intellect|185|INT=6|11134*1|T|13663
+C|Chest - Superior Stamina|220|STA=8|11137*3|T|13858
+C|Chest - Superior Intellect|250|INT=8|11175*1|F|
+C|Chest - Stats|265|ALL=3|11178*1,11176*1,11175*1|F|13941
+C|Chest - Major Stamina|275|STA=10|16204*6,14343*1|F|20026
+C|Chest - Major Intellect|290|INT=10|16203*3,14343*1|F|20028
+C|Chest - Greater Stats|300|ALL=4|14344*4,16204*15,16203*10|F|20025
+W|Bracer - Inferior Stamina|1|STA=2|247786*1|F|
+W|Bracer - Minor Deflect|1|DEF=3|10938*1|F|
+W|Bracer - Minor Stamina|50|STA=3|10940*2|T|7457
+W|Bracer - Minor Spirit|60|SPI=3|10938*1|F|
+W|Bracer - Minor Intellect|70|INT=3|10938*1|F|
+W|Bracer - Minor Agility|80|AGI=3|10940*1,10938*2|T|7779
+W|Bracer - Minor Strength|80|STR=3|10940*3|F|7782
+W|Bracer - Minor Healing Power|90|HEAL=8 SP=3|10938*2|F|
+W|Bracer - Lesser Spirit|120|SPI=4|10998*1|F|7859
+W|Bracer - Lesser Stamina|130|STA=4|11083*1|T|13501
+W|Bracer - Lesser Agility|140|AGI=4|11134*1|F|
+W|Bracer - Lesser Strength|140|STR=4|11083*1|F|13536
+W|Bracer - Lesser Intellect|150|INT=3|11082*1|T|13622
+W|Bracer - Spirit|165|SPI=5|11134*1|T|13642
+W|Bracer - Lesser Deflection|170|DEF=5|11134*1,11083*1|F|
+W|Bracer - Stamina|170|STA=5|11083*3|T|13648
+W|Bracer - Strength|180|STR=5|11137*1|T|13661
+W|Bracer - Agility|190|AGI=5|11137*1|F|
+W|Bracer - Lesser Healing Power|205|HEAL=16 SP=6|11134*2|F|
+W|Bracer - Intellect|210|INT=5|11174*1|T|13822
+W|Bracer - Greater Spirit|220|SPI=7|11174*1,11137*1|F|13846
+W|Bracer - Deflection|235|DEF=7|11174*2,11176*1|F|
+W|Bracer - Greater Agility|240|AGI=7|11176*3,11174*1|F|
+W|Bracer - Greater Stamina|245|STA=7|11176*3|F|13945
+W|Bracer - Greater Intellect|255|INT=7|16202*2|F|20008
+W|Bracer - Greater Strength|260|STR=7|11176*1,11174*2|F|13939
+W|Bracer - Superior Spirit|270|SPI=9|16202*2,11176*7|F|20009
+W|Bracer - Mana Regeneration|290|MP5=4|16204*16,16203*4,7080*2|F|23801
+W|Bracer - Superior Agility|295|AGI=9|16204*3,16203*3,14344*1|F|
+W|Bracer - Superior Strength|295|STR=9|16204*6,16203*6|F|20010
+W|Bracer - Greater Spellpower|300|SP=16 HEAL=16|16203*3,16204*9,12808*12,8831*2|F|
+W|Bracer - Healing Power|300|HEAL=24 SP=8|14344*2,16204*20,16203*4,12803*6|F|23802
+W|Bracer - Superior Deflection|300|DEF=9|14344*3|F|
+W|Bracer - Superior Intellect|300|INT=9|16203*10|F|
+W|Bracer - Superior Stamina|300|STA=9|16204*15|F|20011
+G|Gloves - Agility|210|AGI=7|11137*1|T|13815
+G|Gloves - Strength|225|STR=7|11174*1,11137*2|T|13887
+G|Gloves - Greater Agility|270|AGI=10|16202*2,16204*2|F|20012
+G|Gloves - Minor Haste|270|HASTE=1|11178*1,8153*1|T|
+G|Gloves - Greater Strength|295|STR=10|16203*4,16204*4|F|20013
+G|Gloves - Superior Strength|300|STR=15|20725*4,16203*8,7076*2|F|
+G|Gloves - Arcane Power|300|SPA=20|20725*2,14344*5,12753*1|F|
+G|Gloves - Holy Power|300|SPH=20|20725*2,14344*5,Stratholme Holy Water*2,Frayed Abomination Stitching*1|F|
+G|Gloves - Natural Power|300|SPN=20|20725*2,14344*5,Death Lotus*4|F|
+F|Boots - Minor Agility|125|AGI=3|10940*3,10998*1|F|7867
+F|Boots - Lesser Agility|160|AGI=4|11083*1|T|13637
+F|Boots - Lesser Stamina|170|STA=4|11083*2|T|13644
+F|Boots - Lesser Spirit|190|SPI=4|11134*2|F|13687
+F|Boots - Stamina|215|STA=5|11137*2|T|13836
+F|Boots - Minor Speed|225|MOVE=4|11177*1,7909*1,11174*1|T|
+F|Boots - Agility|255|AGI=5|11175*1|F|13935
+F|Boots - Greater Stamina|260|STA=7|11176*6|F|20020
+F|Boots - Spirit|275|SPI=5|16203*2,16202*1|F|20024
+F|Boots - Speed|280|MOVE=8|11178*2,11176*8,11175*2,12361*1|F|
+F|Boots - Greater Agility|295|AGI=7|16203*8|F|20023
+S|Shield - Minor Stamina|105|STA=3|10998*1,10940*1|T|13378
+S|Shield - Lesser Protection|115|ARMOR=30|10940*1,10978*1|F|
+S|Shield - Lesser Spirit|130|SPI=3|10998*1,10940*2|T|
+S|Shield - Lesser Stamina|155|STA=5|11134*1|T|13631
+S|Shield - Spirit|180|SPI=5|11134*1,11137*1|T|
+S|Shield - Lesser Block|195|BLOCK=2|11135*1,11137*1,11139*1|F|
+S|Shield - Stamina|210|STA=7|11137*2|F|13817
+S|Shield - Greater Spirit|250|SPI=7|11174*2,11176*1|F|13905
+S|Shield - Greater Stamina|265|STA=9|11176*6|F|20017
+S|Shield - Superior Spirit|280|SPI=9|16203*2,16204*4|F|20016
+S|Shield - Critical Strike|300|CRIT=1|14344*5,16204*15,12938*1|F|
+S|Shield - Excellent Stamina|300|STA=12|14344*6,16204*18,7076*2|F|
+N|Necklace - Agility|210|AGI=5|11175*2,11178*2,11176*6,Sulfuric Acid*4,Magenta Dye*2|F|
+N|Necklace - Deflection|210|DEF=5|11175*8,11178*2,11176*2,Cerulean Dye*2,Magenta Dye*2|F|
+N|Necklace - Healing Power|210|HEAL=11 SP=4|11175*3,11178*2,11176*4,Pyrite*4,Rosecap*4|F|
+N|Necklace - Spell Power|210|SP=6 HEAL=6|11175*5,11178*2,11176*8,Cerulean Dye*2,Magenta Dye*2|F|
+N|Necklace - Strength|210|STR=5|11175*4,11178*2,11176*10,Sulfuric Acid*4,Bauxite*4|F|
+1|Weapon - Minor Striking|90|DMG=1|10940*1,10938*1,10978*1|T|7788
+1|Weapon - Lesser Striking|140|DMG=2|11083*1,11084*1|T|13503
+1|Weapon - Winter's Might|190|SPFR=15|11135*1,11137*1,11139*1,3819*1|F|
+1|Weapon - Striking|195|DMG=3|11135*1,11139*1|T|13693
+1|Weapon - Greater Striking|265|DMG=4|11178*1,11175*1|F|13943
+1|Weapon - Agility|290|AGI=15|14344*6,16203*6,16204*4,7082*2|F|23800
+1|Weapon - Superior Striking|300|DMG=5|14344*2,16203*10|F|20031
+1|Weapon - Healing Power|300|HEAL=55 SP=19|14344*4,16203*8,12803*6,7080*6,12811*1|F|22750
+1|Weapon - Spell Power|300|SP=30|14344*4,16203*12,7078*4,7080*4,7082*4,13926*2|F|22749
+O|Off-Hand - Excellent Spirit|300|SPI=12|20725*2,16204*18,7080*2|F|
+O|Off-Hand - Superior Intellect|300|INT=9|20725*2,16204*18,7082*2|F|
+O|Off-Hand - Wisdom|300|INT=6 SPI=5|14344*6,16204*18,7082*1,7080*1|F|
+2|2H Weapon - Lesser Intellect|100|INT=5|10938*4|F|7793
+2|2H Weapon - Minor Impact|100|DMG=4|10940*1,10978*1|T|7745
+2|2H Weapon - Lesser Spirit|110|SPI=5|10998*1,10940*3|F|13380
+2|2H Weapon - Lesser Impact|145|DMG=5|11083*1,11084*1|T|13529
+2|2H Weapon - Impact|200|DMG=6|11137*2,11139*1|T|13695
+2|2H Weapon - Lesser Agility|210|AGI=15|11137*2,11139*1,11174*1|F|
+2|2H Weapon - Lesser Strength|220|STR=15|11137*1,11139*1,11174*2|F|
+2|2H Weapon - Greater Impact|260|DMG=7|11178*1,11176*1|F|13937
+2|2H Weapon - Agility|290|AGI=25|14344*10,16203*6,16204*14,7082*4|F|27837
+2|2H Weapon - Strength|290|STR=25|14344*8,16203*10,16204*8,12363*4|F|
+2|2H Weapon - Superior Impact|295|DMG=9|14344*4,16204*10|F|20030
+2|2H Weapon - Major Intellect|300|INT=9|16203*12,14344*2|F|20036
+2|2H Weapon - Major Spirit|300|SPI=9|16203*12,14344*2|F|20035
+2|2H Weapon - Mighty Healing Power|300|HEAL=100 SP=34|Fel Crystal*4,16203*6,Azerothium Bar*4,Stranglevine*4,20725*4,Torbernite*4|F|
+2|2H Weapon - Mighty Spell Power|300|SP=55 HEAL=55|Fel Crystal*2,16203*6,7076*4,12808*4,20725*2,Torbernite*2|F|
+2|2H Weapon - Spellblasting|300|SP=65 HEAL=65|20725*3,16204*24,12938*1,8831*6|F|
+]]
+local ENCH
+local ESLOT = { { 2, "Neck", "N" }, { 15, "Back", "B" }, { 5, "Chest", "C" }, { 9, "Wrist", "W" }, { 10, "Hands", "G" }, { 8, "Feet", "F" }, { 16, "Weapon", "1" }, { 17, "Off hand", "S" } }
+local SW = { ARMOR = "Armor", STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", MP5 = "Mana per 5", HEAL = "Healing", SP = "Spell power", SPA = "Arcane damage", SPH = "Holy damage", SPN = "Nature damage",
+  SPFR = "Frost damage", DMG = "Damage", DEF = "Defense", BLOCK = "% Block", CRIT = "% Crit", HASTE = "% Haste", MOVE = "% Run speed", ALL = "All stats" }
+local SORDER = { "HEAL", "SP", "ALL", "STR", "AGI", "INT", "SPI", "STA" }
+local function one(k, v) local w = SW[k] or k; return "+" .. v .. (w:sub(1, 1) == "%" and w or " " .. w) end
+local function gives(t, w)
+  if t.SP and (t.HEAL == t.SP or t.HEAL and w and (w.HEAL or 0) < .5) then return one("SP", t.SP) end      -- healing is only named for a healer
+  local o, done = {}, {}; for _, k in ipairs(SORDER) do if t[k] then o[#o + 1] = one(k, t[k]); done[k] = true end end
+  for k, v in pairs(t) do if not done[k] then o[#o + 1] = one(k, v) end end
+  return table.concat(o, ", ")
+end
+local function list()
+  if ENCH then return ENCH end
+  ENCH = {}
+  for l in ENCHTXT:gmatch("[^\n]+") do
+    local sl, nm, sk, st, mt, src, sp = l:match("^(.-)|(.-)|(.-)|(.-)|(.-)|(.-)|(.-)$")
+    if sl then
+      local x = { sl = sl, name = nm, skill = tonumber(sk), st = {}, mats = {}, trainer = src == "T", sp = tonumber(sp) }
+      for k, v in st:gmatch("(%w+)=(%d+)") do x.st[k] = tonumber(v) end
+      for it, c in mt:gmatch("([^,]-)%*(%d+)") do x.mats[#x.mats + 1] = { tonumber(it) or it, tonumber(c) } end
+      ENCH[#ENCH + 1] = x
+    end
+  end
+  return ENCH
+end
+-- the game's own text of the spell ("... increase the Stamina of the wearer by 4"): one number and the stat it names
+local function live(x)
+  if x.read or not x.sp then return end
+  local C = _G.C_Spell; local d = C and C.GetSpellDescription and A.Safe(C.GetSpellDescription, x.sp)
+  if type(d) ~= "string" or d == "" or A.IsSecret(d) then return end
+  x.read = true
+  local k, v = next(x.st); if next(x.st, k) or not SW[k] then return end
+  local n, more = nil, false; for q in d:gmatch("%d+") do if n then more = true else n = tonumber(q) end end
+  if n and not more and n > 0 and n <= 200 and d:lower():find(SW[k]:lower(), 1, true) then x.st[k] = n end
+end
+local function worthOf(t, w, two)
+  local s = 0
+  for k, v in pairs(t) do
+    if k == "DMG" then s = s + v / (two and 3.3 or 2.5) * (w.DPS or 0)
+    elseif k == "ALL" then s = s + v * ((w.STR or 0) + (w.AGI or 0) + (w.STA or 0) + (w.INT or 0) + (w.SPI or 0))
+    else s = s + v * (w[k] or 0) end
+  end
+  return s
+end
+local function codeOf(slot, link)
+  local code; for _, e in ipairs(ESLOT) do if e[1] == slot then code = e[3] end end
+  if slot ~= 16 and slot ~= 17 then return code end
+  local gi = (_G.C_Item and _G.C_Item.GetItemInfoInstant) or A.Old.GetItemInfoInstant; if not gi then return nil end
+  local _, _, _, loc, _, cid, sid = A.Safe(gi, link)
+  if cid == 2 then if sid == 19 or sid == 20 then return nil end return loc == "INVTYPE_2HWEAPON" and "2" or "1" end
+  if slot == 17 then return loc == "INVTYPE_SHIELD" and "S" or loc == "INVTYPE_HOLDABLE" and "O" or nil end
+end
+-- what an enchant that is on the item already gives ("Stamina +2", "+5 Agility"): its worth, 0 when it is none of your stats, nil when the text is not known
+local CUR = { { "all stats", "ALL" }, { "strength", "STR" }, { "agility", "AGI" }, { "stamina", "STA" }, { "intellect", "INT" }, { "spirit", "SPI" }, { "spell power", "SP" }, { "healing", "HEAL" }, { "defense", "DEF" }, { "armor", "ARMOR" }, { "damage", "DMG" },
+  { "absorption", false }, { "resistance", false }, { "fishing", false }, { "mining", false }, { "herbalism", false }, { "skinning", false } }
+local function curWorth(text, w, two)
+  local l = type(text) == "string" and text:lower(); if not l then return 0 end
+  for _, c in ipairs(CUR) do if l:find(c[1], 1, true) then
+    if c[2] == false then return (c[1] == "absorption" or c[1] == "resistance") and 0 or nil end      -- a gathering enchant was put there on purpose
+    local n = tonumber(l:match("(%d+)")); return n and worthOf({ [c[2]] = n }, w, two) or nil end end
+  return nil
+end
+local function mySkill() local p = (ns.State.Professions() or {}).Enchanting; return type(p) == "table" and tonumber(p.rank) or 0 end
+local function iKnow(name) local c = AzerothMentor5DB.m and AzerothMentor5DB.m.crafts; c = c and c.Enchanting; if not (c and c.list) then return false end
+  if c.by and c.by ~= A.Str(A.Safe(_G.UnitGUID, "player")) then return false end
+  for _, r in ipairs(c.list) do if r.name == "Enchant " .. name then return true end end return false end
+-- The enchant for what you wear in a slot: { now = best for your job, stats and level, mine = the best you can cast yourself, top = the best at 60, run = a run speed one (boots) }, or nil.
+-- o: class, level (another character), cur = the text of the enchant that is on it: then only a clearly better one counts.
+function GF.Enchant(slot, link, o)
+  o = o or {}
+  if type(link) ~= "string" or A.IsSecret(link) then return nil end
+  if not (ns.Gear and ns.Gear.Weights) then return nil end
+  local code = codeOf(slot, link); if not code then return nil end
+  local w = ns.Gear.Weights(o.class, nil, o.level) or {}; local lvl = tonumber(o.level) or lvlNow()
+  local cap = lvl >= 60 and 300 or lvl * 5 + 25      -- what an enchanter of your level can do: dearer ones are not worth it on gear you will replace
+  local two = code == "2"; local have = 0
+  if o.cur then have = curWorth(o.cur, w, two); if not have then return nil end end
+  local r, mine = {}, o.class and 0 or mySkill()
+  for _, x in ipairs(list()) do
+    if x.sl == code or (code == "2" and x.sl == "1" and not x.st.DMG) then
+      live(x); local v = worthOf(x.st, w, two)
+      if x.st.MOVE then if x.skill <= cap and (not r.run or x.st.MOVE > r.run.st.MOVE) then r.run = x end
+      elseif v > have * 1.15 and v > .25 then
+        if x.skill <= cap and (not r.now or v > r.nv) then r.now, r.nv = x, v end
+        if not r.top or v > r.tv then r.top, r.tv = x, v end
+        if mine >= x.skill and (x.trainer or iKnow(x.name)) and (not r.mine or v > r.mv) then r.mine, r.mv = x, v end
+      end
+    end
+  end
+  if r.now then r.gives = gives(r.now.st, w) end; r.w = w
+  return (r.now or r.run) and r or nil
+end
+local function price(x)      -- what the materials cost at your own prices, or nil
+  local P = ns.ProfRoute; if not (P and P.Unit) then return nil end
+  local s = 0; for _, m in ipairs(x.mats) do local id = type(m[1]) == "number" and m[1] or nil; local ok, u = pcall(P.Unit, id, type(m[1]) == "string" and m[1] or (A.ItemInfo(id) or {}).name or ""); if not (ok and tonumber(u)) then return nil end s = s + u * m[2] end
+  return s
+end
+function GF.EnchantTip(r)
+  local L, wait = {}, false
+  local function add(t) L[#L + 1] = t end
+  local x = r.now
+  if x then
+    add("|cff66ff66Best for you now:|r " .. x.name .. ", " .. gives(x.st, r.w))
+    local m = {}; for _, q in ipairs(x.mats) do local nm = q[1]; local hv = 0; if type(nm) == "number" then local i = A.ItemInfo(nm); if not i then wait = true end hv = tonumber(A.ItemCount(nm)) or 0; nm = i and i.name or "item " .. nm end m[#m + 1] = q[2] .. " " .. nm .. (hv > 0 and (" |cff60d060(have " .. hv .. ")|r") or "") end
+    add(table.concat(m, ", ")); local p = price(x); if p and p > 0 then add("About " .. A.Money(p, "colour") .. " in materials") end
+    local my = mySkill(); add(("Enchanter: skill %d%s"):format(x.skill, r.mine == x and ", |cff60d060you can do it|r" or my > 0 and (" (you have %d)"):format(my) or ""))
+  end
+  if r.mine and r.mine ~= x then add("|cff66b3ffYou can do:|r " .. r.mine.name .. ", " .. gives(r.mine.st, r.w)) end
+  if r.run then add("|cffe6d089Or:|r " .. r.run.name .. ", " .. gives(r.run.st)) end
+  if r.top and r.top ~= x then add("|cff8d92a0At 60:|r " .. r.top.name .. ", " .. gives(r.top.st, r.w)) end
+  return L, wait
+end
 function GF.EnchantRows()
   if not (ns.Gear and ns.Gear.Weights) then ns.Load("items") end
-  local w = ns.Gear.Weights() or {}; local lvl = lvlNow(); local cap = lvl >= 60 and 300 or lvl * 5 + 25; local rows, full = {}, 0
-  local prof = (ns.State.Professions() or {}).Enchanting; local mine = type(prof) == "table" and tonumber(prof.rank) or 0
-  local function worth(t, two) local s = 0; for k, v in pairs(t) do if k == "DMG" then s = s + v / (two and 3.3 or 2.5) * (w.DPS or 0) elseif k == "HP" then s = s + v * (w.HP or (w.STA or 0) / 10) elseif k == "MANA" then s = s + v * (w.MANA or (w.INT or 0) / 15) elseif k == "SPS" or k == "SPF" or k == "SPFR" then s = s + v * (w[k] or 0) else s = s + v * (w[k] or 0) end end return s end
+  local lvl = lvlNow(); local rows, full = {}, 0
   for _, e in ipairs(ESLOT) do
     local link = _G.GetInventoryItemLink and A.Safe(_G.GetInventoryItemLink, "player", e[1])
     if type(link) == "string" and not A.IsSecret(link) then
-      local info = A.ItemInfo(link); local loc = info and info.loc; local code = e[3]
-      if code == "1" and loc == "INVTYPE_2HWEAPON" then code = "2" end
-      if code == "S" and loc ~= "INVTYPE_SHIELD" then code = (loc == "INVTYPE_WEAPON" or loc == "INVTYPE_WEAPONOFFHAND") and "1" or nil end
-      local has = tonumber(link:match("item:%-?%d+:(%d+)")) or 0
-      if code and has ~= 0 then full = full + 1
-      elseif code and info then
-        local now, top
-        for _, x in ipairs(ENCH) do if x[1] == code then local v = worth(x[3], code == "2"); if v > 0 then if x[4] <= cap and (not now or v > now.v) then now = { x = x, v = v } end if not top or v > top.v then top = { x = x, v = v } end end end end
-        if now then
-          local x = now.x; local tip = { "Enchant " .. x[2], gives(x[3]) .. " (Classic value)", ("Needs an enchanter with skill %d%s"):format(x[4], mine >= x[4] and ": yours is high enough if you know it." or ".") }
-          for i = 1, #x[6], 2 do local mi = A.ItemInfo(x[6][i]); if not mi then path.epend = true end tip[#tip + 1] = ("%d x %s"):format(x[6][i + 1], mi and mi.name or "item " .. x[6][i]) .. ((A.ItemCount(x[6][i]) or 0) > 0 and ("  (you have " .. A.ItemCount(x[6][i]) .. ")") or "") end
-          if top and top.x ~= x then tip[#tip + 1] = ("Best at 60: %s, %s"):format(top.x[2], gives(top.x[3])) end
-          if lvl < 60 then tip[#tip + 1] = "Worth it on a piece you keep for a while." end
-          rows[#rows + 1] = { ench = { sl = e[1], word = e[2], name = x[2]:gsub("^.- %- ", ""), gives = gives(x[3]), skill = x[4], tip = tip, link = link } }
-        end
+      local has = (tonumber(link:match("item:%-?%d+:(%d+)")) or 0) ~= 0
+      local cur = has and ((ns.Shell and ns.Shell.EnchantText and ns.Shell.EnchantText(e[1])) or "?") or nil
+      local r = GF.Enchant(e[1], link, { cur = cur })
+      if has and not (r and r.now) then full = full + 1 end
+      if r and r.now then
+        local lines, wait = GF.EnchantTip(r); if wait then path.epend = true end
+        local tip = { "Enchant " .. r.now.name }; if has then tip[2] = "On it now: " .. cur end for _, t in ipairs(lines) do tip[#tip + 1] = t end
+        if lvl < 60 then tip[#tip + 1] = "|cff8d92a0Worth it on a piece you keep for a while.|r" end
+        rows[#rows + 1] = { ench = { sl = e[1], word = e[2], name = r.now.name:gsub("^.- %- ", ""), gives = r.gives, skill = r.now.skill, tip = tip, link = link, has = cur, mine = r.mine == r.now } }
       end
     end
   end
   if path.epend then path.epend = nil; if (path.etry or 0) < 4 then path.etry = (path.etry or 0) + 1; ns.Sched.After(.6, function() if win and win:IsShown() and st.mode == "enchant" then GF.Paint() end end) end end
-  if #rows == 0 then rows[1] = { text = full > 0 and "Every piece that can be enchanted has one." or "Nothing you wear can be enchanted yet." } end
+  if #rows == 0 then rows[1] = { text = full > 0 and "Every piece has a good enchant for your level." or "Nothing you wear can be enchanted yet." } end
   return rows, full
 end
 function GF.GoalReport()
