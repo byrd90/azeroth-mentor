@@ -640,7 +640,7 @@ function J.Paint()
       local lw = math.max(220, math.min(300, math.floor(bw * .32))); local top = hh + 34; local rh = ph - top; local rw = bw - lw - 8
       local isB, isQ, isM = tab == "bosses", tab == "quests", tab == "map"
       if not isQ then lw, rw = -8, bw end      -- only Quests has a list at the left; the route sits on top, the map has the whole width
-      local per = math.max(1, math.floor((bw + 6) / 110)); local bh2 = isB and math.min(2, math.ceil(#d.boss / per)) * 100 or 0; top = top + bh2; rh = rh - bh2
+      local per = math.max(1, math.floor((bw + 6) / 110)); local bh2 = isB and math.min(2, math.ceil(#d.boss / per)) * 106 or 0; top = top + bh2; rh = rh - bh2
       place(win.left, 0, top, math.max(10, lw), rh, win.page); local r = win.right; place(r, lw + 8, top, rw, rh, win.page)
       if not isQ then if not sel.boss then sel.boss = d.boss[1] end
       elseif not sel.quest then local q1 = questItems(d)[1]; sel.quest = q1 and q1.q or nil end

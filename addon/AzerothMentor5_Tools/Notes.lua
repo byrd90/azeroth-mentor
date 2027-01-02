@@ -1,6 +1,7 @@
 -- Core/Notes: the 5.0 update notes (newest first). Shown by /am5 new and the What's new button. Plain lines, one change each.
 local ns = AzerothMentor5NS   -- shared with the core add-on (a companion gets its own private table otherwise)
 ns.Notes = {
+  { v = "5.0.840", lines = { { "f", "Dungeons: a raid shows all its bosses without scrolling." } } },
   { v = "5.0.839", lines = { { "f", "All game data refreshed for WoW Forever: items, drops, vendors, quests, creatures and map spots from ForeverDB's January 2 build, and about 700 quests that are not in WoW Forever no longer show. Places knows everyone in the new zones and Stormwind's spots are in the right place. Dungeons has the three raids, more bosses, drops and quests. Gathering hints name the zones with the most nodes." } } },
   { v = "5.0.838", lines = { { "f", "Class quests for every class, Hunter and Mage included, with who starts them in WoW Forever. The road to 60 tips match the Forever spell lists, the new hunter pet abilities are explained, and a demon that is not in Forever is gone from the Warlock pages." } } },
   { v = "5.0.837", lines = { { "f", "Everything Forever: Learn and Next steps use WoW Forever's zone and dungeon levels with all the new zones and dungeons. Alchemy has a cheaper route, Tailoring's Red Woolen Bag and the Cooking, First Aid and Fishing ranks are corrected, and the stat, XP and quest item texts are cleaned up." } } },
@@ -3559,4 +3560,4 @@ function ns.NotesText()
   return table.concat(out, "\n")
 end
 ns.Mark("Core/Notes")
-AzerothMentor5NS.disk = "5.0.839"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.840"      -- the version of these files (Core/Lazy.lua: Disk)
