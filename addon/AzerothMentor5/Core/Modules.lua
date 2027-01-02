@@ -164,7 +164,7 @@ mod("places", "Places", "world", { status = "on", group = "world", icon = "Inter
 mod("travel", "Travel", "world", { status = "on", group = "world", icon = "Interface\\Icons\\INV_Misc_Map_01", api = "Travel", onLogin = true, detect = { "NaowhForever", "ForeverTransport", "NauticusClassic" },
   actions = { { "Travel check", function() ns.TestWin.Copy(ns.Travel.Report()) end }, { "Forget ships", function() ns.Travel.Forget() end } }, preview = function() ns.Travel.Preview() end })
 mod("mapicons", "Map icons", "world", { status = "on", group = "world", icon = "Interface\\Icons\\INV_Misc_Map02", onLogin = true, api = "MapIcons",
-  actions = { { "Doubles", function() ns.MapIcons.Ask(true) end }, { "Map icons check", function() ns.TestWin.Copy(ns.MapIcons.Report()) end } }, preview = function() ns.MapIcons.Preview() end, events = { "SKILL_LINES_CHANGED" } })
+  actions = { { "Doubles", function() ns.MapIcons.Ask(true) end }, { "Map icons check", function() ns.TestWin.Copy(ns.MapIcons.Report()) end }, { "Flight map check", function() ns.TestWin.Copy(ns.FlightMap.Report()) end } }, preview = function() ns.MapIcons.Preview() end, events = { "SKILL_LINES_CHANGED" } })
 -- helpers folder: enemy alerts, mail card, trainer card, fish log
 mod("alerts", "Enemy alerts", "combat", { status = "on", group = "helpers", icon = "Interface\\Icons\\Ability_DualWield", detect = { "Spy", "Spy_Classic", "SpyClassic", "Spy_Forever", "SpyForever", "Spy_TBC" },
 preview = function() ns.EnemyAlert.Preview() end,

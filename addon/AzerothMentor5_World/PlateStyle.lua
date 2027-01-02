@@ -690,6 +690,7 @@ function P.Target(f)
   local c = g("ps_col_target"); if type(c) ~= "table" then c = { 1, 1, 1 } end
   local foc = f.isF and not tgt; if foc then c = { col("ps_col_focus", .2, .85, .85) } end
   local arrows = tgt and g("ps_arrows") ~= false and not f.only; f.aL:SetShown(arrows); f.aR:SetShown(arrows); f.aL:SetTextColor(c[1], c[2], c[3]); f.aR:SetTextColor(c[1], c[2], c[3])
+  if not f.only then f.badge:ClearAllPoints(); f.badge:SetPoint("LEFT", f, "RIGHT", arrows and 6 + math.ceil(tonumber(f.aR:GetStringWidth()) or 10) or 3, 0) end      -- beside the arrow, not under it
   local gl = (tgt or foc) and g("ps_glow") ~= false and not f.only; f.glow:SetShown(gl); f.glow2:SetShown(gl)
   if gl and ns.Window then
     local w, h = tonumber(g("ps_w")) or 128, tonumber(g("ps_h")) or 13

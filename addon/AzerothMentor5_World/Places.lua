@@ -1303,4 +1303,247 @@ function MI.Report()
   return table.concat(L, "\n")
 end
 ns.Ev.Login("mapicons", function() ns.Sched.After(4, MI.Start, "map icons"); ns.Sched.After(14, function() MI.Ask() end, "map doubles") end)
+-- ====================================================================================================================================================
+-- 5.0.851 The flight map: your turn-ins, quest goals and new quests as icons on the flight master's map, and beside it a list of where to fly for them.
+-- Mentor knows where quest people stand in the world, but not how this map is drawn. It works that out from the flight points themselves: it knows where the flight masters of some of them
+-- stand, compares that with where the map shows them, and lays everything else on the same scale. When that does not fit, it draws nothing rather than something wrong.
+-- ====================================================================================================================================================
+do
+local FM = {}; ns.FlightMap = FM
+local T = { ["booty bay"] = { "Gyll", "Gringer" }, stonard = { "Thysta" }, ["nethergarde keep"] = { "Alexandra Constantine" }, ["sentinel hill"] = { "Thor" }, darkshire = { "Felicia Maline" }, lakeshire = { "Ariena Stormfeather" }, stormwind = { "Dungar Longdrink" }, ["stormwind city"] = { "Dungar Longdrink" },
+  ["morgan's vigil"] = { "Borgus Stoutarm" }, ["flame crest"] = { "Vahgruk" }, kargath = { "Gorrik" }, ["thorium point"] = { "Lanie Reed", "Grisha" }, thelsamar = { "Thorgrum Borrelson" }, ironforge = { "Gryth Thurden" }, ["menethil harbor"] = { "Shellei Brondir" }, ["refuge pointe"] = { "Cedrik Prose" },
+  hammerfall = { "Urda" }, southshore = { "Darla Harris" }, ["tarren mill"] = { "Zarise" }, ["aerie peak"] = { "Guthrum Thunderfist" }, ["the sepulcher"] = { "Karos Razok" }, ["revantusk village"] = { "Gorkas" }, ["chillwind camp"] = { "Bibilfaz Featherwhistle" }, undercity = { "Michael Garrett" }, ["light's hope chapel"] = { "Khaelyn Steelwing", "Georgia" },
+  gadgetzan = { "Bera Stonehammer", "Bulkrek Ragefist" }, ["cenarion hold"] = { "Cloud Skydancer", "Runk Windtamer" }, ["marshal's refuge"] = { "Gryfe" }, theramore = { "Baldruc" }, ["theramore isle"] = { "Baldruc" }, ["brackenwall village"] = { "Shardi" }, ["feathermoon"] = { "Fyldren Moonfeather" }, ["feathermoon stronghold"] = { "Fyldren Moonfeather" },
+  ["camp mojache"] = { "Shyn" }, ["nijel's point"] = { "Baritanas Skyriver" }, ["shadowprey village"] = { "Thalon" }, ["thunder bluff"] = { "Tal" }, ["camp taurajo"] = { "Omusa Thunderhorn" }, ["the crossroads"] = { "Devrak" }, crossroads = { "Devrak" }, ratchet = { "Bragok" }, orgrimmar = { "Doras" }, ["sun rock retreat"] = { "Tharm" },
+  ["stonetalon peak"] = { "Teloren" }, ["splintertree post"] = { "Vhulgra" }, auberdine = { "Caylais Moonfeather" }, astranaar = { "Daelyshia" }, ["brackenwall"] = { "Shardi" }, moonglade = { "Sindrayl", "Faustron" }, ["nighthaven"] = { "Sindrayl", "Faustron" }, ["rut'theran village"] = { "Vesprystus" }, ["talonbranch glade"] = { "Mishellena" }, ["bloodvenom post"] = { "Brakkar" }, everlook = { "Maethrya", "Yugrek" }, valormok = { "Kroum" }, ["talrendis point"] = { "Jarrodenus" }, ["freewind post"] = { "Nyse" }, thalanaar = { "Thyssiana" }, ["zoram'gar outpost"] = { "Andruk" } }
+local KIND = { qdone = { "Interface\\GossipFrame\\ActiveQuestIcon", "Turn in", { .45, 1, .35 } }, qgoal = { I .. "Ability_Hunter_SniperShot", "Goal", { .45, .75, 1 } }, qnew = { "Interface\\GossipFrame\\AvailableQuestIcon", "New", { 1, .82, .1 } } }
+local function fg(k) return S.Get("mapicons", k) end
+local function shown(f) return type(f) == "table" and A.Yes(f.IsVisible, f) end
+-- the map's own frame: everything is placed from its lower left corner
+local function board()
+  local t = _G.TaxiFrame; if shown(t) then local r = _G.TaxiRouteMap or t.InsetBg or _G.TaxiMap or t.MapTexture or t; return r, t, 1 end
+  local f = _G.FlightMapFrame; if shown(f) then local c = f.ScrollContainer and f.ScrollContainer.Child; if c then return c, f, 1 / (num(A.Safe(c.GetScale, c)) or 1) end end
+end
+-- the flight points on it: { i, name, x, y (0-1 from the lower left), kind }
+local function nodes()
+  local out = {}; local b, f = board(); if not b then return out end
+  if f == _G.FlightMapFrame and _G.C_TaxiMap and _G.C_TaxiMap.GetAllTaxiNodes then
+    local l = A.Safe(_G.C_TaxiMap.GetAllTaxiNodes, A.Safe(f.GetMapID, f) or A.Safe(_G.GetTaxiMapID)); local st = _G.Enum and _G.Enum.FlightPathState or {}
+    for _, n in ipairs(type(l) == "table" and l or {}) do local p = n.position; if p and num(p.x) and n.state ~= st.Unreachable then out[#out + 1] = { i = n.slotIndex, name = A.Str(n.name) or "?", x = p.x, y = 1 - p.y, kind = n.state == st.Current and "CURRENT" or "REACHABLE" } end end
+    return out
+  end
+  local bw, bh, bl, bb = num(A.Safe(b.GetWidth, b)), num(A.Safe(b.GetHeight, b)), num(A.Safe(b.GetLeft, b)), num(A.Safe(b.GetBottom, b))
+  for i = 1, num(A.Safe(_G.NumTaxiNodes)) or 0 do
+    local k = A.Str(A.Safe(_G.TaxiNodeGetType, i)); local x, y = A.Safe(_G.TaxiNodePosition, i); x, y = num(x), num(y)
+    local bt = _G["TaxiButton" .. i]; local cx, cy; if bt and bt.GetCenter and bw and bh and bl and bb and bw > 0 then cx, cy = A.Safe(bt.GetCenter, bt) end      -- where the button really is, whatever way the numbers run
+    if num(cx) and num(cy) then x, y = (cx - bl) / bw, (cy - bb) / bh end
+    if x and y and k and k ~= "NONE" then out[#out + 1] = { i = i, name = A.Str(A.Safe(_G.TaxiNodeName, i)) or "?", x = x, y = y, kind = k } end
+  end
+  return out
+end
+FM.Nodes = nodes
+-- one line through the points (least squares): v = a * u + b
+local function line(pts, u, v)
+  local n, su, sv, suu, suv = #pts, 0, 0, 0, 0; for _, p in ipairs(pts) do su, sv, suu, suv = su + p[u], sv + p[v], suu + p[u] * p[u], suv + p[u] * p[v] end
+  local d = n * suu - su * su; if n < 2 or math.abs(d) < 1e-6 then return nil end
+  local a = (n * suv - su * sv) / d; return a, (sv - a * su) / n
+end
+-- -> { inst, ax, bx, ay, by, n, err }: world place -> place on this map
+function FM.Fit(list)
+  local by, pts, seen = {}, {}, {}; for _, r in ipairs(PD.WORLD_SPOTS and PD.WORLD_SPOTS.flight or {}) do by[r[4]] = r end
+  for _, n in ipairs(list) do local who = T[(n.name:lower():gsub(",.*$", ""))]; local r; for _, w in ipairs(who or {}) do r = r or by[w] end if r then pts[#pts + 1] = { inst = r[1], n = r[2], w = r[3], x = n.x, y = n.y, name = n.name }; seen[n.name] = true end end
+  -- what the lists do not know the game may: the same point on the map of its zone
+  local CT, CM = _G.C_TaxiMap, _G.C_Map
+  if CT and CT.GetTaxiNodesForMap and CM and CM.GetMapChildrenInfo and CM.GetWorldPosFromMapPos and #pts < 3 then
+    local want = {}; for _, n in ipairs(list) do if not seen[n.name] then want[n.name] = n end end
+    local m = P.Here(); local top = m; for _ = 1, 6 do local i = top and A.Safe(CM.GetMapInfo, top); if type(i) ~= "table" or i.mapType == 2 then break end top = num(i.parentMapID) end
+    for _, z in ipairs(top and A.Safe(CM.GetMapChildrenInfo, top, 3, true) or {}) do for _, t in ipairs(A.Safe(CT.GetTaxiNodesForMap, z.mapID) or {}) do
+      local n = A.Str(t.name); n = n and want[n]; if n and t.position then local inst, v = A.Safe(CM.GetWorldPosFromMapPos, z.mapID, t.position); if num(inst) and v and v.GetXY then local a, b = v:GetXY(); if num(a) and num(b) then pts[#pts + 1] = { inst = inst, n = a, w = b, x = n.x, y = n.y, name = n.name }; want[n.name] = nil end end end
+    end end
+  end
+  for _ = 1, 4 do
+    if #pts < 3 then return nil, "only " .. #pts .. " known flight points" end
+    local ax, bx = line(pts, "w", "x"); local ay, by2 = line(pts, "n", "y"); if not (ax and ay) then return nil, "no scale" end
+    local worst, wi, sum = 0, nil, 0; for i, p in ipairs(pts) do local e = math.sqrt((ax * p.w + bx - p.x) ^ 2 + (ay * p.n + by2 - p.y) ^ 2); sum = sum + e; if e > worst then worst, wi = e, i end end
+    if worst <= .03 then return { inst = pts[1].inst, ax = ax, bx = bx, ay = ay, by = by2, n = #pts, err = sum / #pts } end
+    table.remove(pts, wi)      -- one that does not stand where the list says: without it
+  end
+  return nil, "the points do not fit"
+end
+-- where somebody stands in the world: "c2277" -> inst, north, west
+local function world(k)
+  local X = ns.FDB and ns.FDB.Db(); X = X and X.qpos; local s = X and X[k]; if type(s) ~= "string" then return nil end
+  local i, a, b = s:match("^(%d+):(%-?%d+),(%-?%d+)"); return tonumber(i), tonumber(a), tonumber(b)
+end
+local function worldOf(m, x, y)      -- a place on a zone map -> world
+  local b, o = mapBounds(m), pickOrient(); if not (b and o) then return nil end
+  if o == 1 then return b.inst, b.f1 - y / 100 * b.h1, b.f2 - x / 100 * b.h2 end return b.inst, b.f2 - y / 100 * b.h2, b.f1 - x / 100 * b.h1
+end
+local function nameOf(k) local id = tonumber(k:sub(2)); return k:sub(1, 1) == "c" and ns.FDB.Npc(id) or ns.FDB.Have("obj") and ns.FDB.ObjName(id) or nil end
+-- what there is to do: { kind, id, name (the quest), who, inst, n, w }. New quests come in small portions: there are thousands to look at
+function FM.Collect()
+  local out, log = {}, QM.Log(); local L = AzerothMentor5DB.m and AzerothMentor5DB.m.questLearn or {}
+  for id, e in pairs(log) do
+    local q = QM.Quest(id); local nm = e.name or q and q.name or "Quest " .. id
+    if e.done then
+      local l = L[id]; local i, a, b, who
+      for k in (q and q.to or ""):gmatch("[co]%d+") do local i2, a2, b2 = world(k); if i2 and not i then i, a, b, who = i2, a2, b2, nameOf(k) elseif not i2 and not who then who = nameOf(k) end end
+      if not i and l and l.m then i, a, b = worldOf(l.m, l.x, l.y); who = l.n end
+      out[#out + 1] = { kind = "qdone", id = id, name = nm, who = who, inst = i, n = a, w = b, lvl = e.lvl or q and q.lvl }
+    elseif q then
+      for k in q.goals:gmatch("[co]%d+") do local i, a, b = world(k); if i then out[#out + 1] = { kind = "qgoal", id = id, name = nm, who = nameOf(k), inst = i, n = a, w = b, lvl = e.lvl or q.lvl }; break end end
+    end
+  end
+  return out, log
+end
+local fresh, job = {}, 0
+function FM.New(inst, log, done)      -- new quests on this continent -> done(list)
+  job = job + 1; local me2 = job; local D = ns.FDB.Db(); local qx, qpos = D and D.qx, D and D.qpos; if not (qx and qpos) then return end
+  local ids, out = {}, {}; for id in pairs(qx) do ids[#ids + 1] = id end local at = 0
+  local function step()
+    if me2 ~= job or not board() then return end
+    for _ = 1, 260 do at = at + 1; local id = ids[at]; if not id then done(out); return end
+      local s = qx[id]; local mn = type(s) == "string" and tonumber(s:match("^[^\t]*\t(%d*)")); local lv = num(A.Safe(_G.UnitLevel, "player")) or 1
+      if mn and mn <= lv then local q = QM.Quest(id); local k = q and q.from:match("[co]%d+"); if k then local i, a, b = world(k); if i == inst and QM.Can(q, log) then out[#out + 1] = { kind = "qnew", id = id, name = q.name, who = nameOf(k), inst = i, n = a, w = b, lvl = q.lvl } end end end
+    end
+    ns.Sched.After(.01, step)
+  end
+  step()
+end
+-- ---------- drawing ----------
+local host, pins, win = nil, {}, nil
+local function levelText(l) local r, g2, b = 1, .82, .3; local c = num(l) and l > 0 and _G.GetQuestDifficultyColor and A.Safe(_G.GetQuestDifficultyColor, l); if type(c) == "table" and num(c.r) then r, g2, b = c.r, c.g, c.b end return num(l) and l > 0 and ("|cff%02x%02x%02x[%d]|r "):format(r * 255, g2 * 255, b * 255, l) or "" end
+local function near(st, p)      -- the flight point closest to it, and how far that is on foot in yards
+  local best, bd; for _, n in ipairs(st.nodes) do if n.kind ~= "DISTANT" then local d = math.sqrt(((n.x - p.x) / st.fit.ax) ^ 2 + ((n.y - p.y) / st.fit.ay) ^ 2); if not bd or d < bd then best, bd = n, d end end end
+  return best, bd
+end
+local function town(n) return (n.name:gsub(",.*$", "")) end
+local function pin(i)
+  local f = pins[i]; if f then return f end
+  f = CreateFrame("Button", nil, host); pins[i] = f; f.bg = f:CreateTexture(nil, "BACKGROUND"); f.bg:SetTexture(DISC); f.bg:SetVertexColor(0, 0, 0, .75); f.ring = f:CreateTexture(nil, "BACKGROUND", nil, -1); f.ring:SetTexture(DISC); f.ring:SetAllPoints(); f.bg:SetPoint("TOPLEFT", 1.5, -1.5); f.bg:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+  f.t = f:CreateTexture(nil, "ARTWORK"); f.t:SetPoint("CENTER"); f.n = f:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall"); f.n:SetPoint("BOTTOMRIGHT", 5, -3)
+  f:SetScript("OnEnter", function(s)
+    local GT = _G.GameTooltip; if not GT then return end
+    local k = KIND[s.kind]; GT:SetOwner(s, "ANCHOR_RIGHT"); GT:SetText(s.kind == "qdone" and "Turn in here" or s.kind == "qgoal" and "Quest goal" or "New quests", k[3][1], k[3][2], k[3][3])
+    for j, p in ipairs(s.list) do if j > 9 then GT:AddLine("and " .. (#s.list - 9) .. " more", .6, .6, .65); break end GT:AddLine(levelText(p.lvl) .. p.name .. (p.who and "  |cff9aa0b0" .. p.who .. "|r" or ""), 1, 1, 1) end
+    if s.node then GT:AddLine(s.node.kind == "CURRENT" and ("You are at the closest flight point, about %d yards away."):format(s.yards) or ("Closest: %s, then about %d yards. Click to fly."):format(town(s.node), s.yards), .5, .9, .55, true) end
+    GT:Show()
+  end)
+  f:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+  f:SetScript("OnClick", function(s) FM.Fly(s.node) end)
+  return f
+end
+function FM.Fly(n) if not n or n.kind ~= "REACHABLE" or not n.i or A.InCombat() then return end if _G.GameTooltip then _G.GameTooltip:Hide() end if _G.TakeTaxiNode then pcall(_G.TakeTaxiNode, n.i) end end
+local function wanted(k) return fg(k == "qdone" and "fm_done" or k == "qgoal" and "fm_goal" or "fm_new") ~= false end
+local state
+function FM.Draw()
+  local st = state; local b, f, k = board(); if not (st and b) then return end
+  if not host then host = CreateFrame("Frame", "AM5FlightPins", b) end
+  host:SetParent(b.GetObjectType and b:GetObjectType() == "Texture" and f or b); host:ClearAllPoints(); host:SetAllPoints(b); host:SetFrameLevel((num(A.Safe(f.GetFrameLevel, f)) or 1) + 12); host:Show()
+  local w, h = num(b:GetWidth()) or 1, num(b:GetHeight()) or 1; local size = (tonumber(fg("fm_size")) or 18) * k; local groups = {}
+  if fg("fm_pins") ~= false and st.fit then
+    for _, kind in ipairs({ "qdone", "qgoal", "qnew" }) do if wanted(kind) then for _, p in ipairs(st.all) do if p.kind == kind and p.x then
+      local g2; local reach = size * (kind == "qnew" and 2.2 or .8)      -- new quests: one mark for a whole camp
+      for _, q in ipairs(groups) do if q.kind == kind and math.abs(q.x - p.x) * w < reach and math.abs(q.y - p.y) * h < reach then g2 = q break end end
+      if g2 then g2.list[#g2.list + 1] = p else groups[#groups + 1] = { kind = kind, x = p.x, y = p.y, list = { p } } end
+    end end end end
+  end
+  local put = {}; for _, n in ipairs(st.nodes) do put[#put + 1] = { n.x * w, n.y * h, 9 * k } end      -- never on top of a flight point, nor of each other
+  for i, q in ipairs(groups) do
+    local s = pin(i); local sz = q.kind == "qnew" and size * .82 or size; local x, y = q.x * w, q.y * h
+    for turn = 0, 11 do
+      local a, r = turn * 2.4, turn == 0 and 0 or sz * (.75 + turn * .09); local px, py = x + math.cos(a) * r, y + math.sin(a) * r; local free = true
+      for _, o in ipairs(put) do if (o[1] - px) ^ 2 + (o[2] - py) ^ 2 < (o[3] + sz * .48) ^ 2 then free = false break end end
+      if free or turn == 11 then x, y = px, py; break end
+    end
+    put[#put + 1] = { x, y, sz * .48 }
+    s.kind, s.list = q.kind, q.list; s.node, s.yards = near(st, q); s.yards = math.floor((s.yards or 0) / 10 + .5) * 10
+    s:SetSize(sz, sz); s:ClearAllPoints(); s:SetPoint("CENTER", host, "BOTTOMLEFT", x, y); local c = KIND[q.kind]; s.ring:SetVertexColor(c[3][1], c[3][2], c[3][3], 1); s.t:SetTexture(c[1]); s.t:SetSize(sz * .72, sz * .72); s.n:SetText(#q.list > 1 and #q.list or ""); s.n:SetTextColor(1, 1, 1); s:SetAlpha(q.kind == "qnew" and .9 or 1); s:SetFrameLevel((num(host:GetFrameLevel()) or 1) + (q.kind == "qdone" and 3 or q.kind == "qgoal" and 2 or 1)); s:Show()
+  end
+  for i = #groups + 1, #pins do pins[i]:Hide() end
+  FM.List()
+end
+-- ---------- where to fly ----------
+local tab = "all"
+local function cost(i) local c = i and num(A.Safe(_G.TaxiNodeCost, i)); return c and c > 0 and A.Money(c, "icons") or nil end
+local function flyTime(n)
+  local d = AzerothMentor5DB.m and AzerothMentor5DB.m.smallhelpFlights; local z = A.Str(A.Safe(_G.GetMinimapZoneText)); local s = type(d) == "table" and z and d[z .. ">" .. n.name]; return tonumber(s) and ("%d:%02d"):format(s / 60, s % 60) or nil
+end
+function FM.Rows(st, t)
+  local by, L, far, lost = {}, {}, {}, {}
+  for _, p in ipairs(st.all) do if t == "all" and p.kind ~= "qnew" or t == p.kind then
+    if p.x and st.fit then local n, d = near(st, p); if n then local e = by[n.name]; if not e then e = { n = n, l = {}, done = 0 }; by[n.name] = e; by[#by + 1] = e end e.l[#e.l + 1] = { p, d }; if p.kind == "qdone" then e.done = e.done + 1 end end
+    elseif p.inst then far[#far + 1] = p elseif p.kind == "qdone" then lost[#lost + 1] = p end
+  end end
+  table.sort(by, function(a, b) if a.done ~= b.done then return a.done > b.done end if #a.l ~= #b.l then return #a.l > #b.l end return a.n.name < b.n.name end)
+  local function row(p, d) local k = KIND[p.kind]; return { icon = k[1], a = levelText(p.lvl) .. p.name, b = d and ("%d yd"):format(math.floor(d / 10 + .5) * 10) or nil, tip = { p.name, (p.kind == "qdone" and "Turn in" or p.kind == "qgoal" and "Goal" or "Starts") .. (p.who and " at " .. p.who or "") .. "." .. (d and (" About %d yards from the flight point."):format(math.floor(d / 10 + .5) * 10) or "") } } end
+  for _, e in ipairs(by) do
+    local n, here = e.n, e.n.kind == "CURRENT"; local r = {}; if here then r[1] = "you are here" else local tm, c = flyTime(n), cost(n.i); if tm then r[#r + 1] = tm end if c then r[#r + 1] = c end end
+    L[#L + 1] = { head = true, icon = I .. "Ability_Mount_Gryphon_01", a = (here and "" or "|cff66e673Fly|r  ") .. town(n) .. (#r > 0 and "   |cffb4b9c6" .. table.concat(r, "  ") .. "|r" or ""), click = not here and function() FM.Fly(n) end or nil, tip = not here and { town(n), "Click: fly there now." } or nil }
+    table.sort(e.l, function(a, b) if a[1].kind ~= b[1].kind then return a[1].kind == "qdone" or (a[1].kind == "qgoal" and b[1].kind ~= "qdone") end return a[2] < b[2] end)
+    for i, x in ipairs(e.l) do if i > 8 then L[#L + 1] = { a = "|cff9a9a9aand " .. (#e.l - 8) .. " more|r" }; break end local rr = row(x[1], x[2]); rr.click = not here and function() FM.Fly(n) end or nil; L[#L + 1] = rr end
+  end
+  if #far > 0 then L[#L + 1] = { head = true, icon = I .. "INV_Misc_Map_01", a = "Other continent" }; for i, p in ipairs(far) do if i > 6 then L[#L + 1] = { a = "|cff9a9a9aand " .. (#far - 6) .. " more|r" }; break end L[#L + 1] = row(p) end end
+  if #lost > 0 then L[#L + 1] = { head = true, icon = I .. "INV_Misc_QuestionMark", a = "Place not known" }; for i, p in ipairs(lost) do if i > 6 then break end L[#L + 1] = row(p) end end
+  return L
+end
+function FM.List()
+  local _, f = board(); if not (f and state) or fg("fm_list") == false then if win then win:Hide() end return end
+  if not win then
+    pcall(ns.Load, "extras"); if not ns.LineWin then return end
+    win = ns.LineWin.New({ key = "flightmap", title = "Flights", w = 300, rows = 20, grow = 2, over = 40, rh = 22, aw = 210, fit = true, minW = 240, empty = "Nothing to fly for.", tabs = { { "all", "Yours" }, { "qnew", "New" } }, onTab = function(t) tab = t; FM.List() end }); win.tab = tab
+  end
+  win:Set(FM.Rows(state, tab)); local first = not win:IsShown(); win:Show()
+  local c = W.cfg("flightmap"); if first and not c.x and not c.pos and not c.point then
+    local r, s = num(A.Safe(f.GetRight, f)), num(A.Safe(f.GetEffectiveScale, f)) or 1; local us = num(A.Safe(UIParent.GetEffectiveScale, UIParent)) or 1; local sw = num(UIParent:GetWidth()) or 1900
+    win:ClearAllPoints(); if r and r * s / us + (num(win:GetWidth()) or 260) + 10 < sw then win:SetPoint("TOPLEFT", f, "TOPRIGHT", 8, 0) else win:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0) end
+  end
+end
+-- ---------- the flight master opens the map ----------
+local hooked
+local function place() local st = state; for _, p in ipairs(st.all) do if st.fit and p.inst == st.fit.inst then p.x, p.y = st.fit.ax * p.w + st.fit.bx, st.fit.ay * p.n + st.fit.by; if p.x < -.02 or p.x > 1.02 or p.y < -.02 or p.y > 1.02 then p.x, p.y = nil, nil end end end end
+function FM.Open()
+  if not modOn() or fg("fm_on") == false or not board() then return end
+  if not ns.FDB.Have("qx", "qpos", "npc") then
+    if not FM.asked then FM.asked = true; ns.FDB.Need({ "npc", "qx", "qpos" }, function(ok) FM.asked = nil; if ok then FM.Open() end end) end return end
+  local list = nodes(); if #list == 0 then return end
+  local all, log = FM.Collect(); local fit, why = FM.Fit(list); state = { nodes = list, all = all, fit = fit, why = why }; place(); FM.Draw()
+  if fit and fg("fm_new") ~= false then FM.New(fit.inst, log, function(l) if not (state and board()) then return end for _, p in ipairs(l) do state.all[#state.all + 1] = p end place(); FM.Draw() end) end
+  if not hooked and _G.hooksecurefunc and _G.TaxiNodeOnButtonEnter then hooked = true      -- pointing at a flight point says what is there
+    _G.hooksecurefunc("TaxiNodeOnButtonEnter", function(bt)
+      local st, GT = state, _G.GameTooltip; if not (st and st.fit and GT and A.Yes(GT.IsShown, GT)) or fg("fm_on") == false then return end
+      local id = bt and A.Num(A.Safe(bt.GetID, bt)); local c = { qdone = {}, qgoal = {}, qnew = {} }
+      for _, p in ipairs(st.all) do if p.x and wanted(p.kind) then local n = near(st, p); if n and n.i == id then table.insert(c[p.kind], p) end end end
+      local any; for _, k in ipairs({ "qdone", "qgoal" }) do for i, p in ipairs(c[k]) do if i <= 5 then any = true; local q = KIND[k]; GT:AddLine("|T" .. q[1] .. ":13|t " .. p.name, q[3][1], q[3][2], q[3][3]) end end end
+      if #c.qnew > 0 then any = true; GT:AddLine("|T" .. KIND.qnew[1] .. ":13|t " .. #c.qnew .. " new quest" .. (#c.qnew == 1 and "" or "s"), 1, .82, .1) end
+      if any then GT:Show() end
+    end)
+  end
+end
+function FM.Close() job = job + 1; state = nil; if host then host:Hide() end if win then win:Hide() end end
+function FM.State() return state end
+function FM.Report()
+  local L = { "Flight map check" }; local b, f = board(); L[#L + 1] = ("map open: %s (%s) | data in memory %s"):format(tostring(b ~= nil), b and f == _G.FlightMapFrame and "FlightMapFrame" or b and "TaxiFrame" or "-", tostring(ns.FDB.Have("qx", "qpos", "npc")))
+  local st = state; if not st then L[#L + 1] = "Open a flight master's map first, then run this again."; return table.concat(L, "\n") end
+  L[#L + 1] = ("flight points %d | scale: %s"):format(#st.nodes, st.fit and ("from %d points, off by %.1f%% on average, continent %s"):format(st.fit.n, st.fit.err * 100, tostring(st.fit.inst)) or "none, " .. tostring(st.why))
+  local n = { qdone = 0, qgoal = 0, qnew = 0 }; local on = 0; for _, p in ipairs(st.all) do n[p.kind] = n[p.kind] + 1; if p.x then on = on + 1 end end
+  L[#L + 1] = ("turn-ins %d, goals %d, new %d | on this map %d"):format(n.qdone, n.qgoal, n.qnew, on)
+  for _, p in ipairs(st.nodes) do L[#L + 1] = ("  %s  %.3f %.3f  %s%s"):format(p.name, p.x, p.y, p.kind, T[(p.name:lower():gsub(",.*$", ""))] and "" or "  (not in the list)") end
+  for _, p in ipairs(st.all) do if p.kind == "qdone" then L[#L + 1] = ("  turn in: %s, %s, %s"):format(p.name, tostring(p.who), p.x and ("%.3f %.3f"):format(p.x, p.y) or p.inst and "other continent" or "place not known") end end
+  return table.concat(L, "\n")
+end
+S.Define("mapicons", {
+  { key = "fm_on", default = true, kind = "check", label = "Flight map", tip = "Turn-ins, quest goals and new quests on the flight master's map.", tab = "Flight" },
+  { key = "fm_list", default = true, kind = "check", label = "Flights list", tip = "A list beside the flight map: where to fly for your quests. Click a line to fly there.", tab = "Flight" },
+  { key = "fm_pins", default = true, kind = "check", label = "Flight icons", tip = "Icons on the flight map itself. Click one to fly to the closest flight point.", tab = "Flight" },
+  { key = "fm_done", default = true, kind = "check", label = "Turn-ins", tip = "Finished quests, where they are handed in.", tab = "Flight" },
+  { key = "fm_goal", default = true, kind = "check", label = "Goals", tip = "Where the quests in your log are done.", tab = "Flight" },
+  { key = "fm_new", default = true, kind = "check", label = "New quests", tip = "Quests you can take now.", tab = "Flight" },
+  { key = "fm_size", default = 18, kind = "slider", min = 10, max = 34, step = 1, label = "Flight icon size", tip = "How big the icons are on the flight map.", tab = "Flight" },
+})
+S.OnChange("mapicons", "flightmap", function(k) if k == nil or tostring(k):find("^fm_") then if fg("fm_on") == false then FM.Close() elseif board() then FM.Open() end end end)
+ns.Ev.Login("flightmap", function()
+  ns.Ev.On("TAXIMAP_OPENED", "flightmap", function() ns.Sched.After(.05, FM.Open) end); ns.Ev.On("TAXIMAP_CLOSED", "flightmap", FM.Close)
+end)
+end
 ns.Mark("World/Places")
