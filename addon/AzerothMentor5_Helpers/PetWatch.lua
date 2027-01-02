@@ -150,7 +150,10 @@ function W.GroupChanged()
   if exists() and not dead() and fam == pick then lastSig = nil; return end      -- the right one is out: nothing to say
   W.DungeonCard(false, true)
 end
+-- 5.0.854: a Warlock with the demons on the Stones bar has no demon card on the dock: the icon there glows when none is out and shows which one suits
+local function onBar() return class() == "WARLOCK" and ns.Stones and ns.Stones.TakesDemons and ns.Stones.TakesDemons() or false end
 function W.DungeonCard(force, switch)
+  if not force and onBar() then ns.Dock.Remove("dpet"); return end
   if not ns.Modules.IsOn("pet") or (get("dungeonCard") == false and not force) then return end
   local pick, why, others = W.DungeonAdvice(); if not pick then return end
   if not force then
@@ -210,6 +213,7 @@ function W.Check(force)
   remember()
   local st, cls = W.State()
   if get("deadCard") == false then st = nil end
+  if onBar() then ns.Dock.Remove("pet"); state = nil; return end
   if not st then if state then ns.Dock.Remove("pet"); state = nil end return end
   if st == state and not force then return end
   state = st

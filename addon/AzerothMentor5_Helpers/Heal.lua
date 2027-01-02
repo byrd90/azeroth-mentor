@@ -732,11 +732,26 @@ do
   end
   local function famNow()
     local ex = A.Safe(_G.UnitExists, "pet"); if ex == nil or A.IsSecret(ex) then return lastFam end
-    if not ex then return nil end
+    if not ex or A.Yes(_G.UnitIsDead, "pet") then return nil end
     local f = A.Str(A.Safe(_G.UnitCreatureFamily, "pet")); return f or lastFam      -- hidden in a fight: what it was
+  end
+  -- 5.0.854: no demon out: a light that breathes round the icon to summon. The game runs the movement itself, nothing ticks. Quiet while you are dead, mounted or on a flight, where you have no demon anyway
+  function T.NoDemon() return lastFam == nil and not A.Yes(_G.UnitIsDeadOrGhost, "player") and not A.Yes(_G.UnitOnTaxi, "player") and not A.Yes(_G.IsMounted) and not A.Yes(_G.UnitInVehicle, "player") end
+  local function light(b, on2)
+    if on2 and not b.am5lit then
+      local t = b:CreateTexture(nil, "OVERLAY", nil, 3); t:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); if t.SetBlendMode then t:SetBlendMode("ADD") end t:SetPoint("CENTER"); t:SetSize(SIZE * 2.05, SIZE * 2.05); t:SetVertexColor(.82, .45, 1); b.am5lit = t
+      if t.CreateAnimationGroup then pcall(function() local g2 = t:CreateAnimationGroup(); g2:SetLooping("BOUNCE"); local an = g2:CreateAnimation("Alpha"); an:SetFromAlpha(.25); an:SetToAlpha(1); an:SetDuration(.7); if an.SetSmoothing then an:SetSmoothing("IN_OUT") end t.g = g2 end) end
+    end
+    local t = b.am5lit; if not t or t.up == (on2 or false) then return end
+    t.up = on2 or false; t:SetShown(t.up); if t.g then if t.up then t.g:Play() else t.g:Stop() end end
   end
   function T.DemonState()
     lastFam = famNow()
+    do      -- the single icon, or in the other layouts the demon that suits you best
+      local lit = get("demonGlow") ~= false and T.NoDemon(); local one = dbtn.M and dbtn.M:IsShown() and "M" or nil
+      if lit and not one then for key, b in pairs(dbtn) do if key ~= "M" and b.d and b:IsShown() and (b.d.fam == pickFam or one == nil or type(one) == "number" and key < one and not (dbtn[one].d.fam == pickFam)) then one = key end end end
+      for key, b in pairs(dbtn) do light(b, lit and key == one) end
+    end
     for key, b in pairs(dbtn) do
       if b.d and key == "M" then      -- 5.0.824: the single icon: the best one now. Green border: it is out. Yellow: something else (small picture in the corner) or nothing is out
         local out = lastFam == b.d.fam; b.out = out; b.icon:SetDesaturated(false); b.icon:SetAlpha(1); b.pip:Hide()
@@ -901,6 +916,7 @@ do
     tint(g, STC[(st.shards and st.shards.state) or (shards >= 5 and "good" or shards >= 2 and "warn" or "bad")] or STC.bad)
     bar:SetScale(tonumber(get("scale")) or 1); place(); bar:Show(); readEnds(); T.Times()
   end
+  function T.TakesDemons() return ns.Modules.IsOn(MOD) and get("bar") ~= false and isWarlock() and #T.Demons() > 0 end      -- the demons are on this bar: no demon card on the dock
   function T.Takes() return ns.Modules.IsOn(MOD) and get("bar") ~= false and isWarlock() end      -- this bar is up, so the old Stones card stays away
   function T.ResetPlace() db().pos = nil; if bar and not A.InCombat() then place() end end
   local EVS = { "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_COOLDOWN", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_EQUIPMENT_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }
@@ -914,13 +930,14 @@ do
       ns.Ev.On("PLAYER_REGEN_DISABLED", MOD .. "tray", function() if tray and tray.soft and not A.InCombat() then tray.soft = nil; tray:Hide() end end)      -- opened by Mentor and not by the game's own code: it could not be closed in the fight
       ns.Ev.On("BAG_UPDATE_COOLDOWN", MOD .. "cd", function() ns.Ev.Coalesce(MOD .. "cd", .2, T.Times) end)      -- also in a fight: only texts and the sweep
       ns.Ev.OnUnit("UNIT_PET", "player", MOD .. "pet", function() T.DemonState(); T.Times(); ns.Sched.After(.5, T.DemonState); if get("demonRow") == "single" then go() end end)
+      for _, e in ipairs({ "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do ns.Ev.On(e, MOD .. "glow", function() T.DemonState(); ns.Sched.After(1, T.DemonState) end) end
       ns.Ev.On("PLAYER_REGEN_ENABLED", MOD .. "mix", function() ns.Sched.After(2, function() if on and T.Record() then T.Paint() end end) end)      -- the meter shows its numbers a moment after the fight
       ns.Ev.On("UNIT_AURA", MOD, function(_, unit) if A.InCombat() then return end if unit == "player" or tostring(unit):find("^party") or tostring(unit):find("^raid") then ns.Ev.Coalesce(MOD .. "aura", 2, T.Paint) end end)      -- a soulstone going on or off someone
       go()
     elseif not want and on then
       on = false
       for _, e in ipairs(EVS) do ns.Ev.Off(e, MOD) end
-      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix"); ns.Ev.Off("UNIT_PET", MOD .. "pet"); ns.Ev.Off("BAG_UPDATE_COOLDOWN", MOD .. "cd"); ns.Ev.Off("PLAYER_REGEN_DISABLED", MOD .. "tray")
+      ns.Ev.Off("UNIT_AURA", MOD); ns.Ev.Off("PLAYER_REGEN_ENABLED", MOD .. "mix"); ns.Ev.Off("UNIT_PET", MOD .. "pet"); for _, e in ipairs({ "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do ns.Ev.Off(e, MOD .. "glow") end ns.Ev.Off("BAG_UPDATE_COOLDOWN", MOD .. "cd"); ns.Ev.Off("PLAYER_REGEN_DISABLED", MOD .. "tray")
       if bar and not A.InCombat() then bar:Hide() end
     elseif want then go() end
   end
@@ -928,7 +945,7 @@ do
     local d = db(); if not d.single824 then d.single824 = true; if get("demonRow") ~= "single" then S.Set(MOD, "demonRow", "single") end end      -- once: everybody starts on the single icon; a layout picked after that stays
     T.Apply()
   end
-  do local base = T.Apply; T.Apply = function() base(); if ns.Checks and ns.Checks.StonesCard then ns.Sched.After(.5, function() pcall(ns.Checks.StonesCard) end) end end end      -- the old card leaves (or comes back) with this bar
+  do local base = T.Apply; T.Apply = function() base(); if ns.Checks and ns.Checks.StonesCard then ns.Sched.After(.5, function() pcall(ns.Checks.StonesCard) end) end if ns.PetWatch and ns.PetWatch.Refresh then ns.Sched.After(.6, function() pcall(ns.PetWatch.Refresh, true) end) end end end      -- the old card leaves (or comes back) with this bar
   function T.Report()
     local L = { "=== Stones report ===", ("warlock %s, feature on %s, bar setting %s, in combat %s, soul shards %d, last weapon stone %s"):format(tostring(isWarlock()), tostring(ns.Modules.IsOn(MOD)), tostring(get("bar")), tostring(A.InCombat()), A.ItemCount(SHARD), tostring(db().last)) }
     local have = scan()
@@ -939,6 +956,7 @@ do
     end
     do local t = {}; for _, e in ipairs(T.Demons()) do local b = dbtn[e.i]; t[#t + 1] = e.d.fam .. " (" .. (b and tostring(b:GetAttribute("macrotext2")):gsub("\n", " / ") or "no button yet") .. ")" end
       L[#L + 1] = ("demons: %s | out now: %s | pick: %s"):format(#t > 0 and table.concat(t, ", ") or "none known or off", tostring(famNow()), tostring(pickFam))
+      L[#L + 1] = ("glow: setting %s, no demon out %s, lit now %s"):format(tostring(get("demonGlow") ~= false), tostring(T.NoDemon()), (function() for k, b in pairs(dbtn) do if b.am5lit and b.am5lit.up then return tostring(b.d.fam) end end return "no" end)())
       if dbtn.M then L[#L + 1] = ("single icon: %s | %d more in its tray | opens in a fight: %s | layout %s"):format(dbtn.M.d.fam, tray and tray.n or 0, dbtn.M.SetFrameRef and "yes" or "no, only out of combat", tostring(get("demonRow"))) end end
     do local R = T.Better(have); local mix, id = mine(); local m = mix[id]
       L[#L + 1] = ("better weapon stone: %s | %s | estimate Firestone %s, Spellstone %s | read: fire %s%% %s, shadow %s%% %s | tally: %s"):format(tostring(R.best), R.why, R.a and ("%.2f%%"):format(R.a) or "?", R.b and ("%.2f%%"):format(R.b) or "?", tostring(R.fp), tostring(R.fd), tostring(R.sp), tostring(R.sd), m and ("fire %d shadow %d casts %d fights %d"):format(m.f, m.s, m.c, m.n) or "no fight read yet") end
@@ -969,6 +987,7 @@ do
     { key = "times", default = true, kind = "check", label = "Timers", tip = "Time left: the soulstone on you or a friend, and the stone on your weapon. On the demon icon, in purple: when Fel Domination is ready again.", tab = "Bar", preview = true },
     { key = "demons", default = true, kind = "check", label = "Demons", tip = "Your demons on the bar: the best one for your group and dungeon, or one icon for each (see Layout). Click: summon it. Right-click: with Fel Domination when you know it. Works in a fight.", tab = "Demons", preview = true },
     { key = "demonPick", default = true, kind = "check", label = "Pick", tip = "The single icon shows the demon that suits your group and dungeon best. In the other layouts: a green dot on the demon that suits your group and dungeon best, with the reason in its tooltip.", tab = "Demons" },
+    { key = "demonGlow", default = true, kind = "check", label = "Glow", tip = "The demon icon glows while you have no demon out. Not while you are dead, mounted or on a flight.", tab = "Demons" },
     { key = "demonRow", default = "single", kind = "choice", label = "Layout", choices = { { "single", "Single" }, { "two", "Under" }, { "stack", "Stack" }, { "one", "Same row" } }, tip = "Single: one icon with the best demon for your group and dungeon; point at it and the others open. Under: the demons in a row of their own under the stones. Stack: one on top of the other. Same row: after the stones, which makes a long bar.", tab = "Demons", preview = true },
     { key = "tank", default = "auto", kind = "choice", label = "Tank", choices = { { "auto", "Auto" }, { "yes", "Yes" }, { "no", "No" } }, tip = "Is there a tank in your group? Auto: the one marked as tank, a druid in bear form, else a Warrior, Paladin or Druid who is not the healer. Set it yourself when Mentor gets it wrong.", tab = "Demons" },
     { key = "d_imp", default = true, kind = "check", label = "Imp", tip = "Show the Imp.", tab = "Demons", preview = true },

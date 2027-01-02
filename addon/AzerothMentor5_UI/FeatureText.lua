@@ -116,6 +116,7 @@ do
   local N = {}
   ns.News = N
   N.LIST = {
+    { "stones", 854, { "demonGlow" }, "Warlock: the demon icon on the Stones bar glows when you have no demon out. The pet card is off the dock" },
     { "mapicons", 853, { "fm_done", "fm_k_trainer", "fm_k_inn", "fm_k_repair" }, "Flight map: a filter button in its corner. Your finished quests and goals now show there and on the main map" },
     { "mapicons", 851, { "fm_on", "fm_list", "fm_pins" }, "Flight map: your turn-ins, goals and new quests on the flight master's map, and a list of where to fly" },
     { "nameplates", 850, { "ps_nfont", "ps_ncolor", "ps_pets", "ps_hfont", "ps_cfont", "ps_debwho", "ps_focus", "ps_thr", "ps_power", "ps_far" }, "Nameplates: a search over every setting, and many more of them: fonts, sizes and colors of every text, pets, totems, single creatures, mana, threat, focus" },
@@ -323,4 +324,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.853"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.854"      -- the version of these files (Core/Lazy.lua: Disk)
