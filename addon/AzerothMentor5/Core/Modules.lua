@@ -324,7 +324,7 @@ mod("manacoach", "Mana coach", "tools", { status = "on", group = "helpers", icon
 mod("druid", "Druid", "combat", { status = "on", group = "helpers", icon = "Interface\\Icons\\Ability_Druid_CatForm", api = "Druid", onLogin = true, detect = { "DruidSuite", "CompactDruidBar" },
   relevant = function() local _, c = ns.Api.Safe(_G.UnitClass, "player"); return c == "DRUID" end,
   actions = { { "Show a sample", function() ns.Druid.Sample() end }, { "Reset place", function() ns.Druid.ResetPlace() end }, { "Druid check", function() ns.TestWin.Copy(ns.Druid.Report()) end } }, preview = function() ns.Druid.Preview() end })
-mod("reagents", "Reagents", "tools", { status = "on", group = "helpers", icon = "Interface\\Icons\\INV_Misc_Gem_Amethyst_02", api = "Reagents", onLogin = function() local S = ns.Settings; return S and S.Get("reagents", "card") ~= false end,
+mod("reagents", "Reagents", "tools", { status = "on", group = "helpers", icon = "Interface\\Icons\\INV_Jewelry_Talisman_06", api = "Reagents", onLogin = function() local S = ns.Settings; return S and S.Get("reagents", "card") ~= false end,
   actions = { { "Show a sample", function() ns.Reagents.Sample() end }, { "Reagents check", function() ns.TestWin.Copy(ns.Reagents.Report()) end } }, preview = function() ns.Reagents.Preview() end })
 mod("eatbar", "Eat bar", "tools", { status = "on", group = "helpers", icon = "Interface\\Icons\\INV_Misc_Food_15", api = "EatBar", onLogin = function() local S = ns.Settings; return S and (S.Get("eatbar", "card") ~= false or S.Get("eatbar", "bar") ~= false) end,
   actions = { { "Show a sample", function() ns.EatBar.Sample() end }, { "Eat bar check", function() ns.TestWin.Copy(ns.EatBar.Report()) end } }, preview = function() ns.EatBar.Preview() end })

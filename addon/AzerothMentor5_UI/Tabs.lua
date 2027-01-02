@@ -252,6 +252,7 @@ local function track(b, on)
 end
 -- one row card: icon, name, and at the right a value, - and +, a cogwheel (its settings) and a switch: whichever it was given
 -- o = { t, s, icon, glyph, area, c, v, vc, step, cog, tog, onTog, click, tip, dim, new, h }
+function S.ItemPic(t, tex, gray) t:SetTexture(tex); if gray then t:SetTexCoord(0, 1, 0, 1) else t:SetTexCoord(.07, .93, .07, .93) end t:SetVertexColor(1, 1, 1, gray and .6 or 1) end
 function U.Row(p, o, x, y, w)
   local b = take(p, "row", function()
     local b = CreateFrame("Button", nil, p); b.edge = RT(b, "BACKGROUND", -2, "tile"); b.edge:SetAllPoints(); b.bg = RT(b, "BACKGROUND", -1, "tile"); b.bg:SetPoint("TOPLEFT", 1, -1); b.bg:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -279,7 +280,15 @@ function U.Row(p, o, x, y, w)
     local cs = math.min(26, h - 8); b.chip:SetSize(cs, cs); b.chip:ClearAllPoints(); b.chip:SetPoint("LEFT", 7, 0); local pr, pg, pb = C("panel"); b.chip:SetColorTexture(mix(pr, pg, pb, r, g, bl, .2)); b.chip:Show()
     b.ico:SetSize(cs - 10, cs - 10); b.ico:ClearAllPoints(); b.ico:SetPoint("CENTER", b.chip); S.SetIcon(b.ico, o.icon, o.glyph, r, g, bl); b.ico:Show(); left = 7 + cs + 9
   else b.chip:Hide(); b.ico:Hide() end
+  if o.pic then      -- 5.0.846: the item itself, in its quality colour, whatever the icon style is
+    local cs = math.max(20, h - 10); local q = o.tc or { r, g, bl }; b.chip:SetSize(cs, cs); b.chip:ClearAllPoints(); b.chip:SetPoint("LEFT", 5, 0); b.chip:SetColorTexture(q[1], q[2], q[3], o.dimPic and .35 or .95); b.chip:Show()
+    b.ico:SetSize(cs - 3, cs - 3); b.ico:ClearAllPoints(); b.ico:SetPoint("CENTER", b.chip); S.ItemPic(b.ico, o.pic, o.dimPic); b.ico:Show(); b.glow:Hide(); left = 5 + cs + 8
+  end
   local right = 8
+  if o.pic2 then      -- a second item at the right end: what would replace it
+    if not b.p2 then b.p2q = RT(b, "ARTWORK", nil, "chip"); b.p2 = b:CreateTexture(nil, "OVERLAY") end
+    local cs = math.max(18, h - 14); local q = o.q2 or { 1, 1, 1 }; b.p2q:SetSize(cs, cs); b.p2q:ClearAllPoints(); b.p2q:SetPoint("RIGHT", -7, 0); b.p2q:SetColorTexture(q[1], q[2], q[3], .95); b.p2:SetSize(cs - 3, cs - 3); b.p2:ClearAllPoints(); b.p2:SetPoint("CENTER", b.p2q); S.ItemPic(b.p2, o.pic2); b.p2q:Show(); b.p2:Show(); right = cs + 14
+  elseif b.p2 then b.p2q:Hide(); b.p2:Hide() end
   if o.tog ~= nil then b.sw:ClearAllPoints(); b.sw:SetPoint("RIGHT", -4, 0); track(b.sw, o.tog); b.sw:SetScript("OnClick", function() o.onTog(not o.tog) end); tipOn(b.sw, (o.name or o.t) .. (o.tog and ": On" or ": Off"), o.togTip or ("Click to switch it " .. (o.tog and "off." or "on."))); b.sw:Show(); right = 48 else b.sw:Hide() end
   if o.cog then b.cog:ClearAllPoints(); b.cog:SetPoint("RIGHT", -right + 2, 0); local dr, dg, db = C("dim"); S.SetIcon(b.cog.i, nil, "sun", dr, dg, db); b.cog:SetScript("OnClick", o.cog); tipOn(b.cog, "Settings", "Opens the settings of " .. (o.name or o.t) .. "."); b.cog:Show(); right = right + 24 else b.cog:Hide() end
   if o.pin then b.pin:ClearAllPoints(); b.pin:SetPoint("RIGHT", -right + 2, 0); local ar, ag, ab = C("accent"); S.SetIcon(b.pin.i, nil, "pinned", ar, ag, ab); b.pin:SetScript("OnClick", o.pin); tipOn(b.pin, "Unpin", "Takes " .. (o.name or o.t) .. " off this page."); b.pin:Show(); right = right + 24 else b.pin:Hide() end
@@ -291,7 +300,7 @@ function U.Row(p, o, x, y, w)
   else b.v:Hide() end
   local room = w - left - right - 2
   b.t:ClearAllPoints(); b.s:ClearAllPoints(); local two = o.s and h >= 34
-  b.t:SetPoint("LEFT", left, two and 7 or 0); b.t:SetWidth(0); txt(b.t, o.t); b.t:SetTextColor(C(o.dim and "dim" or "text"))
+  b.t:SetPoint("LEFT", left, two and 7 or 0); b.t:SetWidth(0); txt(b.t, o.t); if o.tc then local m = o.tc[2] < .6 and .3 or 0; b.t:SetTextColor(ink(o.tc[1] + (1 - o.tc[1]) * m, o.tc[2] + (1 - o.tc[2]) * m, o.tc[3] + (1 - o.tc[3]) * m)) else b.t:SetTextColor(C(o.dim and "dim" or "text")) end
   if ns.FitText and (tonumber(b.t:GetStringWidth()) or 0) > room then ns.FitText(b.t, room) end; b.t:SetWidth(math.max(10, room))
   b.s:SetShown(two and true or false); if two then b.s:SetPoint("LEFT", left, -8); txt(b.s, o.s, room); local a = o.dim and .55 or 1; b.s:SetTextColor(r, g, bl); b.s:SetAlpha(a) end
   if S.NewTag then b.chip2 = b.chip; S.NewTag(b, o.new and true or false) end
@@ -537,6 +546,14 @@ function S.SubGo(area, key) cfg().sub = cfg().sub or {}; cfg().sub[area] = key; 
 local INV = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 },
   INVTYPE_WEAPON = { 16, 17 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
 local SLOTS = { { 1, "Head" }, { 5, "Chest" }, { 7, "Legs" }, { 16, "Weapon" }, { 10, "Hands" }, { 8, "Feet" }, { 3, "Shoulders" }, { 15, "Cloak" }, { 9, "Wrists" }, { 6, "Waist" }, { 17, "Off hand" }, { 18, "Ranged" }, { 2, "Neck" }, { 11, "Ring" }, { 12, "Ring 2" }, { 13, "Trinket" }, { 14, "Trinket 2" } }
+local BARE = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs", [8] = "Feet", [9] = "Wrists", [10] = "Hands", [11] = "Finger", [12] = "Finger", [13] = "Trinket", [14] = "Trinket", [15] = "Chest", [16] = "MainHand", [17] = "SecondaryHand", [18] = "Ranged" }
+local function itemOf(link) -- name, quality colour, item level, picture
+  if type(link) ~= "string" then return nil end
+  local nm, _, q, lv = nil, nil, nil, nil; if ns.Api.Old.GetItemInfo then nm, _, q, lv = A.Safe(ns.Api.Old.GetItemInfo, link) end
+  local hex = link:match("|cff(%x%x%x%x%x%x)"); local c = q and _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q]
+  c = c and { c.r, c.g, c.b } or hex and { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255 } or nil
+  return nm or link:match("%[(.-)%]"), c, tonumber(lv), select(5, A.ItemFast(link))
+end
 local function slotRows()
   local up, GR = {}, ns.Modules.IsOn("gear") and ns.Modules.Load("gear") and ns.Gear
   if GR and GR.Upgrades then
@@ -548,7 +565,9 @@ local function slotRows()
     local link = G("GetInventoryItemLink", "player", s[1]); link = type(link) == "string" and link or nil; local u = up[s[1]]; local kind = u and "Upgrade" or link and "Keep" or "Empty"
     if not (s[1] == 17 and two and not link and not u) then
       local r, g, b = C(kind == "Upgrade" and "warn" or kind == "Keep" and "good" or "bad"); local tex = link and G("GetInventoryItemTexture", "player", s[1])
-      out[#out + 1] = { t = s[2], v = kind, vc = { r, g, b }, c = { r, g, b }, icon = S.IconStyle() == "game" and tex or nil, glyph = (s[1] == 16 or s[1] == 17 or s[1] == 18) and "combat" or (s[1] == 2 or s[1] > 10 and s[1] < 15) and "target" or "shield", link = link, up = u,
+      local nm, qc, lv, ptx = itemOf(link); local unm, uqc, _, utx = itemOf(u and u.link); local sub = s[2] .. (lv and lv > 1 and "  " .. lv or "")
+      if unm then local k = uqc or { 1, 1, 1 }; if k[2] < .6 then k = { k[1] + (1 - k[1]) * .3, k[2] + (1 - k[2]) * .3, k[3] + (1 - k[3]) * .3 } end sub = s[2] .. "  >  " .. ("|cff%02x%02x%02x%s|r"):format(math.floor(k[1] * 255), math.floor(k[2] * 255), math.floor(k[3] * 255), unm) end
+      out[#out + 1] = { t = nm or "Empty", s = sub, tc = qc, pic = tex or ptx or "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (BARE[s[1]] or "Chest"), dimPic = not link, pic2 = utx, q2 = uqc, name = s[2], v = not utx and (link and kind or u and kind) or nil, vc = { r, g, b }, c = { r, g, b }, icon = S.IconStyle() == "game" and tex or nil, glyph = (s[1] == 16 or s[1] == 17 or s[1] == 18) and "combat" or (s[1] == 2 or s[1] > 10 and s[1] < 15) and "target" or "shield", link = link, up = u,
         click = function() if u and ns.Modules.Get("gear") then local act = S.OpenAction("gear") or (ns.Modules.Get("gear").actions or {})[1]; if act then pcall(act[2]); return end end S.OpenModule("gearfind") end }
     end
   end
@@ -607,7 +626,7 @@ function S.PageArea(f, a, w, h)
   end
   if a.key == "gear" and sel[1] == "up" then
     local rows = slotRows(); y = U.Sec(p, "Slots", 0, y, w); local n = 0; for _, o in ipairs(rows) do if o.up then n = n + 1 end end
-    y = U.Grid(p, rows, y, w, 30, 6, w >= 760 and 3 or nil)
+    y = U.Grid(p, rows, y, w, 40, 6, w >= 760 and 3 or nil)
     for i, o in ipairs(rows) do local b = p.pool.row[p.used.row - #rows + i]; b.link, b.upc = o.link, o.up; if not b.slotTip then b.slotTip = true; b:HookScript("OnEnter", function(s) if not (GameTooltip and (s.link or s.upc)) or s.tt then return end S.TipAt(s); pcall(GameTooltip.SetHyperlink, GameTooltip, s.upc and s.upc.link or s.link); if s.upc then GameTooltip:AddLine("In your bags. Click for the list.", .4, 1, .4) end GameTooltip:Show() end) end end
   end
   if a.key == "me" and sel[1] ~= "char" and #sel.keys > 0 then y = S.MeMore(p, sel, y, w) end

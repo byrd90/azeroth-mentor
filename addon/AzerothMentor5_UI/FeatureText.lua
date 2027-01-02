@@ -65,7 +65,7 @@ ns.FeatureText = {
   toasts = { "Quest progress and warnings on a card in the tooltip style", "The game text is hidden while it is on", "Seconds and size are yours to set" },
   mailmove = { "A window beside the mailbox: what you usually send the person in the To box", "Learns from the letters you send; Attach usual puts them on the letter", "Nothing is sent until you press Send" },
   eatbar = { "A bar of its own while you eat or drink, like a cast bar: time on top with a line where Well Fed arrives, health or mana below with what this will still give you", "While you eat or drink: the time left on the food or drink", "Your health or mana now, and the percent you reach when it ends", "How much is still missing, and when you will be full" },
-  reagents = { "A card when the reagent your class spends is low or gone", "Soul shards, ankhs, Symbols of Kings, Sacred Candles, Flash Powder", "Only for the classes that use one" },
+  reagents = { "A card when the reagent your class spends is low or gone", "Ankhs, Symbols of Kings, Sacred Candles, Flash Powder", "Only for the classes that use one" },
   manacoach = { "A card when your mana is low: your best drink with a Use button", "Warns when you are out of drinks or running low", "In a fight shows the mana potion you carry when mana is nearly gone" },
   gatherturn = { "Who takes the next herb or ore in your group", "Shows who gathered last and whose turn is next, from the loot chat", "Counts Mentor users with the profession and anyone you saw gather it" },
   smartalerts = { "A card for something worth doing right where you arrived", "Have it: tells the Flight path card you already hold a path", "Flight path of a city or zone you have not picked up yet, with an arrow to the flight master", "Learns which paths you hold from the flight map" },
@@ -317,4 +317,4 @@ do
   end
   function N.Reset() local D = db(); if D then D.newSeen = {}; fresh = {} end end
 end
-AzerothMentor5NS.disk = "5.0.845"      -- the version of these files (Core/Lazy.lua: Disk)
+AzerothMentor5NS.disk = "5.0.846"      -- the version of these files (Core/Lazy.lua: Disk)

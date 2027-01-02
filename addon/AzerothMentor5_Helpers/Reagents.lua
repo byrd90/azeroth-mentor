@@ -1,4 +1,5 @@
--- Reagents coach: a card when a reagent your class spends is running low or gone (Warlock soul shards, Shaman ankhs, Paladin and Priest raid-buff reagents, Rogue flash powder).
+-- Reagents coach: a card when a reagent your class spends is running low or gone (Shaman ankhs, Paladin and Priest raid-buff reagents, Rogue flash powder).
+-- 5.0.846: no Warlock card any more (Drew): the Stones bar carries the shard count.
 -- Only for the classes that use one, and (where it is optional) only if you know the spell that uses it. Runs on bag changes only, coalesced; nothing runs while it is off or your class has none.
 local ns = AzerothMentor5NS
 local R = {}
@@ -7,7 +8,6 @@ local S, A = ns.Settings, ns.Api
 local function get(k) return S.Get("reagents", k) end
 -- class -> { item id, name, spell that needs it (nil = always), warn below }
 local TABLE = {
-  WARLOCK = { id = 6265, name = "Soul Shard", short = "Shards", icon = "Interface\\Icons\\INV_Misc_Gem_Amethyst_02", warn = 3 },
   SHAMAN = { id = 17030, name = "Ankh", short = "Ankhs", spell = "Reincarnation", icon = "Interface\\Icons\\INV_Jewelry_Talisman_06", warn = 2 },
   PALADIN = { id = 21177, name = "Symbol of Kings", short = "Symbols", spell = "Greater Blessing of Kings", icon = "Interface\\Icons\\INV_Misc_Rune_13", warn = 10 },
   PRIEST = { id = 17029, name = "Sacred Candle", short = "Candles", spell = "Prayer of Fortitude", icon = "Interface\\Icons\\INV_Misc_Candle_03", warn = 10 },
@@ -50,8 +50,8 @@ function R.Apply()
 end
 function R.OnLogin() S.OnChange("reagents", "reagents", R.Apply); R.Apply() end
 function R.Sample()
-  ns.Dock.Show("reagents", { force = true, title = "Shards 2", icon = "Interface\\Icons\\INV_Misc_Gem_Amethyst_02", w = 230, fit = true, lineTypes = LT,
-    rows = { { type = "low", icon = "Interface\\Icons\\INV_Misc_Gem_Amethyst_02", text = "|cffffa040Only 2 Soul Shards left|r" } }, tip = "A sample of the card." })
+  ns.Dock.Show("reagents", { force = true, title = "Ankhs 1", icon = "Interface\\Icons\\INV_Jewelry_Talisman_06", w = 230, fit = true, lineTypes = LT,
+    rows = { { type = "low", icon = "Interface\\Icons\\INV_Jewelry_Talisman_06", text = "|cffffa040Only 1 Ankh left|r" } }, tip = "A sample of the card." })
 end
 function R.Report()
   local e = entry()
@@ -60,11 +60,11 @@ function R.Report()
 end
 function R.Preview()
   ns.Preview.Show("reagents", "Reagents preview", function(p)
-    p:Box(0, 0, 230, 42, .05, .06, .08, .9); p:Text(8, 8, "Shards 2", 1, .82, .38, 210); p:Text(8, 24, "Only 2 Soul Shards left", 1, .66, .25, 210)
+    p:Box(0, 0, 230, 42, .05, .06, .08, .9); p:Text(8, 8, "Ankhs 1", 1, .82, .38, 210); p:Text(8, 24, "Only 1 Ankh left", 1, .66, .25, 210)
   end)
 end
 S.Define("reagents", {
-  { key = "card", default = true, kind = "check", label = "Reagents card", tip = "A card when the reagent your class spends is low or gone: soul shards, ankhs, Symbols of Kings, Sacred Candles, Flash Powder. Only for those classes, and only if you know the spell that needs it.", tab = "Card", preview = true },
+  { key = "card", default = true, kind = "check", label = "Reagents card", tip = "A card when the reagent your class spends is low or gone: ankhs, Symbols of Kings, Sacred Candles, Flash Powder. Only for those classes, and only if you know the spell that needs it.", tab = "Card", preview = true },
   { key = "low", default = 0, kind = "slider", min = 0, max = 40, step = 1, label = "Low at", tip = "Show the card when you carry fewer than this. 0 uses the usual number for your reagent.", tab = "Card" },
 })
 ns.Mark("Helpers/Reagents")
