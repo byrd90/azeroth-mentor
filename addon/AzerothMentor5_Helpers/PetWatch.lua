@@ -101,12 +101,11 @@ end
 
 -- ---------- the cards ----------
 local state, careSig
-local DEMONS = { "Felguard", "Felhunter", "Succubus", "Voidwalker", "Imp" }   -- the best one you know comes first
+local DEMONS = { "Felhunter", "Succubus", "Voidwalker", "Imp" }   -- the best one you know comes first
 local SHARD = 6265
 local function known(name) return name and A.SpellName(name) ~= nil end
 -- which demon for a dungeon: what each is good for, and the pick for how you are grouped
 local WHY = {
-  Felguard = "hits hard and holds enemies (Demonology)",
   Voidwalker = "tanks for you when the group has no tank (Torment, Sacrifice shield)",
   Succubus = "Seduction crowd-controls one humanoid",
   Felhunter = "Spell Lock and Devour Magic against casters",
@@ -128,13 +127,12 @@ function W.DungeonAdvice()
   local DP = ns.DemonPick
   if DP then local pick, why, rows = DP.Advise(); if pick then return pick, why, rows end end      -- the group- and dungeon-aware pick (DemonPick.lua); the plain rules below are the fallback
   local have = {}
-  for _, n in ipairs({ "Felguard", "Voidwalker", "Succubus", "Felhunter", "Imp" }) do if n == "Imp" or known("Summon " .. n) then have[#have + 1] = n end end
+  for _, n in ipairs({ "Voidwalker", "Succubus", "Felhunter", "Imp" }) do if n == "Imp" or known("Summon " .. n) then have[#have + 1] = n end end
   local function has(n) for _, h in ipairs(have) do if h == n then return true end end return false end
   local tank, unknown = groupHasTank()
   local grouped = _G.IsInGroup and A.Yes(_G.IsInGroup)
   local pick, why
-  if has("Felguard") then pick, why = "Felguard", "the strongest pet in any dungeon"
-  elseif (not grouped or (not tank and not unknown)) and has("Voidwalker") then pick, why = "Voidwalker", grouped and "your group has no tank, so it tanks" or "you are on your own, so it tanks"
+  if (not grouped or (not tank and not unknown)) and has("Voidwalker") then pick, why = "Voidwalker", grouped and "your group has no tank, so it tanks" or "you are on your own, so it tanks"
   else pick, why = "Imp", tank and "your group has a tank, so the Stamina buff helps most" or "the group-wide Stamina buff (Blood Pact)" end
   local rows = {}
   for _, n in ipairs(have) do if n ~= pick then rows[#rows + 1] = n .. ": " .. WHY[n] .. "." end end

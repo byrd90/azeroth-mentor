@@ -99,7 +99,7 @@ function DP.Advise()
   local grouped = g.size > 1
   -- the group
   if not grouped then add("Voidwalker", 3, "you are on your own: it holds enemies off you")
-  elseif not g.tank then add("Voidwalker", 4, "no tank in the group: it holds enemies for everyone"); add("Felguard", 1, "no tank: it can hold too")
+  elseif not g.tank then add("Voidwalker", 4, "no tank in the group: it holds enemies for everyone")
   else local tn = g.tankName or "the tank"; add("Imp", 1, tn .. " is tanking, so a buff pet is safe to bring"); add("Voidwalker", -1.5, tn .. " already holds enemies") end
   if grouped and not g.healer then add("Voidwalker", 2, "no healer: Consume Shadows heals it and Sacrifice shields you") end
   if grouped and not g.priest then add("Imp", 2, "no Priest, so Blood Pact is the group's Stamina buff")

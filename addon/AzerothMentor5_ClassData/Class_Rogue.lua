@@ -166,7 +166,7 @@ do
     for _, a in ipairs(P.abilities or {}) do seen[a.name] = true end
     local function A(group, name, level, desc, when, icon, note) if not seen[name] then seen[name] = true; F.abilities[#F.abilities + 1] = { group = group, name = name, level = level, desc = desc, when = when, icon = "Interface\\Icons\\" .. icon, note = note or "New on Forever" } end end
     local function TN(name, text) if not F.talentNotes[name] then F.talentNotes[name] = text end end
-    A("Attacks", "Shank", 24, "A cheap off-hand strike that cannot miss and gives you Energy. A higher rank comes later and gives more Energy (check your trainer).", "Use it to get Energy back between your big attacks.", "Ability_Rogue_Shank")
+    A("Attacks", "Shank", 24, "A cheap off-hand strike that cannot miss and gives you Energy. A higher rank gives more Energy.", "Use it to get Energy back between your big attacks.", "Ability_Rogue_Shank")
     A("Passive", "Poised", 18, "Out of combat at full Energy, your next Energy ability costs less.", "Start fights with a strong hit.", "Ability_Rogue_Sprint")
     TN("Venom", "Passive: Shank raises your poison damage by 30% and poison chance by 20% for 6 seconds.")
     TN("Boot Knife", "Adds 2 combo points.")

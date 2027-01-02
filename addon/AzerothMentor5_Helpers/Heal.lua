@@ -720,7 +720,7 @@ do
   -- call the same one again. The clicks are fixed out of combat and work in a fight; the colours follow your pet at any time (they are only textures). Which one suits you now comes from the demon picker.
   local DEMONS = {
     { key = "d_imp", fam = "Imp", icon = I .. "Spell_Shadow_SummonImp", free = true }, { key = "d_void", fam = "Voidwalker", icon = I .. "Spell_Shadow_SummonVoidWalker" }, { key = "d_succ", fam = "Succubus", icon = I .. "Spell_Shadow_SummonSuccubus" },
-    { key = "d_inc", fam = "Incubus", icon = I .. "Spell_Shadow_SummonSuccubus" }, { key = "d_felh", fam = "Felhunter", icon = I .. "Spell_Shadow_SummonFelHunter" }, { key = "d_felg", fam = "Felguard", icon = I .. "Spell_Shadow_SummonFelGuard" },
+    { key = "d_inc", fam = "Incubus", icon = I .. "Spell_Shadow_SummonSuccubus" }, { key = "d_felh", fam = "Felhunter", icon = I .. "Spell_Shadow_SummonFelHunter" },
   }
   local dbtn = {}; dbtnT = dbtn
   local _, lastFam, pickFam, pickWhy = {}, nil, nil, nil
@@ -976,7 +976,6 @@ do
     { key = "d_succ", default = true, kind = "check", label = "Succubus", tip = "Show the Succubus.", tab = "Demons", preview = true },
     { key = "d_inc", default = true, kind = "check", label = "Incubus", tip = "Show the Incubus.", tab = "Demons", preview = true },
     { key = "d_felh", default = true, kind = "check", label = "Felhunter", tip = "Show the Felhunter.", tab = "Demons", preview = true },
-    { key = "d_felg", default = true, kind = "check", label = "Felguard", tip = "Show the Felguard.", tab = "Demons", preview = true },
     { key = "advice", default = true, kind = "check", label = "Advice", tip = "The Firestone and Spellstone tooltips say which one is better for you now, from the Fire and Shadow damage you did in your last fights and what each stone gives. A green dot marks it on the bar.", tab = "Stones" },
     { key = "label", default = false, kind = "check", label = "Names", tip = "A short name under each icon.", tab = "Bar" },
     { key = "dir", default = "row", kind = "choice", label = "Layout", choices = { { "row", "Row" }, { "col", "Column" } }, tip = "Icons side by side, or stacked.", tab = "Bar" },

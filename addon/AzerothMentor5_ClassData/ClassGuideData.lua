@@ -476,7 +476,7 @@ C.source = "Public Forever guides and databases, summarized in the AM class-data
 do local n = select(2, ...); if n and n.Mark then n.Mark("Data/ForeverClass") end end
 
 -- Plain-words descriptions of pet and demon abilities, so no one has to guess what "Phase Shift" or "Fire Shield" does.
--- Written from the Classic descriptions. Exact numbers change with rank and are on the in-game tooltip; none are quoted here.
+-- Written from the WoW Forever tooltips. Exact numbers change with rank and are on the in-game tooltip; none are quoted here.
 -- Anything not described says so (nothing is made up).
 local A = {
   -- warlock: Imp
@@ -497,6 +497,8 @@ local A = {
   -- warlock: Felhunter
   ["Devour Magic"] = "Removes one helpful magic effect from an enemy, or one harmful magic effect from a friend, and heals the felhunter. Useful against enemy buffs.",
   ["Spell Lock"] = "Interrupts an enemy spell and stops that kind of spell for a few seconds. It has a cooldown. Your best answer to enemy healers and casters.",
+  ["Tainted Blood"] = "Enemies that hit the felhunter hit weaker for a while.",
+  ["Paranoia"] = "Helps you notice hidden enemies. Mostly for PvP.",
   -- hunter pets
   ["Bite"] = "A strong melee attack that costs the pet focus. It has a short cooldown, so the pet uses it often.",
   ["Claw"] = "The pet's basic melee attack. Cheap in focus, no cooldown. Pets spam this one.",
@@ -505,14 +507,24 @@ local A = {
   ["Dash"] = "The pet runs much faster for a short time. Good for chasing or catching up. Has a cooldown.",
   ["Dive"] = "A burst of speed for flying pets. Works like Dash.",
   ["Prowl"] = "The pet hides in stealth. Its first attack from stealth hits harder. Needs the pet to stay out of enemy sight.",
-  ["Charge"] = "The pet rushes at an enemy, briefly stopping it and dealing damage. Has a cooldown.",
+  ["Charge"] = "The pet rushes at an enemy and stops it for a second. Its next attack hits harder. Has a cooldown.",
   ["Thunderstomp"] = "The pet stomps the ground and hurts all enemies close to it with nature damage.",
   ["Lightning Breath"] = "A ranged nature damage attack that costs focus. The pet can use it from a distance.",
   ["Lava Breath"] = "A ranged fire damage attack that costs focus. The pet can use it from a distance.",
   ["Scorpid Poison"] = "Poisons the enemy with nature damage over time. It can stack, so repeated stings do more.",
-  ["Shell Shield"] = "The pet pulls into its shell and takes much less damage for a short time, but it cannot attack while it does. Use it to save a pet in trouble.",
-  ["Web"] = "The pet webs the enemy so it cannot move for a few seconds. Breaks when it takes damage.",
-  ["Demoralizing Screech"] = "A screech that weakens the attacks of enemies near the pet for a time.",
+  ["Shell Shield"] = "The pet pulls into its shell: half damage taken for 12 seconds, but it attacks much slower. Use it to save a pet in trouble.",
+  ["Web"] = "The pet webs the enemy: it cannot move for a few seconds and takes nature damage.",
+  ["Savage Rend"] = "Raptor. A wound that bleeds for 18 seconds. Good on enemies that live long.",
+  ["Pinch"] = "Crab. Hurts the legs: the enemy runs at half speed for 9 seconds. Good against runners.",
+  ["Dismember"] = "Crocolisk. A bite that also lowers healing on the enemy for 6 seconds. Good against healers.",
+  ["Swipe"] = "Bear. Hits up to 3 enemies close to it. Helps the pet hold a small group.",
+  ["Tendon Rip"] = "Hyena. Damage over 9 seconds, and the enemy runs at half speed. Good against runners.",
+  ["Sonic Blast"] = "Bat. Nature damage, and the enemy casts slower for 20 seconds. Good against casters. About a minute of cooldown.",
+  ["Mine!"] = "Bird of Prey. Snatches the weapon: a little damage, and the enemy is disarmed for 3 seconds. Long cooldown.",
+  ["Dust Cloud"] = "Tallstrider. Lowers the enemy's armor for 30 seconds, so you and the pet hit harder.",
+  ["Trickster's Dance"] = "Fox. Dodges much more and attacks faster for 12 seconds. One rank, at pet level 20.",
+  ["Furious Howl"] = "Wolf. More melee attack power for the party near it, for one minute. Best with melee friends.",
+  ["Demoralizing Screech"] = "A little damage, and enemies close to the pet hit weaker for 30 seconds.",
   ["Great Stamina"] = "A passive skill. Your pet gets more Stamina, which means more health.",
   ["Natural Armor"] = "A passive skill. Your pet gets more armor, so it takes less physical damage.",
   ["Arcane Resistance"] = "A passive skill. Your pet resists more arcane magic damage.",

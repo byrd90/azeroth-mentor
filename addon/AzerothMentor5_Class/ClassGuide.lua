@@ -168,14 +168,13 @@ local function knows(id)
   return nil
 end
 -- ---------- the demons: every one, whether you have it, when it unlocks, and the situation it is best in ----------
--- level / spell ids are the summon spells from the class data; Felguard is a talent pet, so it has no fixed level.
+-- level / spell ids are the summon spells from the class data.
 local DEM = {
   { "Imp", 688, 1, "Ranged fire damage, and its Blood Pact gives your whole party extra Stamina.", "Groups with a tank: it stays safe with Phase Shift. ForeverDB keeps it out in raids. Demonic Sacrifice: +15% Shadow damage for you.", "Starter demon: you have it from the start." },
   { "Voidwalker", 697, 10, "A sturdy tank. Torment holds enemies, Consume Shadows heals it.", "Questing alone, several enemies, or a group with no tank. Demons got 25% more base health in Forever, and with the Soul Link talent (from level 30) it takes 30% of your damage. The safe default while leveling. Demonic Sacrifice: 2% of your mana every 4 seconds.", "Warlock class quest at level 10." },
   { "Succubus", 712, 20, "Fast melee damage, and Seduction takes one humanoid out of the fight.", "Dungeons, fast single kills, or crowd control. Master Demonologist adds up to 10% Shadow damage while it is out. With Demonic Pact (from level 40): sacrifice the Imp first, then summon this one and keep both bonuses. Do not pull several enemies with it. Demonic Sacrifice: +15% Fire damage.", "Warlock class quest at level 20." },
   { "Incubus", 713, 20, "Fast melee damage, and Seduction takes one humanoid out of the fight. Your spellbook shows Summon Incubus next to Summon Succubus.", "The same as the Succubus: dungeons, fast single kills, crowd control, and the same talents.", "Warlock class quest at level 20 (a second pick next to the Succubus)." },
   { "Felhunter", 691, 30, "Devour Magic removes enemy buffs, Spell Lock silences casters.", "Casters and PvP, and enemies that buff themselves. Weak at tanking. Demonic Sacrifice: 3% of your health every 4 seconds.", "Warlock class quest at level 30." },
-  { "Felguard", 30146, nil, "A strong melee demon: it hits hard and can take hits.", "Use when you want one pet that does both: soloing hard elites, and groups without a tank. Needs the Demonology talent.", "Learned from the deep Demonology talent. Whether Forever has it is not checked." },
 }
 local function spellIcon(id)
   local t = _G.C_Spell and _G.C_Spell.GetSpellTexture and A.Safe(_G.C_Spell.GetSpellTexture, id)
@@ -197,7 +196,7 @@ function G.DemonRows()
   end
   local pick
   if grouped then pick = have.Imp and not have.Voidwalker and "Imp" or (have.Voidwalker and "Voidwalker (no tank) or Imp (with a tank)") or "Imp"
-  else pick = have.Felguard and "Felguard" or have.Voidwalker and "Voidwalker" or "Imp" end
+  else pick = have.Voidwalker and "Voidwalker" or "Imp" end
   return rows, pick, grouped
 end
 local function demonText()

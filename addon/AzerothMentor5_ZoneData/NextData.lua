@@ -93,54 +93,73 @@ Core.DUNGEONS = {
   { name = "Shaper's Terrace", levels = "58-60" },
   { name = "Upper Blackrock Spire", levels = "59-60" },
 }
+-- 5.0.838: the class quests of WoW Forever (public lists, January 2027)
 Core.CLASS_QUESTS = {
   WARLOCK = {
-    { level = 10, name = "Voidwalker", icon = "Spell_Shadow_SummonVoidWalker", text = "Your trainer sends you to the demon teacher in your capital. The quest ends with 'The Binding': beat a Voidwalker and it's yours.", spots = { A = { 1453, "Gakin the Darkbinder" }, Scourge = { 1458, "Carendin Halgar" }, H = { 1454, "Gan'rul Bloodeye" } } },
-    { level = 20, name = "Succubus", icon = "Spell_Shadow_SummonSuccubus", text = "'Devourer of Souls' starts at the same demon teacher. It sends you on a trip - bring a friend for the hard parts.", spots = { A = { 1453, "Gakin the Darkbinder" }, Scourge = { 1458, "Carendin Halgar" }, H = { 1454, "Gan'rul Bloodeye" } } },
-    { level = 30, name = "Felhunter", icon = "Spell_Shadow_SummonFelHunter", text = "'Seeking Strahad': go to Strahad Farsan in Ratchet (The Barrens). Both factions use him.", spots = { All = { 1413, "Strahad Farsan" } } },
-    { level = 40, name = "Felsteed (your horse)", icon = "Spell_Nature_Swiftness", text = "Strahad Farsan in Ratchet gives the Felsteed quest. It's your own class mount.", spots = { All = { 1413, "Strahad Farsan" } } },
-    { level = 50, name = "Infernal (Inferno)", icon = "Spell_Shadow_SummonInfernal", text = "Class quest in Felwood: Kroshius' Infernal Core gives the Grimoire of Inferno (use it from level 50). Inferno needs an Infernal Stone. The Infernal obeys you for 5 minutes, then must be enslaved again." },
-    { level = 60, name = "Dreadsteed and Doomguard", icon = "Ability_Mount_Dreadsteed", text = "Dreadsteed: Mor'zul Bloodbringer in Burning Steppes starts a long group quest (Scholomance and Dire Maul). Doomguard: the group quest Suppression gives the Grimoire of Doom (Ritual of Doom, level 60, needs a Demonic Figurine and 4 helpers).", spots = { All = { 1428, "Mor'zul Bloodbringer" } } },
+    { level = 1, name = "Imp", icon = "Spell_Shadow_SummonImp", text = "A short quest in your starting zone gives your first demon." },
+    { level = 10, name = "Voidwalker", icon = "Spell_Shadow_SummonVoidWalker", text = "Gakin the Darkbinder (Stormwind), Gan'rul Bloodeye (Orgrimmar) or Carendin Halgar (Undercity). It ends with The Binding: beat a Voidwalker and it is yours.", spots = { A = { 1453, "Gakin the Darkbinder" }, Scourge = { 1458, "Carendin Halgar" }, H = { 1454, "Gan'rul Bloodeye" } } },
+    { level = 20, name = "Succubus and Incubus", icon = "Spell_Shadow_SummonSuccubus", text = "Devourer of Souls, from the same demon teacher. You learn both demons. Bring a friend for the hard parts.", spots = { A = { 1453, "Gakin the Darkbinder" }, Scourge = { 1458, "Carendin Halgar" }, H = { 1454, "Gan'rul Bloodeye" } } },
+    { level = 20, name = "Orb of Soran'ruk", icon = "INV_Misc_Orb_04", text = "Doan Karhan, near Camp Taurajo in the Barrens. Fragments from Blackfathom Deeps and Shadowfang Keep give an off-hand orb or a staff." },
+    { level = 30, name = "Felhunter", icon = "Spell_Shadow_SummonFelHunter", text = "Seeking Strahad: go to Strahad Farsan in Ratchet (The Barrens). Both sides use him.", spots = { All = { 1413, "Strahad Farsan" } } },
+    { level = 40, name = "Felsteed (your horse)", icon = "Spell_Nature_Swiftness", text = "The Warlock trainer in your capital starts it. It is your own class mount.", trainer = true },
+    { level = 50, name = "Infernal", icon = "Spell_Shadow_SummonInfernal", text = "What Niby Commands, from Niby the Almighty in Felwood, gives the Grimoire of Inferno. The Infernal obeys you for 5 minutes, then you need Subjugate Demon to keep it." },
+    { level = 60, name = "Doomguard", icon = "Spell_Shadow_AntiMagicShell", text = "The Prison's Bindings, from Daio the Decrepit in the Blasted Lands, teaches Ritual of Doom. It needs a group." },
+    { level = 60, name = "Dreadsteed", icon = "Ability_Mount_Dreadsteed", text = "Mor'zul Bloodbringer in Burning Steppes starts a long group chain that ends in Dire Maul.", spots = { All = { 1428, "Mor'zul Bloodbringer" } } },
   },
   PRIEST = {
-    { level = 4, name = "Garments (robe test)", icon = "INV_Chest_Cloth_09", text = "Your starting-town Priest gives you a robe test: heal a hurt guard and give him Fortitude." },
-    { level = 10, name = "Your race's first Priest spell", icon = "Spell_Holy_HolyBolt", text = "Visit any Priest trainer. They send you to your race's high priest in a capital to learn a special spell.", trainer = true },
-    { level = 20, name = "Your race's second Priest spell", icon = "Spell_Holy_HolyBolt", text = "Same as level 10: a trainer sends you to your high priest.", trainer = true },
-    { level = 52, name = "Cenarion Aid", icon = "INV_Misc_Gem_Pearl_04", text = "A Priest trainer in a capital starts it. It ends in Sunken Temple (Blood of Morphaz). Take the Blessed Prayer Beads." , trainer = true },
+    { level = 4, name = "Garments (a robe)", icon = "INV_Chest_Cloth_09", text = "Your starting-town Priest: heal a hurt guard and give him Fortitude. You get a robe." },
+    { level = 10, name = "Your race's first spell", icon = "Spell_Holy_HolyBolt", text = "Human: Divine Grace. Dwarf: Desperate Prayer. Gnome: Confounding Flash. Night Elf: Starshards. Troll: Hex of Weakness. Undead: Touch of Weakness. Any Priest trainer sends you to the teacher in your capital.", trainer = true },
+    { level = 20, name = "Your race's second spell", icon = "Spell_Holy_HolyBolt", text = "Human: Feedback. Dwarf: Chastise. Gnome: Contingency Plan. Night Elf: Elune's Grace. Troll: Shadowguard. Undead: Dark Sacrifice. Same teacher as level 10. Every Priest also trains Fear Ward and Devouring Plague now.", trainer = true },
+    { level = 50, name = "Cenarion Aid", icon = "INV_Misc_Gem_Pearl_04", text = "A Priest trainer in a capital starts it. It ends in Sunken Temple (Blood of Morphaz).", trainer = true },
     { level = 60, name = "Benediction (staff)", icon = "INV_Staff_30", text = "A big raid quest: you need the Eye of Divinity first, then Eris Havenfire in Eastern Plaguelands." },
   },
+  WARRIOR = {
+    { level = 10, name = "Defensive Stance", icon = "Ability_Warrior_DefensiveStance", text = "A short chain for your race, from your trainer. You learn Defensive Stance, Taunt and Sunder Armor.", trainer = true },
+    { level = 20, name = "Fire Hardened Mail", icon = "INV_Chest_Chain_07", text = "Yorus Barleybrew in Lakeshire. A shield first, then a mail chest. You need a Vial of Phlogiston from Razorfen Kraul.", side = "Alliance" },
+    { level = 20, name = "Brutal Armor", icon = "INV_Chest_Chain_07", text = "Ruga Ragetotem in Camp Taurajo. A shield first, then a mail chest. You need a Vial of Phlogiston from Razorfen Kraul.", side = "Horde" },
+    { level = 30, name = "Berserker Stance", icon = "Ability_Racial_Avatar", text = "The Affray, from Klannoc Macleod on Fray Island (off the Barrens coast): an arena fight. It opens Berserker Stance and Intercept.", trainer = true },
+    { level = 30, name = "Whirlwind weapon", icon = "INV_Axe_09", text = "The Windwatcher, from Klannoc Macleod, then Bath'rah in the Alterac Mountains. The last fight is a level 40 elite: bring friends." },
+  },
+  ROGUE = {
+    { level = 10, name = "Blade of Cunning", icon = "INV_Weapon_ShortBlade_05", text = "Your trainer in the first town sends you on a stealth quest. You get a dagger.", trainer = true },
+    { level = 20, name = "Poisons", icon = "Ability_Poisons", text = "Mathias and the Defias, from Master Mathias Shaw in Stormwind. You need Pick Pocket and Lockpicking 75.", side = "Alliance" },
+    { level = 20, name = "Poisons", icon = "Ability_Poisons", text = "The Shattered Salute, from Shenthul in the Cleft of Shadow, Orgrimmar. You need Pick Pocket and Lockpicking 75.", side = "Horde" },
+  },
+  PALADIN = {
+    { level = 12, name = "Redemption", icon = "Spell_Holy_Resurrection", text = "Brings a friend back to life. Human and Dwarf: The Tome of Divinity. Undead: A Lesson in Divinity. Your trainer starts it.", trainer = true },
+    { level = 20, name = "Verigan's Fist", icon = "INV_Hammer_05", text = "The Tome of Valor, then The Test of Righteousness from Jordan Stilwell outside Ironforge. A strong two-handed mace. The materials come from dungeons: bring a group.", side = "Alliance", trainer = true },
+    { level = 20, name = "Wolfsbane", icon = "INV_Sword_27", text = "Diplomatic Incident, from Danitha Morr at Bandarion Keep, leads to Old Fire-Eye and this weapon.", side = "Horde" },
+    { level = 22, name = "Cloak of the Divine Storm", icon = "INV_Misc_Cape_02", text = "New: A Strange Artifact, from the orb in the Tower of Althalaxx, Darkshore.", side = "Alliance" },
+    { level = 40, name = "Warhorse (your mount)", icon = "Spell_Nature_Swiftness", text = "The Tome of Nobility: your trainer sends you to Duthorian Rall in Stormwind.", side = "Alliance", trainer = true },
+    { level = 40, name = "Warhorse (your mount)", icon = "Spell_Nature_Swiftness", text = "Undead Paladins have their own Warhorse at level 40. Ask your trainer.", side = "Horde", trainer = true },
+    { level = 60, name = "Charger (epic mount)", icon = "Ability_Mount_Charger", text = "Lord Grayson Shadowbreaker in Stormwind starts a long group chain.", side = "Alliance" },
+    { level = 60, name = "Charger (epic mount)", icon = "Ability_Mount_Charger", text = "Undead Paladins have a Forsaken Charger at level 60. Ask your trainer.", side = "Horde", trainer = true },
+  },
+  DRUID = {
+    { level = 10, name = "Bear Form", icon = "Ability_Racial_BearForm", text = "Your trainer sends you to Moonglade to meet the Great Bear Spirit.", trainer = true },
+    { level = 14, name = "Cure Poison", icon = "Spell_Nature_NullifyPoison", text = "Heal poisoned animals. Your trainer starts it. You can skip it: Abolish Poison comes at 26.", trainer = true },
+    { level = 16, name = "Aquatic Form", icon = "Ability_Druid_AquaticForm", text = "A Lesson to Learn, from your trainer. Two pendant halves, then you swim fast.", trainer = true },
+    { level = 20, name = "Cat Form", icon = "Ability_Druid_CatForm", text = "New quest: The Great Cat Spirit in the south of Moonglade (44, 73). You fetch three relics from the Stormrage Barrow Dens." },
+  },
+  SHAMAN = {
+    { level = 4, name = "Earth Totem", icon = "Spell_Nature_StoneSkinTotem", text = "Call of Earth, in your starting zone. It opens Stoneskin Totem.", trainer = true },
+    { level = 10, name = "Fire Totem", icon = "Spell_Fire_SearingTotem", text = "Call of Fire: Kranal Fiss in the Barrens, or Bruegs Kindleborn in Dun Morogh for Dwarves. It opens Searing Totem.", trainer = true },
+    { level = 20, name = "Water Totem", icon = "Spell_Frost_SummonWaterElemental", text = "Call of Water: Brine in the southern Barrens, or Hervdana in the Wetlands for Dwarves. It opens Healing Stream Totem.", trainer = true },
+    { level = 30, name = "Air Totem", icon = "Spell_Nature_InvisibilityTotem", text = "Call of Air: Prate Cloudseer in Thousand Needles, or Veyric Thundervein in Arathi for Dwarves.", trainer = true },
+    { level = 30, name = "The Tempest's Weapons", icon = "INV_Hammer_04", text = "New: follows Call of Air. A choice of weapon, and you need the last boss of Razorfen Kraul. Plan it for the late 30s, with a group." },
+  },
+  HUNTER = {
+    { level = 10, name = "Taming the Beast", icon = "Ability_Hunter_BeastTaming", text = "Your trainer gives you a Taming Rod. Tame three beasts one after the other, then you learn Tame Beast for real.", trainer = true },
+  },
+  MAGE = {
+    { level = 10, name = "Ley Orb or Staff", icon = "INV_Staff_13", text = "A short chain from Jennea Cannon (Stormwind), Bink (Ironforge), Anastasia Hartwell (Undercity) or Un'Thuwa (Durotar)." },
+    { level = 15, name = "Mage robes", icon = "INV_Chest_Cloth_38", text = "Two chains, at 15 and 26: Jennea Cannon in Stormwind or Anastasia Hartwell in Undercity." },
+    { level = 30, name = "Mage's Wand", icon = "INV_Wand_07", text = "Tabetha in Dustwallow Marsh. A choice of three wands. You need the Scarlet Monastery Library." },
+    { level = 35, name = "Celestial Power", icon = "INV_Misc_Orb_02", text = "Tabetha again: an orb or a staff." },
+    { level = 60, name = "Polymorph: Pig", icon = "Spell_Magic_PolymorphPig", text = "Fragmented Magic, from Archmage Xylem in Azshara." },
+    { level = 60, name = "Conjure Water (Rank 7)", icon = "INV_Drink_18", text = "Arcane Refreshment, from Lorekeeper Lydros in Dire Maul." },
+  },
 }
-do
-  local Q = Core.CLASS_QUESTS
-  Q.WARRIOR = {
-    { level = 10, name = "Defensive Stance", icon = "Ability_Warrior_DefensiveStance", text = "Your Warrior trainer sends you on a quest for Defensive Stance: less damage taken and more threat. Tanks use it.", trainer = true },
-    { level = 30, name = "Berserker Stance", icon = "Ability_Racial_Avatar", text = "A quest from your trainer opens Berserker Stance: more crits and Intercept and Pummel, but you take more damage.", trainer = true },
-  }
-  Q.ROGUE = {
-    { level = 20, name = "Poisons", icon = "Ability_Poisons", text = "Your Rogue trainer starts a short quest that teaches you to make poisons. Use Instant or Crippling Poison on your weapons.", trainer = true },
-  }
-  Q.PALADIN = {
-    { level = 12, name = "Redemption", icon = "Spell_Holy_Resurrection", text = "Teaches Redemption, to bring a friend back. Human and Dwarf: The Tome of Divinity. Undead: A Lesson in Divinity. Your trainer starts it.", trainer = true },
-    { level = 20, name = "Verigan's Fist", side = "Alliance", icon = "INV_Hammer_05", text = "The Tome of Valor from your trainer, then The Test of Righteousness from Jordan Stilwell outside Ironforge. You get Sense Undead and a strong two-handed mace. Its materials come from the Deadmines, Shadowfang Keep and Blackfathom Deeps: bring a group.", trainer = true },
-    { level = 20, name = "Wolfsbane", side = "Horde", icon = "INV_Sword_27", text = "The Undead Paladin quest Old Fire-Eye gives a strong weapon, the Horde answer to Verigan's Fist.", trainer = true, fnote = " From Forever guides; check with your trainer." },
-    { level = 22, name = "Cloak of the Divine Storm", side = "Alliance", icon = "INV_Misc_Cape_02", text = "New: the quest A Strange Artifact gives this cloak.", fnote = " From one Forever guide; check the details in your game." },
-    { level = 40, name = "Summon Warhorse (your mount)", icon = "Spell_Nature_Swiftness", text = "A class quest chain gives you your own Paladin mount at level 40. Ask your trainer in a capital.", trainer = true },
-    { level = 60, name = "Charger (epic mount)", icon = "Ability_Mount_Charger", text = "A long group quest chain with Scholomance and Dire Maul for your level 60 mount.", fnote = " Check the details in your game." },
-  }
-  Q.DRUID = {
-    { level = 10, name = "Bear Form", icon = "Ability_Racial_BearForm", text = "Your Druid trainer sends you on a quest for Bear Form: more health and armor, and you use Rage.", trainer = true },
-    { level = 16, name = "Aquatic Form", icon = "Ability_Druid_AquaticForm", text = "A quest for Aquatic Form: swim fast in water.", trainer = true },
-    { level = 20, name = "Cat Form", icon = "Ability_Druid_CatForm", text = "A quest for Cat Form: fast melee attacks with Energy and combo points.", trainer = true },
-    { level = 30, name = "Travel Form", icon = "Ability_Druid_TravelForm", text = "A quest for Travel Form: run faster on the ground.", trainer = true },
-    { level = 40, name = "Dire Bear Form", icon = "Ability_Racial_BearForm", text = "A quest for Dire Bear Form: a stronger Bear Form for tanking.", trainer = true },
-  }
-  Q.SHAMAN = {
-    { level = 4, name = "Earth Totem", icon = "Spell_Nature_StoneSkinTotem", text = "Your Shaman trainer sends you to fetch your first totem. It opens the Earth element.", trainer = true },
-    { level = 10, name = "Fire Totem", icon = "Spell_Fire_SearingTotem", text = "A short quest opens the Fire element: Searing Totem and more.", trainer = true },
-    { level = 20, name = "Water Totem", icon = "Spell_Frost_SummonWaterElemental", text = "A quest opens the Water element: Healing Stream and Mana Spring Totem.", trainer = true },
-    { level = 30, name = "Air Totem and Reincarnation", icon = "Spell_Nature_InvisibilityTotem", text = "A quest opens the Air element. At 30 you also learn Reincarnation: buy an Ankh to use it.", trainer = true },
-  }
-end
 
 -- ---- the steps (ported from the 4.6 Pages nextSteps): talent points, a class quest near your level, the zone you are in or a zone for your level, a dungeon in range ----
 -- Reads only: nothing here runs until the Home page is drawn.

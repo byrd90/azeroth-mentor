@@ -10,7 +10,7 @@ D.WORTH = { ["Blood Pact"] = 1, ["Phase Shift"] = 1, Torment = 1, Sacrifice = 1,
   ["Fire Shield"] = 3, Suffering = 3, ["Soothing Kiss"] = 3, ["Lesser Invisibility"] = 3, ["Tainted Blood"] = 3, Paranoia = 3 }
 D.WORTHTEXT = { "Core: worth buying as soon as you can.", "Buy it when you use this demon.", "Leave it while gold is tight." }
 local function rankOf(e) return tonumber(tostring(e.rank or ""):match("%d+")) or 0 end
-D.PETS = { "Imp", "Voidwalker", "Succubus", "Felhunter", "Felguard" }
+D.PETS = { "Imp", "Voidwalker", "Succubus", "Felhunter" }
 local function db() AzerothMentor5DB.m = AzerothMentor5DB.m or {}; local d = AzerothMentor5DB.m.trainerData or {}; AzerothMentor5DB.m.trainerData = d; d.demon = d.demon or {}; return d end
 local function classTok() local _, c = A.Safe(_G.UnitClass, "player"); return A.Str(c) end
 local function plevel() return A.Num(A.Safe(_G.UnitLevel, "player")) or 1 end
